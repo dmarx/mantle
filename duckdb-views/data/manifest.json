@@ -3,6 +3,24 @@
  "pageSize": 50,
  "shardRows": 1000,
  "documentShards": 29,
+ "schemes": [
+  "ADR",
+  "ARG",
+  "CASE",
+  "CLAIM",
+  "DISTINCTION",
+  "DP",
+  "EXEC",
+  "LEAD",
+  "LIT",
+  "NOTE",
+  "POSTMORTEM",
+  "QUESTION",
+  "RETRO",
+  "SYNTHESIS",
+  "TERM",
+  "THEORY"
+ ],
  "statuses": [
   {
    "status": "Active",
