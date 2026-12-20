@@ -1,0 +1,288 @@
+{
+  "when": "2026-12-20T23:35:47.276Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "browse, 1x; next: leads, high urgency, by priority, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/#/list",
+      "summary": {
+        "coldMs": 305,
+        "warmMs": 82,
+        "nextMs": 5463,
+        "nextKB": 7964.2,
+        "coldMB": 0.13,
+        "externalMB": 0.13,
+        "warmMB": 0,
+        "heapMB": 3.6,
+        "domNodes": 173,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 304,
+          "warmMs": 70,
+          "nextMs": 5463,
+          "nextBytes": 7964206,
+          "coldBytes": 126639,
+          "coldExternalBytes": 126639,
+          "warmBytes": 0,
+          "heap": 3620772,
+          "dom": 173,
+          "pages": null,
+          "largest": [
+            "app.js 0.11 MB",
+            "manifest.json 0.02 MB",
+            " 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 308,
+          "warmMs": 82,
+          "nextMs": 5396,
+          "nextBytes": 7964204,
+          "coldBytes": 126639,
+          "coldExternalBytes": 126639,
+          "warmBytes": 0,
+          "heap": 3650708,
+          "dom": 173,
+          "pages": null,
+          "largest": [
+            "app.js 0.11 MB",
+            "manifest.json 0.02 MB",
+            " 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 305,
+          "warmMs": 83,
+          "nextMs": 5475,
+          "nextBytes": 7964206,
+          "coldBytes": 126639,
+          "coldExternalBytes": 126639,
+          "warmBytes": 0,
+          "heap": 3623132,
+          "dom": 173,
+          "pages": null,
+          "largest": [
+            "app.js 0.11 MB",
+            "manifest.json 0.02 MB",
+            " 0.00 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "document, 1x; next: another document, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/#/doc/ADR-065",
+      "summary": {
+        "coldMs": 6435,
+        "warmMs": 1342,
+        "nextMs": 937,
+        "nextKB": 435.9,
+        "coldMB": 8.19,
+        "externalMB": 8.19,
+        "warmMB": 0,
+        "heapMB": 5.3,
+        "domNodes": 131,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 6941,
+          "warmMs": 1344,
+          "nextMs": 941,
+          "nextBytes": 435914,
+          "coldBytes": 8186001,
+          "coldExternalBytes": 8186001,
+          "warmBytes": 0,
+          "heap": 5304536,
+          "dom": 131,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "app.js 0.11 MB"
+          ]
+        },
+        {
+          "coldMs": 6435,
+          "warmMs": 1342,
+          "nextMs": 825,
+          "nextBytes": 435917,
+          "coldBytes": 8186003,
+          "coldExternalBytes": 8186003,
+          "warmBytes": 0,
+          "heap": 5001012,
+          "dom": 131,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "app.js 0.11 MB"
+          ]
+        },
+        {
+          "coldMs": 6424,
+          "warmMs": 1342,
+          "nextMs": 937,
+          "nextBytes": 435917,
+          "coldBytes": 8186002,
+          "coldExternalBytes": 8186002,
+          "warmBytes": 0,
+          "heap": 5283980,
+          "dom": 131,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "app.js 0.11 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "lines of argument, 1x; next: lines of work, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/#/graph/argument",
+      "summary": {
+        "coldMs": 7949,
+        "warmMs": 2020,
+        "nextMs": 176,
+        "nextKB": 0,
+        "coldMB": 8.86,
+        "externalMB": 8.86,
+        "warmMB": 0,
+        "heapMB": 13.1,
+        "domNodes": 6028,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 7962,
+          "warmMs": 2020,
+          "nextMs": 181,
+          "nextBytes": 0,
+          "coldBytes": 8863044,
+          "coldExternalBytes": 8863044,
+          "warmBytes": 0,
+          "heap": 13063100,
+          "dom": 6028,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        },
+        {
+          "coldMs": 7949,
+          "warmMs": 1999,
+          "nextMs": 176,
+          "nextBytes": 0,
+          "coldBytes": 8863044,
+          "coldExternalBytes": 8863044,
+          "warmBytes": 0,
+          "heap": 13081684,
+          "dom": 6028,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        },
+        {
+          "coldMs": 7940,
+          "warmMs": 2881,
+          "nextMs": 164,
+          "nextBytes": 0,
+          "coldBytes": 8863047,
+          "coldExternalBytes": 8863047,
+          "warmBytes": 0,
+          "heap": 13056556,
+          "dom": 6028,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "arguments by conclusion, 1x; next: a document, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/#/graph/argued_for",
+      "summary": {
+        "coldMs": 7939,
+        "warmMs": 2346,
+        "nextMs": 826,
+        "nextKB": 435.9,
+        "coldMB": 8.86,
+        "externalMB": 8.86,
+        "warmMB": 0,
+        "heapMB": 5.7,
+        "domNodes": 2350,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 7939,
+          "warmMs": 1852,
+          "nextMs": 801,
+          "nextBytes": 435917,
+          "coldBytes": 8863057,
+          "coldExternalBytes": 8863057,
+          "warmBytes": 0,
+          "heap": 5771136,
+          "dom": 2350,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        },
+        {
+          "coldMs": 7953,
+          "warmMs": 2355,
+          "nextMs": 850,
+          "nextBytes": 435917,
+          "coldBytes": 8863057,
+          "coldExternalBytes": 8863057,
+          "warmBytes": 0,
+          "heap": 5721488,
+          "dom": 2350,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        },
+        {
+          "coldMs": 7526,
+          "warmMs": 2346,
+          "nextMs": 826,
+          "nextBytes": 435917,
+          "coldBytes": 8863057,
+          "coldExternalBytes": 8863057,
+          "warmBytes": 0,
+          "heap": 5747896,
+          "dom": 2350,
+          "pages": null,
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB",
+            "graph.nodes.parquet 0.26 MB"
+          ]
+        }
+      ]
+    }
+  ]
+}

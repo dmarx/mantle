@@ -22,6 +22,30 @@ const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
 const LIST_KEYS = new Set(["sort", "dir", "page"]);
 
+/** A graph view (a chain or a pattern outline, graph_sql.py) by name, or a refusal that lists the ones there are. */
+export function graphNamed(manifest, name) {
+  const graphs = manifest.graphs ?? [];
+  const view = graphs.find((g) => g.name === name);
+  if (!view) throw new Error(`no graph view \`${name}\`; the record's are ${graphs.map((g) => g.name).join(", ") || "none"}`);
+  return view;
+}
+
+export const GRAPH_TABLES = ["nodes", "edges", "vals"];
+
+/**
+ * The queries a graph view runs: the three graph files loaded whole, once per visit, as the tables its SQL
+ * reads (they are small, and every view reads most of them), then the view's own SQL and its counts, as
+ * compiled at build time (ADR-010). Nothing here decides anything about the record.
+ */
+export function graphQueries(view) {
+  const files = GRAPH_TABLES.map((t) => `graph.${t}.parquet`);
+  return {
+    load: GRAPH_TABLES.map((t) => ({ files, sql: `CREATE TABLE IF NOT EXISTS ${t} AS SELECT * FROM 'graph.${t}.parquet'` })),
+    rows: { files, sql: view.sql },
+    counts: (view.counts ?? []).map((sql) => ({ files, sql })),
+  };
+}
+
 /** A view by name, or a refusal that lists the ones there are. */
 export function viewNamed(manifest, name) {
   const view = manifest.views.find((v) => v.name === name);
@@ -40,6 +64,8 @@ export function parseRoute(hash, manifest) {
   const doc = path.match(/^\/doc\/(.+)$/);
   if (doc) return { kind: "doc", code: decodeURIComponent(doc[1]) };
   if (path === "/list" || path === "/") return { kind: "views" };
+  const graph = path.match(/^\/graph\/([^/]+)$/);
+  if (graph) return { kind: "graph", name: graphNamed(manifest, decodeURIComponent(graph[1])).name };
   const named = path === "/literature" ? "LIT" : path.match(/^\/list\/([^/]+)$/)?.[1];
   if (!named) throw new Error(`route \`${path}\` is not one this site serves`);
   const view = viewNamed(manifest, decodeURIComponent(named));

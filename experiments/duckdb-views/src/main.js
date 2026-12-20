@@ -12,7 +12,9 @@ import { connect } from "./engine.js";
 import { connect as connectSearch } from "../../static-search/web/src/search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
-import { docQuery, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
+import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
+import { plainRow } from "./core/plain.js";
+import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -62,8 +64,49 @@ function renderViews(manifest) {
     tr.append(name, el("td", {}, v.scheme), el("td", { class: "n" }, v.n), el("td", {}, v.blurb));
     table.tBodies[0].append(tr);
   }
-  return { title: "Browse · mantle spike", nodes: [el("h1", {}, "Browse"),
-    el("p", {}, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), table] };
+  const nodes = [el("h1", {}, "Browse"),
+    el("p", {}, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), table];
+  if (manifest.graphs?.length) {
+    const lines = el("table", { class: "views" });
+    lines.append(el("thead"), el("tbody"));
+    const top = el("tr");
+    for (const h of ["View", "Shape", "luria writes it to"]) top.append(el("th", { scope: "col" }, h));
+    lines.tHead.append(top);
+    for (const g of manifest.graphs) {
+      const tr = el("tr", { "data-graph": g.name });
+      const name = el("td");
+      name.append(el("a", { href: `#/graph/${encodeURIComponent(g.name)}` }, g.title));
+      tr.append(name, el("td", {}, g.kind === "chain" ? `lines of ${g.scheme}` : "outline"), el("td", {}, g.output));
+      lines.tBodies[0].append(tr);
+    }
+    nodes.push(el("h2", {}, "Lines and outlines"),
+      el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
+  }
+  return { title: "Browse · mantle spike", nodes };
+}
+
+// A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
+// time, run here over the three graph files, and laid out as the markdown luria writes for the same view.
+async function renderGraph(db, { name }, manifest) {
+  const view = graphNamed(manifest, name);
+  const q = graphQueries(view);
+  const loading = performance.now();
+  for (const step of q.load) await db.rows(step);
+  const started = performance.now();
+  const rows = (await db.rows(q.rows)).map(plainRow);
+  const counts = [];
+  for (const c of q.counts) counts.push(Number((await db.rows(c))[0].n));
+  const ms = Math.round(performance.now() - started);
+  window.__mantle.graph = { name, rows: rows.length, queryMs: ms, loadMs: Math.round(started - loading) };
+  const link = (code) => `#/doc/${encodeURIComponent(code)}`;
+  const md = view.kind === "chain" ? chainMarkdown(view, rows, { link }) : outlineMarkdown(view, rows, counts, { link });
+  window.__mantle.graph.markdown = md; // check-graph.mjs --url compares it with the same view run in Node
+  const article = el("article", { class: "body graph" });
+  article.innerHTML = renderMarkdown(md, manifest.schemes);
+  const how = el("details", { class: "how" });
+  how.append(el("summary", {}, `${rows.length} rows from one query, run in your browser in ${ms} ms — the SQL`),
+    el("pre", {}, [view.sql, ...(view.counts ?? [])].join(";\n\n")));
+  return { title: `${view.title} · mantle spike`, nodes: [article, how] };
 }
 
 async function renderList(db, state, manifest) {
@@ -351,7 +394,8 @@ async function render() {
     else {
       status.textContent = timings.engine ? "" : "Loading the query engine…";
       const { db } = await engine();
-      page = route.kind === "doc" ? await renderDoc(db, route, manifest) : await renderList(db, route, manifest);
+      page = route.kind === "doc" ? await renderDoc(db, route, manifest)
+        : route.kind === "graph" ? await renderGraph(db, route, manifest) : await renderList(db, route, manifest);
     }
   }
   if (mine !== generation) return; // a later route took over

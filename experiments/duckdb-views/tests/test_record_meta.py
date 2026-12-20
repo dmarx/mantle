@@ -30,3 +30,10 @@ def test_defaults_are_text_as_the_export_writes_values() -> None:
     assert _default(50) == "50"
     assert _default(("a", "b")) == ["a", "b"]
     assert _default(None) is None
+
+
+def test_references_chains_and_patterns_are_described() -> None:
+    meta = describe(MANTLE)
+    assert set(meta) == {"schemes", "chains", "patterns"}
+    refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
+    assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)

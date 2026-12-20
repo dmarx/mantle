@@ -5,6 +5,7 @@
 //
 //   node measure.mjs [runs]     # needs `npm run build`, and make_data.py run for data/ and data10/
 //   LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs [runs]   # the deployed copy
+//   ONLY="1x; next: " node measure.mjs [runs]   # only the targets whose name contains it
 //
 // - Bytes are exact. For the spike, the local server counts what it sent,
 //   and Playwright counts what came from anywhere else (nothing, now that
@@ -106,14 +107,19 @@ const results = [];
 // table) is in results/measure-local.json and measure-live.json, commit
 // b3396a4; round 2 (precomputed pages) in measure-precomputed-*.json;
 // round 3 (sharded) in measure-sharded-*.json; round 4 (a view per scheme,
-// from views.yaml) in measure-views-*.json.
-const TARGETS = [
+// from views.yaml) in measure-views-*.json; round 5 (graph views, a query
+// compiled from luria.yaml run on demand, ADR-010) in measure-graph-*.json.
+const ONLY = process.env.ONLY;
+const TARGETS_ALL = [
   { name: "browse, 1x; next: leads, high urgency, by priority", hash: "#/list", next: "#/list/LEAD?sort=priority&urgency=high" },
   { name: "list, 1x, number order; next: a document", hash: "#/literature", next: "#/doc/THEORY-070" },
   { name: "list, 10x, title order; next: descending page 400", hash: "?data=data10#/literature?sort=title", next: "#/literature?sort=title&dir=desc&page=400" },
   { name: "document, 1x; next: another document", hash: "#/doc/ADR-065", next: "#/doc/CLAIM-1200" },
   { name: "document, 10x; next: another document", hash: "?data=data10#/doc/ADR-065~9", next: "#/doc/THEORY-070~3" },
+  { name: "lines of argument, 1x; next: lines of work", hash: "#/graph/argument", next: "#/graph/lineage" },
+  { name: "arguments by conclusion, 1x; next: a document", hash: "#/graph/argued_for", next: "#/doc/CLAIM-1200" },
 ];
+const TARGETS = ONLY ? TARGETS_ALL.filter((t) => t.name.includes(ONLY)) : TARGETS_ALL;
 const LIVE = process.env.LIVE;
 if (LIVE) {
   for (const t of TARGETS) results.push(await target({ ...t, name: `${t.name}, on Pages`, url: `${LIVE}${t.hash}`, ready: spikeReady }));

@@ -105,6 +105,37 @@ declares. It covers the scheme indexes and none of the views the project
 wrote for itself: those need many-valued filters, fixed predicates and
 compound sorts, or are walks over links.
 
+## Graph views: a query and a layout (ADR-010)
+
+Views that follow links (luria's chains and pattern outlines) are compiled
+to SQL at build time and run when a visitor opens one (`#/graph/<name>`,
+listed under Browse). Nothing about them is precomputed.
+- `record_meta.py` also writes each reference's converse, each chain's
+  declaration, and each pattern's parse tree as luria's parser produced it.
+- `graph_sql.py` compiles a chain or an outline page to one SQL statement
+  over `nodes`, `edges` and `vals`. A relation is read from either side, a
+  pattern is a join, and a chain is recursion: components, depth, each step
+  under its deepest parent, and reading order. What it doesn't compile is
+  refused by name.
+- `graph_data.py` writes the three files those tables are
+  (`graph.*.parquet`, 824 KB for nucleation), runs every view's SQL once to
+  fail the build rather than the page, and puts the SQL in the manifest.
+- `src/core/graph-layout.js` turns rows into the markdown luria writes for
+  the same view. The page renders that markdown and shows the SQL beneath
+  it.
+
+`check-graph.mjs` checks it two ways. Against luria's committed pages, it
+runs the SQL in the page's own DuckDB-WASM build under Node and compares
+line by line. All six of nucleation's pages match (7,144 lines), but for two
+lines that indent a cycle's members. Against the page (`--url`), every view
+must render the markdown Node does. `results/graph-views.md` has the
+details, the cycle, and what the compiler had to learn.
+
+```bash
+node check-graph.mjs --data site/data --record PATH/TO/nucleation
+node check-graph.mjs --data site/data --url https://dmarx.github.io/mantle/duckdb-views/
+```
+
 ## How a page stays bounded
 
 Every query is answered by Parquet row-group statistics (min/max), from a
@@ -212,6 +243,22 @@ SKIP_QUARTZ=1 node measure.mjs 3
 SKIP_QUARTZ=1 LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs 3
 ```
 
+## Results, round 5: graph views (2026-12-20, median of 3, on Pages)
+
+From `results/measure-graph-live.json`, which re-measured Browse and a
+document as controls; the local run (`measure-graph-local.json`) agrees to
+within a second.
+
+| First page | Cold, to rendered | Warm | Cold transfer | Next page in the visit | Next page's transfer |
+|---|---|---|---|---|---|
+| Lines of argument, `#/graph/argument` (1,799 lines) | 7.9 s | 2.0 s | 8.86 MB | lines of work: 0.18 s | 0 KB |
+| Arguments by conclusion, `#/graph/argued_for` | 7.9 s | 2.3 s | 8.86 MB | a document: 0.83 s | 436 KB |
+| Control: a document, `#/doc/ADR-065` | 6.4 s | 1.3 s | 8.19 MB | another document: 0.94 s | 436 KB |
+
+A graph view costs a document's first visit plus the graph files (0.67 MB
+on the wire) and its query. After that, another graph view costs only its
+query: lines of work was 0.18 s with no bytes fetched.
+
 ## Results, round 4: a view per scheme (2026-12-20, median of 3, on Pages)
 
 From `results/measure-views-live.json`; the local run
@@ -305,14 +352,25 @@ From `results/measure-sharded-live.json`; the local run
    `SET custom_extension_repository` points it at the site.
 9. **Playwright's default contexts cache in memory only.** Measure warm
    visits with a persistent profile.
+10. **In DuckDB-WASM 1.1.1, `UNION` in a non-recursive CTE under
+    `WITH RECURSIVE` keeps duplicates.** Write `SELECT DISTINCT … UNION ALL`.
+11. **A correlated `EXISTS` per pattern hop** ran the engine out of memory;
+    the same hop as a join on equalities takes milliseconds. So did
+    `x IN (…) OR x IN (…)`, which took 54 s until it became a join.
 
 ## Not covered
 
 - Markdown in the list's summary column, which is still plain text.
 - Math (`$…$`, in 155 bodies), shown as written.
 - The views a project writes for itself (`results/views-survey.md`):
-  many-valued filters, fixed predicates, compound sorts, and anything that
-  walks links.
+  many-valued filters, fixed predicates, compound sorts, and the Jinja
+  templates that walk links (the map of a line, the dialectic). Chains and
+  pattern outlines are done; a `layout: table` pattern page is not.
+- Pattern syntax the SQL compiler refuses: variable-length and `CITES`
+  hops, inline comparisons, label alternations.
+- Graph views at scale in the browser. The three graph files are loaded
+  whole and grow with the record; at ten copies the queries take 0.4–1.2 s
+  under Node.
 - More than one filter at a time; each filter is its own ranked copy.
 - Range-request caching across visits. A warm visit made no requests within
   `max-age`; after it expires, revalidation isn't measured.
