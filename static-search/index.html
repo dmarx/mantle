@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- experiments/static-search/web/index.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semantic search over nucleation — spike</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  form { display: flex; gap: .5rem; }
+  input { flex: 1; font: inherit; padding: .4rem .6rem; }
+  ol { padding-left: 1.5rem; }
+  li { margin: .3rem 0; }
+  .score, #stats, .note { color: #666; font-size: .85rem; }
+  .error { color: #a00; }
+</style>
+</head>
+<body>
+<main data-render-state="idle">
+  <h1>Search nucleation</h1>
+  <p class="note">Semantic search over the record's sections with a static embedding model (blink-8M), in the browser. Each query fetches its token rows and a few clusters of int8 vectors; see the experiment's README.</p>
+  <form><input name="q" placeholder="describe what you are looking for" autofocus><button>Search</button></form>
+  <p id="stats"></p>
+  <ol id="results"></ol>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
