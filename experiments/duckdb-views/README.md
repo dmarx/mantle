@@ -35,7 +35,13 @@ bodies by meaning. The search is static-search's (`../static-search`, whose
 README has the method, the quality and the costs); this site bundles its
 `web/src/search.js` and serves its index from `site/search/`.
 - The index (22 MB) downloads once per visit, the first time the bar is
-  focused or a search page opens, with a spinner showing progress.
+  focused or a search page opens. Its progress shows inside the search
+  box, so the page below never moves.
+- A search that takes more than a quarter second shows a spinner in the
+  box too. Paging is faster than that, so it shows nothing.
+- "Literature" in the nav is a browse list of the LIT scheme only, with
+  sorting and a status filter. It is not a text search; the site has no
+  keyword search.
 - A visit that only searches never starts DuckDB. The engine starts the
   first time a list or document page is shown.
 - Results page through every document, ten at a time. They can be limited

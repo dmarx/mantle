@@ -155,22 +155,29 @@ const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
 const searcher = once(() => connectSearch(new URL("search/", location.href).href));
 window.__mantle.search = async (options) => (await searcher()).search(options);
-const index = { started: false, done: false, text: "Loading the search index…" };
+const index = { started: false, done: false, text: "Loading the search index, once per visit…", progress: "loading index…" };
 const mb = (b) => (b / 1e6).toFixed(1);
+// The indicator sits inside the search box, so showing it moves nothing.
+// While the index downloads it shows the progress; a search that is still
+// running after 250 ms shows a bare spinner (paging, which re-ranks kept
+// scores, is done well before that).
+let searchStarted = 0;
 function showBusy() {
   const searching = window.__mantle.route?.kind === "search" && main.dataset.renderState === "loading";
-  let text = null;
-  if (index.started && !index.done && (searching || document.activeElement === barInput)) {
-    text = searching ? `${index.text} Your search runs when it arrives.` : index.text;
-  } else if (searching) text = "Searching…";
-  busy.hidden = !text;
-  busy.querySelector(".text").textContent = text ?? "";
+  const downloading = index.started && !index.done && (searching || document.activeElement === barInput);
+  const slow = searching && performance.now() - searchStarted >= 250;
+  busy.hidden = !(downloading || slow);
+  bar.classList.toggle("busy", downloading);
+  busy.querySelector(".text").textContent = downloading ? index.progress : "";
+  busy.title = downloading ? `${index.text}${searching ? " Your search runs when it arrives." : ""}` : "Searching…";
+  busy.setAttribute("aria-label", busy.title);
 }
 const startIndex = once(() => {
   index.started = true;
   showBusy();
   return searcher().then((s) => s.preload((got, total) => {
     index.text = `Loading the search index: ${mb(got)} of ${mb(total)} MB, once per visit…`;
+    index.progress = `index ${mb(got)} / ${mb(total)} MB`;
     showBusy();
   })).then(() => { index.done = true; showBusy(); });
 });
@@ -267,7 +274,9 @@ async function render() {
     const state = parseSearch(location.hash);
     window.__mantle.route = { kind: "search", state };
     status.textContent = "";
+    searchStarted = performance.now();
     showBusy();
+    setTimeout(showBusy, 260);
     page = await renderSearch(state);
   } else {
     const route = parseRoute(location.hash, view);

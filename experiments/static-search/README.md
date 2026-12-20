@@ -144,8 +144,8 @@ the index stays loaded while you browse.
 
 1. The whole index downloads once per visit: `clusters.bin`, int8 vectors
    for all 83,712 chunks, 21.8 MB (19.2 MB as Pages compresses it). It
-   starts when the search bar is focused or a search page opens, and a
-   spinner shows the progress. A query typed before the index arrives runs
+   starts when the search bar is focused or a search page opens, and its
+   progress shows inside the search box. A query typed before the index arrives runs
    when it lands.
 2. Tokenize in JS (`src/core/wordpiece.js`, a BERT WordPiece). It agrees
    with `tokenizers` on 685 cases: edge cases, plus the record's own queries,
