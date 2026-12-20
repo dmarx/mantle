@@ -1,0 +1,61 @@
+{
+ "view": "literature",
+ "key": "number",
+ "pageSize": 50,
+ "columns": [
+  "number",
+  "code",
+  "title",
+  "summary",
+  "status",
+  "published"
+ ],
+ "sorts": [
+  "number",
+  "title",
+  "status",
+  "published"
+ ],
+ "filters": {
+  "all": {
+   "label": "All statuses",
+   "status": "",
+   "count": 4351
+  },
+  "active": {
+   "label": "Active",
+   "status": "Active",
+   "count": 2494
+  },
+  "deferred": {
+   "label": "Deferred",
+   "status": "Deferred",
+   "count": 1037
+  },
+  "proposed": {
+   "label": "Proposed",
+   "status": "Proposed",
+   "count": 32
+  },
+  "rejected": {
+   "label": "Rejected",
+   "status": "Rejected",
+   "count": 15
+  },
+  "superseded": {
+   "label": "Superseded",
+   "status": "Superseded",
+   "count": 8
+  },
+  "unavailable": {
+   "label": "Unavailable",
+   "status": "Unavailable",
+   "count": 562
+  },
+  "unfetched": {
+   "label": "Unfetched",
+   "status": "Unfetched",
+   "count": 203
+  }
+ }
+}

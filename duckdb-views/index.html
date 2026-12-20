@@ -17,8 +17,12 @@
 <body>
   <main data-render-state="loading">
     <h1>Works</h1>
-    <p id="status">Loading the query engine…</p>
-    <label>Status <select id="filter"></select></label>
+    <p id="status">Loading…</p>
+    <form id="search" role="search">
+      <label>Status <select id="filter"></select></label>
+      <label>Title contains <input id="q" name="q" type="search"></label>
+      <button>Search</button>
+    </form>
     <nav id="pages" aria-label="Pages"></nav>
     <table></table>
   </main>
