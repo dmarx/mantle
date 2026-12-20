@@ -1,61 +1,43 @@
 {
  "view": "literature",
- "key": "number",
  "pageSize": 50,
- "columns": [
-  "number",
-  "code",
-  "title",
-  "summary",
-  "status",
-  "published"
- ],
- "sorts": [
-  "number",
-  "title",
-  "status",
-  "published"
- ],
- "filters": {
-  "all": {
-   "label": "All statuses",
-   "status": "",
-   "count": 4351
-  },
-  "active": {
-   "label": "Active",
+ "shardRows": 1000,
+ "documentShards": 29,
+ "statuses": [
+  {
    "status": "Active",
-   "count": 2494
+   "n": 2494,
+   "offset": 0
   },
-  "deferred": {
-   "label": "Deferred",
+  {
    "status": "Deferred",
-   "count": 1037
+   "n": 1037,
+   "offset": 2494
   },
-  "proposed": {
-   "label": "Proposed",
+  {
    "status": "Proposed",
-   "count": 32
+   "n": 32,
+   "offset": 3531
   },
-  "rejected": {
-   "label": "Rejected",
+  {
    "status": "Rejected",
-   "count": 15
+   "n": 15,
+   "offset": 3563
   },
-  "superseded": {
-   "label": "Superseded",
+  {
    "status": "Superseded",
-   "count": 8
+   "n": 8,
+   "offset": 3578
   },
-  "unavailable": {
-   "label": "Unavailable",
+  {
    "status": "Unavailable",
-   "count": 562
+   "n": 562,
+   "offset": 3586
   },
-  "unfetched": {
-   "label": "Unfetched",
+  {
    "status": "Unfetched",
-   "count": 203
+   "n": 203,
+   "offset": 4148
   }
- }
+ ]
 }
