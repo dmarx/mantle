@@ -1,10 +1,12 @@
 // experiments/static-search/web/src/search.js
-// Searching the index files over HTTP: only what a query needs is fetched.
+// Searching the index files over HTTP.
 // - vocab.json and centroids.bin once per visit;
 // - one 260-byte Range request per distinct query token (its table row);
-// - one Range request per probed cluster;
+// - the probed clusters: probing every cluster (the default build has one)
+//   fetches clusters.bin whole, once per visit, and `preload` starts that
+//   before the first query, reporting progress; otherwise one Range
+//   request per probed cluster;
 // - the docs/<k>.json shards that hold the results' titles.
-// Probing every cluster fetches clusters.bin whole, once.
 // Each range has a URL of its own (`?t=<id>`, `?c=<cluster>`): Chromium's
 // HTTP cache lets one request per URL at a time write the cache entry, so
 // ranges of one URL queue behind each other instead of running in
@@ -17,13 +19,30 @@ import { probe, queryVector, rows, scoreCluster, topDocs, weight } from "./core/
 
 export async function connect(base) {
   const fetched = { bytes: 0, requests: 0 };
-  const get = async (path, range) => {
+  const get = async (path, range, onProgress) => {
     const res = await fetch(base + path, range ? { headers: { Range: `bytes=${range[0]}-${range[1]}` } } : {});
     if (range ? res.status !== 206 : !res.ok) throw new Error(`${path}${range ? ` bytes ${range}` : ""}: HTTP ${res.status}`);
-    const buf = await res.arrayBuffer();
+    const buf = onProgress ? await read(res, onProgress) : await res.arrayBuffer();
     fetched.bytes += buf.byteLength;
     fetched.requests += 1;
     return buf;
+  };
+  // The body, reporting bytes received (decoded: a gzipped response counts
+  // what it decodes to, so progress compares with the uncompressed size).
+  const read = async (res, onProgress) => {
+    const parts = [];
+    let got = 0;
+    for (const reader = res.body.getReader(); ;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      parts.push(value);
+      got += value.length;
+      onProgress(got);
+    }
+    const out = new Uint8Array(got);
+    let at = 0;
+    for (const part of parts) { out.set(part, at); at += part.length; }
+    return out.buffer;
   };
   const json = async (path) => JSON.parse(new TextDecoder().decode(await get(path)));
   const once = (f) => { let p; return () => (p ??= f()); };
@@ -35,7 +54,9 @@ export async function connect(base) {
   const cache = new Map(); // key -> promise
   const memo = (key, f) => { if (!cache.has(key)) cache.set(key, f()); return cache.get(key); };
   const tokenRow = (id) => memo(`t${id}`, async () => rows(await get(`tokens.bin?t=${id}`, [id * row, id * row + row - 1]), dims)[0]);
-  const whole = once(() => get("clusters.bin")); // probing every cluster: one request, not one per cluster
+  const indexBytes = manifest.chunks * (dims + 4);
+  const listeners = new Set();
+  const whole = once(() => get("clusters.bin", null, (got) => listeners.forEach((f) => f(got, indexBytes))));
   const cluster = (c, all) => memo(`c${c}`, async () => {
     const [offset, n] = manifest.clusters[c];
     if (!n) return null;
@@ -67,5 +88,11 @@ export async function connect(base) {
     return { ids, clusters, results, ms, stages,
       bytes: fetched.bytes - before.bytes, requests: fetched.requests - before.requests };
   }
-  return { manifest, search, fetched };
+  /** Start every once-per-visit download now; onProgress(got, total) follows clusters.bin. */
+  async function preload(onProgress) {
+    if (onProgress) listeners.add(onProgress);
+    if (manifest.nprobe >= manifest.clusters.length) await Promise.all([tokenizer(), centroids(), whole()]);
+    else await Promise.all([tokenizer(), centroids()]);
+  }
+  return { manifest, search, preload, fetched, indexBytes };
 }
