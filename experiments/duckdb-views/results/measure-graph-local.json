@@ -1,0 +1,411 @@
+{
+  "when": "2026-12-20T23:31:48.838Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "browse, 1x; next: leads, high urgency, by priority",
+      "url": "http://localhost:8131/#/list",
+      "summary": {
+        "coldMs": 274,
+        "warmMs": 76,
+        "nextMs": 5136,
+        "nextKB": 8020.7,
+        "coldMB": 0.12,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 3.7,
+        "domNodes": 173,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 298,
+          "warmMs": 76,
+          "nextMs": 5783,
+          "nextBytes": 8020749,
+          "coldBytes": 123672,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 3669980,
+          "dom": 173,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 274,
+          "warmMs": 67,
+          "nextMs": 5059,
+          "nextBytes": 8020749,
+          "coldBytes": 123672,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 3682880,
+          "dom": 173,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 268,
+          "warmMs": 78,
+          "nextMs": 5136,
+          "nextBytes": 8020749,
+          "coldBytes": 123672,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 3663588,
+          "dom": 173,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "list, 1x, number order; next: a document",
+      "url": "http://localhost:8131/#/literature",
+      "summary": {
+        "coldMs": 5904,
+        "warmMs": 1345,
+        "nextMs": 466,
+        "nextKB": 126.8,
+        "coldMB": 8.23,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 4.7,
+        "domNodes": 476,
+        "pages": "Page 1 of 88 · 4351 documents Next"
+      },
+      "runs": [
+        {
+          "coldMs": 5898,
+          "warmMs": 1345,
+          "nextMs": 465,
+          "nextBytes": 126835,
+          "coldBytes": 8225792,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4728836,
+          "dom": 476,
+          "pages": "Page 1 of 88 · 4351 documents Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5904,
+          "warmMs": 1326,
+          "nextMs": 466,
+          "nextBytes": 126835,
+          "coldBytes": 8225792,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4719908,
+          "dom": 476,
+          "pages": "Page 1 of 88 · 4351 documents Next",
+          "largest": []
+        },
+        {
+          "coldMs": 6412,
+          "warmMs": 1353,
+          "nextMs": 480,
+          "nextBytes": 126835,
+          "coldBytes": 8225792,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4707424,
+          "dom": 476,
+          "pages": "Page 1 of 88 · 4351 documents Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "list, 10x, title order; next: descending page 400",
+      "url": "http://localhost:8131/?data=data10#/literature?sort=title",
+      "summary": {
+        "coldMs": 5903,
+        "warmMs": 1352,
+        "nextMs": 179,
+        "nextKB": 28.3,
+        "coldMB": 8.14,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 4.6,
+        "domNodes": 476,
+        "pages": "Page 1 of 871 · 43510 documents Next"
+      },
+      "runs": [
+        {
+          "coldMs": 5903,
+          "warmMs": 1352,
+          "nextMs": 179,
+          "nextBytes": 28274,
+          "coldBytes": 8139839,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4621808,
+          "dom": 476,
+          "pages": "Page 1 of 871 · 43510 documents Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5900,
+          "warmMs": 1357,
+          "nextMs": 183,
+          "nextBytes": 28274,
+          "coldBytes": 8139839,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4632804,
+          "dom": 476,
+          "pages": "Page 1 of 871 · 43510 documents Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5904,
+          "warmMs": 1340,
+          "nextMs": 175,
+          "nextBytes": 28274,
+          "coldBytes": 8139839,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4630492,
+          "dom": 476,
+          "pages": "Page 1 of 871 · 43510 documents Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "document, 1x; next: another document",
+      "url": "http://localhost:8131/#/doc/ADR-065",
+      "summary": {
+        "coldMs": 6407,
+        "warmMs": 1352,
+        "nextMs": 659,
+        "nextKB": 446.1,
+        "coldMB": 8.25,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 5,
+        "domNodes": 131,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 6411,
+          "warmMs": 1861,
+          "nextMs": 676,
+          "nextBytes": 446095,
+          "coldBytes": 8252974,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 5026020,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 6407,
+          "warmMs": 1343,
+          "nextMs": 659,
+          "nextBytes": 446095,
+          "coldBytes": 8252974,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 5023028,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5906,
+          "warmMs": 1352,
+          "nextMs": 655,
+          "nextBytes": 446095,
+          "coldBytes": 8252974,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4984104,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "document, 10x; next: another document",
+      "url": "http://localhost:8131/?data=data10#/doc/ADR-065~9",
+      "summary": {
+        "coldMs": 5904,
+        "warmMs": 1844,
+        "nextMs": 506,
+        "nextKB": 145.5,
+        "coldMB": 8.24,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 4.9,
+        "domNodes": 131,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 5904,
+          "warmMs": 1844,
+          "nextMs": 506,
+          "nextBytes": 145520,
+          "coldBytes": 8238593,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4933168,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5918,
+          "warmMs": 1352,
+          "nextMs": 505,
+          "nextBytes": 145520,
+          "coldBytes": 8238593,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4925676,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5896,
+          "warmMs": 1853,
+          "nextMs": 513,
+          "nextBytes": 145520,
+          "coldBytes": 8238593,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4926696,
+          "dom": 131,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "lines of argument, 1x; next: lines of work",
+      "url": "http://localhost:8131/#/graph/argument",
+      "summary": {
+        "coldMs": 7065,
+        "warmMs": 1898,
+        "nextMs": 161,
+        "nextKB": 0,
+        "coldMB": 8.94,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 12.9,
+        "domNodes": 6028,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 7423,
+          "warmMs": 2016,
+          "nextMs": 195,
+          "nextBytes": 0,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 12927628,
+          "dom": 6028,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 7065,
+          "warmMs": 1898,
+          "nextMs": 161,
+          "nextBytes": 0,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 14023768,
+          "dom": 6028,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 7003,
+          "warmMs": 1837,
+          "nextMs": 161,
+          "nextBytes": 0,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 8490144,
+          "dom": 6028,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "arguments by conclusion, 1x; next: a document",
+      "url": "http://localhost:8131/#/graph/argued_for",
+      "summary": {
+        "coldMs": 6901,
+        "warmMs": 1845,
+        "nextMs": 661,
+        "nextKB": 446.1,
+        "coldMB": 8.94,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 5.7,
+        "domNodes": 2350,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 6907,
+          "warmMs": 1845,
+          "nextMs": 667,
+          "nextBytes": 446095,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 5739996,
+          "dom": 2350,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 6901,
+          "warmMs": 1846,
+          "nextMs": 659,
+          "nextBytes": 446095,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 5753316,
+          "dom": 2350,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 6900,
+          "warmMs": 1844,
+          "nextMs": 661,
+          "nextBytes": 446095,
+          "coldBytes": 8941028,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 5654852,
+          "dom": 2350,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    }
+  ]
+}

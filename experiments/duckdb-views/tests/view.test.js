@@ -138,3 +138,21 @@ describe("document page", () => {
     });
   });
 });
+
+describe("graph routes", () => {
+  const manifest = { views: [], graphs: [{ name: "argument", kind: "chain", sql: "SELECT 1", counts: [] },
+    { name: "argued_for", kind: "outline", sql: "SELECT 2", counts: ["SELECT 3"] }] };
+  it("parses a graph view by name and refuses an unknown one with the ones there are", async () => {
+    const { parseRoute } = await import("../src/core/view.js");
+    expect(parseRoute("#/graph/argument", manifest)).toEqual({ kind: "graph", name: "argument" });
+    expect(() => parseRoute("#/graph/nope", manifest)).toThrow("the record's are argument, argued_for");
+  });
+  it("loads the three graph files as tables, then runs the view's SQL and counts", async () => {
+    const { graphQueries } = await import("../src/core/view.js");
+    const q = graphQueries(manifest.graphs[1]);
+    expect(q.load.map((s) => s.sql)).toEqual(["nodes", "edges", "vals"].map(
+      (t) => `CREATE TABLE IF NOT EXISTS ${t} AS SELECT * FROM 'graph.${t}.parquet'`));
+    expect(q.rows.sql).toBe("SELECT 2");
+    expect(q.counts.map((c) => c.sql)).toEqual(["SELECT 3"]);
+  });
+});

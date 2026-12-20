@@ -55,7 +55,50 @@ def describe(root: Path) -> dict:
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),
                                 "blurb": f.blurb or "", "default": _default(f.default)} for f in s.plain_fields or ()},
         }
-    return {"schemes": schemes}
+        schemes[prefix]["references"] = {
+            r.field: {"label": " ".join((r.label or "").split()), "schemes": list(r.scheme or ()),
+                      "converse": r.converse or ""}
+            for r in s.references or ()}
+    return {"schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg)}
+
+
+def _chains(cfg) -> dict:
+    """Each declared chain as the config states it: what a graph view walks and where luria writes it."""
+    return {name: {"scheme": c.scheme, "relation": list(c.relation), "sibling": c.sibling or "",
+                   "invariant": c.invariant or "", "facet_by": list(c.facet_by), "title": c.title or name,
+                   "blurb": " ".join((c.blurb or "").split()), "output": cfg.rel(c.output)}
+            for name, c in cfg.chains.items()}
+
+
+def _node(n) -> dict:
+    # luria 2.2 calls a node's inline comparisons `test`; 3.0 `where`.
+    if getattr(n, "where", None) or getattr(n, "test", None):
+        raise ValueError(f"`({n.var}:{n.label} WHERE ...)`: inline comparisons are not carried yet")
+    return {"var": n.var, "label": n.label, "props": [list(p) for p in n.props], "bound": n.bound}
+
+
+def _path(p) -> dict:
+    return {"nodes": [_node(n) for n in p.nodes],
+            "hops": [{"fields": list(h.fields), "right": h.right, "low": h.low, "high": h.high} for h in p.hops]}
+
+
+def _patterns(cfg) -> dict:
+    """Each declared pattern, parsed by luria's own parser, as its parse tree: nodes, hops and `WHERE NOT`
+    paths. A pattern outside what this carries is listed with `refused` and the reason, not dropped."""
+    out = {}
+    for name, p in cfg.patterns.items():
+        entry = {"match": " ".join(p.match.split()), "output": cfg.rel(p.output) if p.output else "",
+                 "title": p.title or "", "blurb": " ".join((p.blurb or "").split()), "layout": p.layout,
+                 "facet_by": list(p.facet_by), "report": bool(p.report)}
+        try:
+            if p.parsed.variants:
+                raise ValueError("a label alternation is not carried yet")
+            entry["path"] = _path(p.parsed.path)
+            entry["negations"] = [_path(n) for n in p.parsed.negations]
+        except ValueError as exc:
+            entry["refused"] = str(exc)
+        out[name] = entry
+    return out
 
 
 def main(root: str, out: str = "record-meta.json") -> None:

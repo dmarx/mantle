@@ -44,6 +44,7 @@ import pyarrow.parquet as pq
 from loguru import logger
 from omegaconf import OmegaConf
 
+import graph_data
 from views import View, ident, literal, resolve, sort_key
 
 
@@ -130,7 +131,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     suffix = "CASE WHEN k = 0 THEN {c} ELSE {c} || '~' || k END"
     con.execute(f"""CREATE TEMP TABLE docs AS
         SELECT {suffix.format(c='code')} AS code, scheme, number + k * 1000000 AS number,
-               title, status, date, frontmatter, body
+               title, status, date, path, frontmatter, body
         FROM s.documents, range({copies}) t(k)""")
     con.execute(f"""CREATE TEMP TABLE edges AS
         SELECT {suffix.format(c='source')} AS source, relation,
@@ -143,7 +144,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     shard_map = pa.table({"code": codes, "shard": [fnv1a(c) % shards for c in codes]})
     con.register("shard_map", shard_map)
     family(con, "documents", [
-        (f"SELECT d.* FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
+        (f"SELECT d.* EXCLUDE (path) FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
          target / f"documents.{k}.parquet") for k in range(shards)], doc_group, ["code"])
     con.execute("""CREATE TEMP TABLE links AS
         SELECT e.source AS doc, 'out' AS dir, e.relation, e.target AS other, o.title AS other_title
@@ -168,7 +169,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                for v in resolve(OmegaConf.to_container(OmegaConf.load(views)), record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
-                "views": entries}
+                "views": entries, "graphs": graph_data.write(con, record, target)}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")
