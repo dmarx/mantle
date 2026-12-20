@@ -1,34 +1,7 @@
-<!doctype html>
-<!-- experiments/static-search/web/index.html -->
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Semantic search over nucleation — spike</title>
-<style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-  form { display: flex; gap: .5rem; }
-  input { flex: 1; font: inherit; padding: .4rem .6rem; }
-  ol { padding-left: 1.5rem; }
-  li { margin: .3rem 0; }
-  .score, #stats, .note { color: #666; font-size: .85rem; }
-  .error { color: #a00; }
-  #busy { display: flex; align-items: center; gap: .6rem; color: #444; font-size: .9rem; }
-  #busy[hidden] { display: none; }
-  .spinner { width: 1rem; height: 1rem; border: 2px solid #ccc; border-top-color: #333; border-radius: 50%; animation: spin .8s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
-</style>
-</head>
-<body>
-<main data-render-state="idle">
-  <h1>Search nucleation</h1>
-  <p class="note">Semantic search over the record's sections with a static embedding model (blink-8M), in the browser. The index of int8 section vectors (about 22 MB) downloads once per visit; each query then fetches only its token rows and its results' titles. See the experiment's README.</p>
-  <form><input name="q" placeholder="describe what you are looking for" autofocus><button>Search</button></form>
-  <p id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></p>
-  <p id="stats"></p>
-  <ol id="results"></ol>
-</main>
-<script type="module" src="src/main.js"></script>
-</body>
-</html>
+<!doctype html><meta charset="utf-8"><title>Moved: semantic search</title>
+<!-- The search now lives in the duckdb-views site, as its #/search route and a bar on every page. -->
+<script>
+  const q = new URLSearchParams(location.hash.slice(1)).get("q");
+  location.replace(`../duckdb-views/#/search${q ? `?${new URLSearchParams({ q })}` : ""}`);
+</script>
+<p>The search moved to <a href="../duckdb-views/#/search">the site's search page</a>.</p>
