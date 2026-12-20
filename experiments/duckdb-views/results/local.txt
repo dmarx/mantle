@@ -1,0 +1,15 @@
+spike, 1x, number order (wasm gzipped)
+  {"coldMs":6404,"warmMs":1832,"resortMs":1157,"coldMB":8.59,"externalMB":0.66,"warmMB":0,"heapMB":4.9,"domNodes":388,"pages":"Page 1 of 88 · 4351 works Next"}
+  largest external: parquet.duckdb_extension.wasm 0.66 MB
+spike, 10x, title order (wasm gzipped)
+  {"coldMs":16458,"warmMs":3353,"resortMs":null,"coldMB":17.99,"externalMB":0.66,"warmMB":0,"heapMB":4.6,"domNodes":388,"pages":"Page 1 of 871 · 43510 works Next"}
+  largest external: parquet.duckdb_extension.wasm 0.66 MB
+spike, 10x, last page (wasm gzipped)
+  {"coldMs":7388,"warmMs":1828,"resortMs":null,"coldMB":10.32,"externalMB":0.66,"warmMB":0,"heapMB":4.3,"domNodes":108,"pages":"Previous Page 871 of 871 · 43510 works"}
+  largest external: parquet.duckdb_extension.wasm 0.66 MB
+spike, 1x, number order (wasm uncompressed)
+  {"coldMs":18433,"warmMs":1325,"resortMs":1045,"coldMB":37.14,"externalMB":0.66,"warmMB":0,"heapMB":7.4,"domNodes":388,"pages":"Page 1 of 88 · 4351 works Next"}
+  largest external: parquet.duckdb_extension.wasm 0.66 MB
+live Quartz page
+  {"coldMs":35277,"warmMs":29360,"resortMs":null,"coldMB":37.62,"externalMB":37.62,"warmMB":0,"heapMB":253.7,"domNodes":83859,"pages":null}
+  largest external: contentIndex.json 34.74 MB, readme 2.05 MB, pixi.js 0.38 MB
