@@ -17,11 +17,41 @@
     .body pre { overflow-x: auto; }
     .unpublished { text-decoration: underline dotted; cursor: help; }
     dt { font-weight: 600; } dd { margin: 0 0 .4rem 1rem; }
+    #bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid #8884; margin-bottom: 1rem; }
+    #bar nav { margin: 0; }
+    #search { display: flex; flex: 1; gap: .5rem; align-items: center; min-width: 18rem; }
+    #search .field { flex: 1; position: relative; display: flex; }
+    #search input[name=q] { flex: 1; box-sizing: border-box; font: inherit; padding: .35rem .5rem; }
+    #search.busy input[name=q] { padding-right: 9.5rem; }
+    #search label { font-size: .85rem; white-space: nowrap; }
+    #busy { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); display: flex; gap: .4rem;
+      align-items: center; font-size: .8rem; opacity: .8; pointer-events: none; white-space: nowrap; }
+    #busy[hidden], #search label[hidden] { display: none; }
+    .spinner { width: 1rem; height: 1rem; border: 2px solid #8886; border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+    .options { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
+    .chip { border: 1px solid #8886; border-radius: 1rem; padding: .1rem .6rem; }
+    .chip a[aria-label=Remove] { text-decoration: none; }
+    ol.results li { margin: .35rem 0; }
+    .score, .more, .cost { font-size: .85rem; opacity: .75; }
+    .related { font-size: .9rem; }
   </style>
 </head>
 <body>
+  <header id="bar">
+    <nav><a href="#/search">Search</a><a href="#/literature" title="Browse the literature scheme (LIT): sort and filter by status">Literature</a></nav>
+    <form id="search" role="search">
+      <span class="field">
+        <input name="q" type="search" placeholder="Search the record by meaning" aria-label="Search the record by meaning">
+        <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
+      </span>
+      <label id="near-here" hidden><input type="checkbox"> within 2 links of <span></span></label>
+      <button>Search</button>
+    </form>
+  </header>
   <main data-render-state="loading">
-    <p id="status">Loading the query engine…</p>
+    <p id="status"></p>
     <div id="content"></div>
   </main>
   <script type="module" src="./app.js"></script>

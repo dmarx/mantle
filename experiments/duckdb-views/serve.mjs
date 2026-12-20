@@ -10,7 +10,7 @@
 // measurement can count what the origin served rather than infer it.
 import { createServer } from "node:http";
 import { createReadStream, readFileSync, statSync } from "node:fs";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const types = {
@@ -19,7 +19,8 @@ const types = {
 };
 const gzipped = new Map(); // path -> gzip bytes, built once per file
 
-export function serve(port, dir, { gzipWasm = true, tally = null } = {}) {
+export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
+  const dir = resolve(root); // a relative "." would fail the containment check below
   const textual = new Set([".html", ".js", ".json", ...(gzipWasm ? [".wasm"] : [])]);
   const count = (res, bytes) => {
     if (!tally) return;

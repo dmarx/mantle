@@ -25,6 +25,36 @@ but only the shards the measured routes read (see `data10/README.txt`).
 Routes:
 - `#/literature?sort=title&dir=desc&page=2&status=Active`
 - `#/doc/LIT-001`, for any document of any scheme
+- `#/search?q=…`, with `scheme=`, `boost=1`, `near=CODE&hops=1|2`,
+  `like=CODE` and `page=`: semantic search (below)
+
+## Semantic search
+
+Every page has a search bar, and `#/search` is a search over the record's
+bodies by meaning. The search is static-search's (`../static-search`, whose
+README has the method, the quality and the costs); this site bundles its
+`web/src/search.js` and serves its index from `site/search/`.
+- The index (22 MB) downloads once per visit, the first time the bar is
+  focused or a search page opens. Its progress shows inside the search
+  box, so the page below never moves.
+- A search that takes more than a quarter second shows a spinner in the
+  box too. Paging is faster than that, so it shows nothing.
+- "Literature" in the nav is a browse list of the LIT scheme only, with
+  sorting and a status filter. It is not a text search; the site has no
+  keyword search.
+- A visit that only searches never starts DuckDB. The engine starts the
+  first time a list or document page is shown.
+- Results page through every document, ten at a time. They can be limited
+  to a kind, or to documents within one or two links of a document, and
+  lifted by their links' scores.
+- A document page links to "Similar documents" and "Similar among its
+  links". Its search bar can search within two links of it.
+- Results open document pages here, so the index stays loaded while you
+  browse.
+
+The round-3 numbers below were measured before search joined the site.
+List and document pages run the same queries, but the engine now starts on
+the first such page rather than at load. That hasn't been re-measured.
 
 ## How a page stays bounded
 
@@ -102,9 +132,14 @@ markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
   - It fetches the Parquet extension from the site, not from
     `extensions.duckdb.org`. `build.mjs` pins those files by sha256 and
     fetches them at build; they're never committed.
-- **`src/main.js`** is the page. It declares `data-render-state` on
-  `<main>`, and writes every failure into the page in place of the route
-  before it. Bodies and fields go through `src/core/markdown.js`.
+- **`src/main.js`** is the page.
+  - It declares `data-render-state` on `<main>`, and writes every failure
+    into the page in place of the route before it.
+  - A route renders off-screen and replaces the page only if it is still
+    the current route.
+  - Bodies and fields go through `src/core/markdown.js`.
+  - `src/core/search-route.js` (unit-tested) reads and writes the search
+    route.
 - **`serve.mjs`** is a local server that behaves the way Pages does where it
   matters here: 206 ranges, `max-age=600` with an ETag, and gzip. It can
   tally bytes per path.
@@ -116,7 +151,8 @@ markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
 ```
 python make_data.py --db nuc.db                       # data/
 python make_data.py --db nuc.db --out site/data10 --copies 10
-python -m pytest tests && npm install && npm test && npm run build
+python -m pytest tests && npm install && npm test
+npm run build                                         # also copies ../static-search/web/data to site/search/
 SKIP_QUARTZ=1 node measure.mjs 3
 SKIP_QUARTZ=1 LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs 3
 ```

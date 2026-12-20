@@ -1,0 +1,13 @@
+# experiments/static-search/requirements.txt
+duckdb
+fire
+loguru
+numpy
+safetensors
+tokenizers
+huggingface_hub
+bm25s
+PyStemmer
+# Only to check encoder.py against the reference implementation:
+model2vec
+pytest

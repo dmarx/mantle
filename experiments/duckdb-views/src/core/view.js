@@ -12,7 +12,7 @@
 /** The literature view, as nucleation's `docs/literature/README.md` shows it. */
 export const LITERATURE = {
   name: "literature",
-  title: "Works",
+  title: "Literature",
   pageSize: 50,
   key: "number",
   columns: [

@@ -1,11 +1,16 @@
 // experiments/duckdb-views/src/main.js
-// The page: start the engine, then render the route in the hash, either a
-// page of the literature list or one document with its links both ways.
-// Every page is a query over the record's few Parquet files; nothing is
-// rendered ahead of time. Readiness is declared on <main data-render-state>,
-// and every failure is written into the page.
+// The page: render the route in the hash, which is a page of the
+// literature list, one document with its links both ways, or a semantic
+// search (#/search…). Lists and documents are queries over the record's
+// Parquet files, run by DuckDB, which starts the first time one is shown.
+// Search is static-search's: an int8 index downloaded once per visit
+// (started when the search bar is focused or a search is shown) and scored
+// in plain JS. Nothing is rendered ahead of time. Readiness is declared on
+// <main data-render-state>, and every failure is written into the page.
 import { connect } from "./engine.js";
+import { connect as connectSearch } from "../../static-search/web/src/search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
+import { parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { LITERATURE, docQuery, linksQuery, listQuery, parseRoute } from "./core/view.js";
 
 const view = LITERATURE;
@@ -13,6 +18,7 @@ const main = document.querySelector("main");
 const content = document.querySelector("#content");
 const timings = {};
 window.__mantle = { view: view.name, timings, route: null };
+const once = (f) => { let p; return () => (p ??= f()); };
 const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 
 function fail(why) {
@@ -91,9 +97,9 @@ async function renderList(db, state, manifest) {
   nav.append(el("span", { role: "status" }, ` Page ${state.page} of ${pages} · ${total} works `));
   if (state.page < pages) nav.append(el("a", { href: listHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
 
-  document.title = `${view.title} · mantle spike`;
-  content.replaceChildren(el("h1", {}, view.title), el("label", {}, "Status "), nav, table);
-  content.querySelector("label").append(filter);
+  const label = el("label", {}, "Status ");
+  label.append(filter);
+  return { title: `${view.title} · mantle spike`, nodes: [el("h1", {}, view.title), label, nav, table] };
 }
 
 // The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
@@ -133,38 +139,168 @@ async function renderDoc(db, { code }, manifest) {
     sec.append(ul);
     sections.push(sec);
   }
-  document.title = `${doc.code} ${doc.title} · mantle spike`;
   const text = body(doc.body, manifest.schemes);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
-  content.replaceChildren(el("p", {}, ""), head, title, fields, text, ...sections);
-  content.firstChild.append(el("a", { href: "#/literature" }, "← Works"));
+  const related = el("p", { class: "related" });
+  related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
+    el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code, near: doc.code }) }, "Similar among its links"));
+  return { title: `${doc.code} ${doc.title} · mantle spike`, nodes: [head, title, related, fields, text, ...sections] };
 }
 
-async function render(db, manifest) {
-  const started = performance.now();
-  main.dataset.renderState = "loading";
-  delete main.dataset.reason;
-  document.querySelector("#status").removeAttribute("role");
-  const route = parseRoute(location.hash, view);
-  window.__mantle.route = route;
-  await (route.kind === "doc" ? renderDoc(db, route, manifest) : renderList(db, route, manifest));
-  document.querySelector("#status").textContent = "";
-  window.__mantle.lastRenderMs = Math.round(performance.now() - started);
-  mark("firstRender");
-  main.dataset.renderState = "rendered";
-  scrollTo(0, 0);
+// The search bar (on every page) and the index's download, with a spinner.
+const bar = document.querySelector("#search");
+const barInput = bar.querySelector("input[name=q]");
+const nearHere = bar.querySelector("#near-here");
+const busy = document.querySelector("#busy");
+const searcher = once(() => connectSearch(new URL("search/", location.href).href));
+window.__mantle.search = async (options) => (await searcher()).search(options);
+const index = { started: false, done: false, text: "Loading the search index, once per visit…", progress: "loading index…" };
+const mb = (b) => (b / 1e6).toFixed(1);
+// The indicator sits inside the search box, so showing it moves nothing.
+// While the index downloads it shows the progress; a search that is still
+// running after 250 ms shows a bare spinner (paging, which re-ranks kept
+// scores, is done well before that).
+let searchStarted = 0;
+function showBusy() {
+  const searching = window.__mantle.route?.kind === "search" && main.dataset.renderState === "loading";
+  const downloading = index.started && !index.done && (searching || document.activeElement === barInput);
+  const slow = searching && performance.now() - searchStarted >= 250;
+  busy.hidden = !(downloading || slow);
+  bar.classList.toggle("busy", downloading);
+  busy.querySelector(".text").textContent = downloading ? index.progress : "";
+  busy.title = downloading ? `${index.text}${searching ? " Your search runs when it arrives." : ""}` : "Searching…";
+  busy.setAttribute("aria-label", busy.title);
+}
+const startIndex = once(() => {
+  index.started = true;
+  showBusy();
+  return searcher().then((s) => s.preload((got, total) => {
+    index.text = `Loading the search index: ${mb(got)} of ${mb(total)} MB, once per visit…`;
+    index.progress = `index ${mb(got)} / ${mb(total)} MB`;
+    showBusy();
+  })).then(() => { index.done = true; showBusy(); });
+});
+barInput.addEventListener("focus", () => { startIndex().catch(fail); showBusy(); });
+barInput.addEventListener("blur", showBusy);
+bar.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const here = window.__mantle.route;
+  const base = here?.kind === "search" ? { ...here.state, like: null, near: null, page: 1 } : parseSearch("#/search");
+  const near = nearHere.querySelector("input").checked ? nearHere.dataset.code : null;
+  location.hash = searchHref(base, { q: barInput.value.trim(), near: near ?? (here?.kind === "search" ? here.state.near : null) });
+});
+
+const option = (value, text, selected) => {
+  const o = el("option", { value }, text);
+  if (selected) o.selected = true;
+  return o;
+};
+
+async function renderSearch(state) {
+  startIndex().catch(fail);
+  const s = await searcher();
+  barInput.value = state.q;
+  const go = (patch) => { location.hash = searchHref(state, { ...patch, page: 1 }); };
+
+  const options = el("div", { class: "options" });
+  const kinds = el("select", { "aria-label": "Kind" });
+  const counts = await s.schemes();
+  kinds.append(option("", `All kinds (${counts.reduce((a, c) => a + c.n, 0)})`, !state.scheme));
+  for (const c of counts) kinds.append(option(c.scheme, `${c.scheme} (${c.n})`, c.scheme === state.scheme));
+  kinds.addEventListener("change", () => go({ scheme: kinds.value || null }));
+  const lift = el("input", { type: "checkbox" });
+  lift.checked = state.boost;
+  lift.addEventListener("change", () => go({ boost: lift.checked }));
+  const liftLabel = el("label", { title: "A document gains 0.3 × the score of its best-scoring linked document" });
+  liftLabel.append(lift, " Lift by links");
+  options.append(kinds, liftLabel);
+  if (state.near) {
+    const hops = el("select", { "aria-label": "Links away" });
+    hops.append(option("1", "1 link", state.hops === 1), option("2", "2 links", state.hops === 2));
+    hops.addEventListener("change", () => go({ hops: Number(hops.value) }));
+    const chip = el("span", { class: "chip" }, "Within ");
+    chip.append(hops, " of ", docLink(state.near), " ");
+    chip.append(el("a", { href: searchHref(state, { near: null, page: 1 }), "aria-label": "Remove" }, "×"));
+    options.append(chip);
+  }
+
+  if (!state.q && !state.like) {
+    const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
+      : "Type a query above: it is matched by meaning against every section of the record.";
+    return { title: "Search · mantle spike", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
+  }
+  const r = await s.search(searchOptions(state));
+  const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
+  if (state.like) heading.append(docLink(state.like, `${state.like} ${await s.title(state.like)}`));
+  const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
+  for (const [code, title, score] of r.results) {
+    const li = el("li");
+    li.append(docLink(code, `${code} ${title}`), " ", el("span", { class: "score" }, score.toFixed(3)), " ",
+      el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
+    list.append(li);
+  }
+  const nav = el("nav", { class: "pages", "aria-label": "Pages" });
+  if (state.page > 1) nav.append(el("a", { href: searchHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
+  nav.append(el("span", { role: "status" }, r.total ? ` Page ${state.page} of ${r.pages} · ${r.total} documents ` : " No documents "));
+  if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
+  const why = !r.total && !state.like && !r.ids.length ? [el("p", {}, "None of the query's words are in the model's vocabulary.")] : [];
+  const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
+  window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
+  return { title: `${state.like ?? state.q} · search · mantle spike`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
-async function start() {
+// DuckDB starts the first time a list or a document is shown.
+const engine = once(async () => {
   const manifestReady = fetch(new URL("manifest.json", dataURL)).then((r) => {
     if (!r.ok) throw new Error(`manifest.json: HTTP ${r.status}`);
     return r.json();
   });
   const [db, manifest] = await Promise.all([connect(dataURL), manifestReady]);
   mark("engine");
-  window.addEventListener("hashchange", () => render(db, manifest).catch(fail));
-  await render(db, manifest);
+  return { db, manifest };
+});
+
+let generation = 0;
+async function render() {
+  const mine = ++generation;
+  const started = performance.now();
+  main.dataset.renderState = "loading";
+  delete main.dataset.reason;
+  const status = document.querySelector("#status");
+  status.removeAttribute("role");
+  let page;
+  if (/^#\/search(\?|$)/.test(location.hash)) {
+    const state = parseSearch(location.hash);
+    window.__mantle.route = { kind: "search", state };
+    status.textContent = "";
+    searchStarted = performance.now();
+    showBusy();
+    setTimeout(showBusy, 260);
+    page = await renderSearch(state);
+  } else {
+    const route = parseRoute(location.hash, view);
+    window.__mantle.route = route;
+    status.textContent = timings.engine ? "" : "Loading the query engine…";
+    const { db, manifest } = await engine();
+    page = route.kind === "doc" ? await renderDoc(db, route, manifest) : await renderList(db, route, manifest);
+  }
+  if (mine !== generation) return; // a later route took over
+  const route = window.__mantle.route;
+  nearHere.hidden = route.kind !== "doc";
+  if (route.kind === "doc") {
+    nearHere.dataset.code = route.code;
+    nearHere.querySelector("span").textContent = route.code;
+  } else nearHere.querySelector("input").checked = false;
+  document.title = page.title;
+  content.replaceChildren(...page.nodes);
+  status.textContent = "";
+  window.__mantle.lastRenderMs = Math.round(performance.now() - started);
+  mark("firstRender");
+  main.dataset.renderState = "rendered";
+  showBusy();
+  scrollTo(0, 0);
 }
 
-start().catch(fail);
+window.addEventListener("hashchange", () => render().catch(fail));
+render().catch(fail);

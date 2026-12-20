@@ -1,0 +1,14 @@
+{
+  "name": "mantle-experiment-static-search",
+  "private": true,
+  "type": "module",
+  "description": "Spike: semantic search over a luria record in the browser. The search module and its harness; the page is duckdb-views'.",
+  "scripts": {
+    "test": "vitest run",
+    "check": "node check.mjs",
+    "measure": "node measure.mjs"
+  },
+  "devDependencies": {
+    "vitest": "*"
+  }
+}
