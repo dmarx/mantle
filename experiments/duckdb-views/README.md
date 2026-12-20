@@ -14,9 +14,9 @@ at 1× and 10× the record.
 - Nothing is rendered ahead of time. A document page is a query: its
   markdown body and fields rendered in the browser, with its links in both
   directions.
-- The build writes 319 Parquet files, 74 MB, for nucleation's documents,
-  links and a list view of each of its 16 schemes (98 files and 54 MB when
-  only the literature had one). Storage grows with the record and with
+- The build writes 322 Parquet files, 75 MB, for nucleation's documents,
+  links, a list view of each of its 16 schemes, and its graph views (98
+  files and 54 MB when only the literature had a view). Storage grows with the record and with
   each declared sort and filter, linearly, but not with the number of
   pages.
 
@@ -31,6 +31,8 @@ Routes:
 - `#/literature?…`: the LIT view, the site's first route, kept so its links
   still work
 - `#/doc/LIT-001`, for any document of any scheme
+- `#/graph/argument`: a graph view (a chain or a pattern outline), run on
+  demand (ADR-010, below)
 - `#/search?q=…`, with `engine=bm25`, `scheme=`, `boost=1`,
   `near=CODE&hops=1|2`, `like=CODE` and `page=`: search (below)
 
@@ -45,14 +47,12 @@ serves its indexes from `site/search/`.
 - A BM25 search fetches about 177 KB the first time, and never the Blink8M
   index. "Similar" and "Lift by links" are Blink8M's.
 - The Blink8M index (22 MB) downloads once per visit, the first time the
-  bar is focused with Blink8M chosen, or a Blink8M search page opens. Its progress shows inside the search
-  box, so the page below never moves.
+  bar is focused with Blink8M chosen, or a Blink8M search page opens. Its
+  progress shows inside the search box, so the page below never moves.
 - A search that takes more than a quarter second shows a spinner in the
   box too. Paging is faster than that, so it shows nothing.
-- "Literature" in the nav is a browse list of the LIT scheme only, with
-  sorting and a status filter. It is not a text search; BM25 is.
 - A visit that only searches never starts DuckDB. The engine starts the
-  first time a list or document page is shown.
+  first time a list, document or graph page is shown.
 - Results page through every document, ten at a time. They can be limited
   to a kind, or to documents within one or two links of a document, and
   lifted by their links' scores.
@@ -61,9 +61,9 @@ serves its indexes from `site/search/`.
 - Results open document pages here, so the index stays loaded while you
   browse.
 
-The round-3 numbers below were measured before search joined the site.
-List and document pages run the same queries, but the engine now starts on
-the first such page rather than at load. That hasn't been re-measured.
+Round 3 was measured before search joined the site. Rounds 4 and 5 were
+measured with it, with the engine starting on the first list, document or
+graph page rather than at load, and found the same costs.
 
 ## Views from configuration
 
