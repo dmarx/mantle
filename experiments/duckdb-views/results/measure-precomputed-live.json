@@ -1,0 +1,272 @@
+{
+  "when": "2026-12-20T09:33:24.742Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "precomputed, 1x, number order, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/#",
+      "summary": {
+        "coldMs": 407,
+        "warmMs": 96,
+        "resortMs": 140,
+        "coldMB": 0.03,
+        "externalMB": 0.03,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 392,
+        "pages": "Page 1 of 88 · 4351 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 1016,
+          "warmMs": 96,
+          "resortMs": 172,
+          "coldBytes": 28291,
+          "coldExternalBytes": 28291,
+          "warmBytes": 0,
+          "heap": 2816600,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "1.json 0.02 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 407,
+          "warmMs": 94,
+          "resortMs": 123,
+          "coldBytes": 28281,
+          "coldExternalBytes": 28281,
+          "warmBytes": 0,
+          "heap": 2806580,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "1.json 0.02 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 406,
+          "warmMs": 110,
+          "resortMs": 140,
+          "coldBytes": 28281,
+          "coldExternalBytes": 28281,
+          "warmBytes": 0,
+          "heap": 2806580,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "1.json 0.02 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "precomputed, 10x, title order, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/?data=data10#?sort=title",
+      "summary": {
+        "coldMs": 407,
+        "warmMs": 87,
+        "resortMs": null,
+        "coldMB": 0.01,
+        "externalMB": 0.01,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 392,
+        "pages": "Page 1 of 871 · 43510 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 414,
+          "warmMs": 89,
+          "resortMs": null,
+          "coldBytes": 10445,
+          "coldExternalBytes": 10445,
+          "warmBytes": 0,
+          "heap": 2842152,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 402,
+          "warmMs": 81,
+          "resortMs": null,
+          "coldBytes": 10441,
+          "coldExternalBytes": 10441,
+          "warmBytes": 0,
+          "heap": 2842152,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 407,
+          "warmMs": 87,
+          "resortMs": null,
+          "coldBytes": 10441,
+          "coldExternalBytes": 10441,
+          "warmBytes": 0,
+          "heap": 2842152,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "precomputed, 10x, title descending, last page, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/?data=data10#?sort=title&dir=desc&page=871",
+      "summary": {
+        "coldMs": 408,
+        "warmMs": 63,
+        "resortMs": null,
+        "coldMB": 0.01,
+        "externalMB": 0.01,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 112,
+        "pages": "Previous Page 871 of 871 · 43510 works"
+      },
+      "runs": [
+        {
+          "coldMs": 411,
+          "warmMs": 63,
+          "resortMs": null,
+          "coldBytes": 10444,
+          "coldExternalBytes": 10444,
+          "warmBytes": 0,
+          "heap": 2774320,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 398,
+          "warmMs": 79,
+          "resortMs": null,
+          "coldBytes": 10444,
+          "coldExternalBytes": 10444,
+          "warmBytes": 0,
+          "heap": 2774320,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        },
+        {
+          "coldMs": 408,
+          "warmMs": 62,
+          "resortMs": null,
+          "coldBytes": 10444,
+          "coldExternalBytes": 10444,
+          "warmBytes": 0,
+          "heap": 2774320,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "1.json 0.00 MB",
+            "app.js 0.00 MB",
+            "chunk-7WJN5QY7.js 0.00 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "search (engine on demand), 10x, title contains gauge, on Pages",
+      "url": "https://dmarx.github.io/mantle/duckdb-views/?data=data10#?q=gauge",
+      "summary": {
+        "coldMs": 8449,
+        "warmMs": 1840,
+        "resortMs": null,
+        "coldMB": 10.52,
+        "externalMB": 10.52,
+        "warmMB": 0,
+        "heapMB": 6.2,
+        "domNodes": 251,
+        "pages": "Page 1 of 1 · 30 works with “gauge” in the title"
+      },
+      "runs": [
+        {
+          "coldMs": 9447,
+          "warmMs": 1845,
+          "resortMs": null,
+          "coldBytes": 10517910,
+          "coldExternalBytes": 10517910,
+          "warmBytes": 0,
+          "heap": 6140592,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "literature.index.parquet 1.05 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB"
+          ]
+        },
+        {
+          "coldMs": 7928,
+          "warmMs": 1840,
+          "resortMs": null,
+          "coldBytes": 10517879,
+          "coldExternalBytes": 10517879,
+          "warmBytes": 0,
+          "heap": 6151516,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "literature.index.parquet 1.05 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB"
+          ]
+        },
+        {
+          "coldMs": 8449,
+          "warmMs": 1840,
+          "resortMs": null,
+          "coldBytes": 10517880,
+          "coldExternalBytes": 10517880,
+          "warmBytes": 0,
+          "heap": 6155204,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": [
+            "duckdb-eh.wasm 7.25 MB",
+            "literature.index.parquet 1.05 MB",
+            "parquet.duckdb_extension.wasm 0.70 MB"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "mantle-experiment-static-search",
+  "private": true,
+  "type": "module",
+  "description": "Spike: semantic (Blink8M) and keyword (BM25) search over a luria record in the browser. The search module and its harness; the page is duckdb-views'.",
+  "scripts": {
+    "test": "vitest run",
+    "check": "node check.mjs",
+    "measure": "node measure.mjs",
+    "build-bm25": "node build-bm25.mjs",
+    "evaluate-bm25": "node evaluate-bm25.mjs"
+  },
+  "devDependencies": {
+    "vitest": "*"
+  }
+}
