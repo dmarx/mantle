@@ -10,7 +10,7 @@
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "../../static-search/web/src/search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
-import { parseSearch, searchHref, searchOptions } from "./core/search-route.js";
+import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { LITERATURE, docQuery, linksQuery, listQuery, parseRoute } from "./core/view.js";
 
 const view = LITERATURE;
@@ -151,6 +151,9 @@ async function renderDoc(db, { code }, manifest) {
 // The search bar (on every page) and the index's download, with a spinner.
 const bar = document.querySelector("#search");
 const barInput = bar.querySelector("input[name=q]");
+const barEngine = bar.querySelector("select[name=engine]");
+const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword" };
+const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
 const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
 const searcher = once(() => connectSearch(new URL("search/", location.href).href));
@@ -181,14 +184,21 @@ const startIndex = once(() => {
     showBusy();
   })).then(() => { index.done = true; showBusy(); });
 });
-barInput.addEventListener("focus", () => { startIndex().catch(fail); showBusy(); });
+barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") startIndex().catch(fail); showBusy(); });
+barEngine.addEventListener("change", () => {
+  const here = window.__mantle.route;
+  if (here?.kind === "search" && (here.state.q || here.state.near)) {
+    location.hash = searchHref(here.state, { engine: barEngine.value, like: null, boost: false, page: 1 });
+  } else showEngine(barEngine.value);
+});
 barInput.addEventListener("blur", showBusy);
 bar.addEventListener("submit", (e) => {
   e.preventDefault();
   const here = window.__mantle.route;
   const base = here?.kind === "search" ? { ...here.state, like: null, near: null, page: 1 } : parseSearch("#/search");
   const near = nearHere.querySelector("input").checked ? nearHere.dataset.code : null;
-  location.hash = searchHref(base, { q: barInput.value.trim(), near: near ?? (here?.kind === "search" ? here.state.near : null) });
+  location.hash = searchHref(base, { engine: barEngine.value, q: barInput.value.trim(),
+    near: near ?? (here?.kind === "search" ? here.state.near : null) });
 });
 
 const option = (value, text, selected) => {
@@ -198,9 +208,11 @@ const option = (value, text, selected) => {
 };
 
 async function renderSearch(state) {
-  startIndex().catch(fail);
+  const keyword = state.engine === "bm25";
+  if (!keyword || state.like) startIndex().catch(fail);
   const s = await searcher();
   barInput.value = state.q;
+  showEngine(state.like ? "blink8m" : state.engine);
   const go = (patch) => { location.hash = searchHref(state, { ...patch, page: 1 }); };
 
   const options = el("div", { class: "options" });
@@ -214,7 +226,8 @@ async function renderSearch(state) {
   lift.addEventListener("change", () => go({ boost: lift.checked }));
   const liftLabel = el("label", { title: "A document gains 0.3 × the score of its best-scoring linked document" });
   liftLabel.append(lift, " Lift by links");
-  options.append(kinds, liftLabel);
+  options.append(kinds);
+  if (!keyword) options.append(liftLabel);
   if (state.near) {
     const hops = el("select", { "aria-label": "Links away" });
     hops.append(option("1", "1 link", state.hops === 1), option("2", "2 links", state.hops === 2));
@@ -227,7 +240,8 @@ async function renderSearch(state) {
 
   if (!state.q && !state.like) {
     const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
-      : "Type a query above: it is matched by meaning against every section of the record.";
+      : keyword ? "Type a query above: BM25 ranks the documents that contain its words (stemmed, so attach finds attached)."
+        : "Type a query above: Blink8M matches it by meaning against every section of the record.";
     return { title: "Search · mantle spike", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
   }
   const r = await s.search(searchOptions(state));
@@ -244,10 +258,15 @@ async function renderSearch(state) {
   if (state.page > 1) nav.append(el("a", { href: searchHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
   nav.append(el("span", { role: "status" }, r.total ? ` Page ${state.page} of ${r.pages} · ${r.total} documents ` : " No documents "));
   if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
-  const why = !r.total && !state.like && !r.ids.length ? [el("p", {}, "None of the query's words are in the model's vocabulary.")] : [];
+  let whyText = "";
+  if (!r.total && !state.like && keyword) {
+    whyText = r.ids.length ? `No document contains ${r.ids.length > 1 ? "any of " : ""}${r.ids.join(", ")} (the query's terms, stemmed).`
+      : "The query has no words of two or more letters or digits.";
+  } else if (!r.total && !state.like && !r.ids.length) whyText = "None of the query's words are in the model's vocabulary.";
+  const why = whyText ? [el("p", {}, whyText)] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · search · mantle spike`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]} · mantle spike`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // DuckDB starts the first time a list or a document is shown.

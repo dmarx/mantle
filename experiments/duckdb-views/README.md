@@ -25,23 +25,26 @@ but only the shards the measured routes read (see `data10/README.txt`).
 Routes:
 - `#/literature?sort=title&dir=desc&page=2&status=Active`
 - `#/doc/LIT-001`, for any document of any scheme
-- `#/search?q=…`, with `scheme=`, `boost=1`, `near=CODE&hops=1|2`,
-  `like=CODE` and `page=`: semantic search (below)
+- `#/search?q=…`, with `engine=bm25`, `scheme=`, `boost=1`,
+  `near=CODE&hops=1|2`, `like=CODE` and `page=`: search (below)
 
 ## Semantic search
 
-Every page has a search bar, and `#/search` is a search over the record's
-bodies by meaning. The search is static-search's (`../static-search`, whose
-README has the method, the quality and the costs); this site bundles its
-`web/src/search.js` and serves its index from `site/search/`.
-- The index (22 MB) downloads once per visit, the first time the bar is
-  focused or a search page opens. Its progress shows inside the search
+Every page has a search bar, and `#/search` searches the record's bodies.
+The bar chooses the engine: **Blink8M**, by meaning (the blink-8M static
+model; the default), or **BM25**, by keyword. The search is
+static-search's (`../static-search`, whose README has the method, the
+quality and the costs); this site bundles its `web/src/search.js` and
+serves its indexes from `site/search/`.
+- A BM25 search fetches about 177 KB the first time, and never the Blink8M
+  index. "Similar" and "Lift by links" are Blink8M's.
+- The Blink8M index (22 MB) downloads once per visit, the first time the
+  bar is focused with Blink8M chosen, or a Blink8M search page opens. Its progress shows inside the search
   box, so the page below never moves.
 - A search that takes more than a quarter second shows a spinner in the
   box too. Paging is faster than that, so it shows nothing.
 - "Literature" in the nav is a browse list of the LIT scheme only, with
-  sorting and a status filter. It is not a text search; the site has no
-  keyword search.
+  sorting and a status filter. It is not a text search; BM25 is.
 - A visit that only searches never starts DuckDB. The engine starts the
   first time a list or document page is shown.
 - Results page through every document, ten at a time. They can be limited

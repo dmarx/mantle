@@ -9,7 +9,8 @@ is one cluster: every query scores every chunk, and the page downloads
 the whole index once per visit (README, "In the browser", for why). The files are
 then read back, and the reference search (reference.py) runs every query
 set over them, writing out/expected.json, the results the browser must
-reproduce (web/check.mjs).
+reproduce (web/check.mjs). It also writes out/corpus.json, from which
+web/build-bm25.mjs builds the keyword index into the same directory.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from fetch_models import MODELS as REVISIONS
 from ivf import build
 from layout import write
 from reference import Reference
+import write_corpus
 
 MODEL = "minishlab/blink-8M"
 
@@ -51,6 +53,7 @@ def main(db: str, out: str = "web/data", clusters: int = 1, nprobe: int = 1, see
     if target.exists():
         shutil.rmtree(target)
     docs = load(Path(db))
+    write_corpus.write(docs, Path(expected).parent, seed)  # for web/build-bm25.mjs, run after this
     codes = [d.code for d in docs]
     at = {c: i for i, c in enumerate(codes)}
     path = MODELS / MODEL.replace("/", "__")

@@ -1,7 +1,9 @@
 // experiments/static-search/web/check.mjs
 // Does the site give the reference's answers? Every search in
-// out/expected.json (written by build_site.py from reference.py: queries,
-// "similar to" documents, pages and options) is run through the site's own
+// out/expected.json (Blink8M: written by build_site.py from reference.py:
+// queries, "similar to" documents, pages and options) and
+// out/expected-bm25.json (BM25: written by build-bm25.mjs from the postings
+// in memory) is run through the site's own
 // search (duckdb-views, which bundles web/src/search.js); token ids, totals,
 // result codes and titles must be equal, and scores within 1e-9.
 //
@@ -12,7 +14,8 @@ import { readFileSync } from "node:fs";
 import { serve } from "../../duckdb-views/serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? "playwright");
-const expected = JSON.parse(readFileSync(process.argv[2] ?? "../out/expected.json"));
+const files = process.argv.length > 2 ? process.argv.slice(2) : ["../out/expected.json", "../out/expected-bm25.json"];
+const expected = files.flatMap((f) => JSON.parse(readFileSync(f)));
 const server = process.env.LIVE ? null : serve(8132, new URL("../../duckdb-views/site", import.meta.url).pathname);
 const url = `${process.env.LIVE ?? "http://localhost:8132/"}#/search`;
 const browser = await chromium.launch();
@@ -28,7 +31,7 @@ try {
       return { ids, total, results };
     }, want.options);
     const problems = [];
-    if (JSON.stringify(got.ids) !== JSON.stringify(want.ids)) problems.push("token ids");
+    if (JSON.stringify(got.ids) !== JSON.stringify(want.ids)) problems.push("token ids or terms");
     if (got.total !== want.total) problems.push(`total ${got.total} not ${want.total}`);
     if (JSON.stringify(got.results.map((r) => r[0])) !== JSON.stringify(want.results.map((r) => r[0]))) problems.push("result codes");
     else if (got.results.some((r, i) => Math.abs(r[2] - want.results[i][2]) > 1e-9 || r[1] !== want.results[i][1])) problems.push("titles or scores");
