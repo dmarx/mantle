@@ -14,16 +14,22 @@ at 1× and 10× the record.
 - Nothing is rendered ahead of time. A document page is a query: its
   markdown body and fields rendered in the browser, with its links in both
   directions.
-- The build writes 98 Parquet files, 54 MB, for nucleation's documents,
-  links and literature view. Storage grows with the record, linearly, but
-  no longer with the number of pages × sorts × filters.
+- The build writes 319 Parquet files, 74 MB, for nucleation's documents,
+  links and a list view of each of its 16 schemes (98 files and 54 MB when
+  only the literature had one). Storage grows with the record and with
+  each declared sort and filter, linearly, but not with the number of
+  pages.
 
 The live copy is at <https://dmarx.github.io/mantle/duckdb-views/>, deployed
 from the `gh-pages` branch. `?data=data10` serves a copy ten times larger,
 but only the shards the measured routes read (see `data10/README.txt`).
 
 Routes:
-- `#/literature?sort=title&dir=desc&page=2&status=Active`
+- `#/list`: Browse, every view (needs only the manifest, not DuckDB)
+- `#/list/LEAD?sort=priority&dir=desc&page=2&urgency=high`: a view, with
+  at most one filter, named by its field
+- `#/literature?…`: the LIT view, the site's first route, kept so its links
+  still work
 - `#/doc/LIT-001`, for any document of any scheme
 - `#/search?q=…`, with `engine=bm25`, `scheme=`, `boost=1`,
   `near=CODE&hops=1|2`, `like=CODE` and `page=`: search (below)
@@ -59,6 +65,46 @@ The round-3 numbers below were measured before search joined the site.
 List and document pages run the same queries, but the engine now starts on
 the first such page rather than at load. That hasn't been re-measured.
 
+## Views from configuration
+
+Every scheme of the record is a list view, declared in `views.yaml` and
+resolved by `views.py`. `default` applies to every scheme, and an entry
+under `schemes` replaces any of its keys for one:
+- `columns`: what the table shows; `code` and `title` link to the
+  document.
+- `sorts`: the orders offered. A column header sorts when its column is
+  one; `code` sorts by number.
+- `filters`: single-valued vocabulary fields (CLAIM's `role`, LEAD's
+  `urgency`), one at a time.
+
+What a view is called and what its values mean is the record's, not the
+config's: `record_meta.py` reads each scheme's title and blurb, each
+vocabulary's values in declared order with their labels and meanings, and
+each field's default. It uses luria's own loader, and stands in for what
+`luria export` doesn't carry yet. So:
+- vocabulary fields sort in the record's order (Active before Superseded,
+  high before low), integers as numbers, anything else as text;
+- a field a document leaves out has its declared default (LEAD's
+  `priority` is 50 unset, so 460 leads sort mid-list, not last);
+- the list shows a legend of what the values mean, as luria's index does.
+
+A name a scheme's own entry uses must be a document column, a field the
+scheme declares, or one its documents carry, or the build stops and names
+it. A `default` name a scheme lacks is left out of that scheme and logged
+(EXEC's documents have no summary).
+
+**Cost.** Each sort is a copy of the view's rows and each filter a further
+copy per sort, so a filter is declared where it's worth it. With
+nucleation's `views.yaml`, the views take 261 files and 32 MB. Summaries
+are most of it: LIT, THEORY and NOTE are 25 MB. At 10× the whole build is
+2,211 files and 642 MB, against 930 and 489 MB for the literature view
+alone, which brings Pages' 1 GB limit closer.
+
+`results/views-survey.md` checks the config against every view nucleation
+declares. It covers the scheme indexes and none of the views the project
+wrote for itself: those need many-valued filters, fixed predicates and
+compound sorts, or are walks over links.
+
 ## How a page stays bounded
 
 Every query is answered by Parquet row-group statistics (min/max), from a
@@ -70,11 +116,11 @@ file of bounded size, chosen from the route alone:
     other end's title. So "Linked from" is computed by the reader, and no
     source stores it.
   - A shard is about 500 documents, in row groups of 32.
-- **A list page is `rank BETWEEN a AND b`** in a copy of the rows sorted
-  that way, cut into shards of 1,000 ranks; a page reads one or two
+- **A list page is `rank BETWEEN a AND b`** in a copy of the view's rows
+  sorted that way, cut into shards of 1,000 ranks; a page reads one or two
   shards.
-  - A status filter reads a second copy, sorted by status first, starting
-    from that status's first rank (`offset` in `manifest.json`).
+  - A filter reads a second copy, ranked by the filter's field first,
+    starting from its value's first rank (`offset` in `manifest.json`).
   - A descending page reads the ascending ranks backwards, so nothing is
     stored twice for direction.
 - **Each footer is bounded, because each shard is.** A first read of a
@@ -122,9 +168,14 @@ markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
 
 ## What it is
 
-- **`make_data.py`** turns a `luria export` database into the shards and
-  `manifest.json` (page size, shard sizes, per-status counts). `--copies N`
-  writes the whole record N times over, for the scale test.
+- **`record_meta.py`** (tested on mantle's own record) writes what the
+  record's configuration says its schemes are, for the views.
+- **`views.py`** (unit-tested) resolves `views.yaml` against the record:
+  each view's columns, sorts and filters, and the SQL each sorts by.
+- **`make_data.py`** turns a `luria export` database and that metadata into
+  the shards and `manifest.json` (page size, shard sizes, and each view
+  with its filters' values, counts and offsets). `--copies N` writes the
+  whole record N times over, for the scale test.
 - **`src/core/view.js`** (unit-tested, no DOM) holds the routes, the shard
   hash, and the queries. Each query names the shard files it reads. The
   hash is checked against `make_data.py`'s by shared vectors
@@ -152,13 +203,32 @@ markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
   same profile.
 
 ```
-python make_data.py --db nuc.db                       # data/
-python make_data.py --db nuc.db --out site/data10 --copies 10
+python record_meta.py --root PATH/TO/nucleation --out record-meta.json   # needs luria
+python make_data.py --db nuc.db --meta record-meta.json                 # site/data/
+python make_data.py --db nuc.db --meta record-meta.json --out site/data10 --copies 10
 python -m pytest tests && npm install && npm test
 npm run build                                         # also copies ../static-search/web/data to site/search/
 SKIP_QUARTZ=1 node measure.mjs 3
 SKIP_QUARTZ=1 LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs 3
 ```
+
+## Results, round 4: a view per scheme (2026-12-20, median of 3, on Pages)
+
+From `results/measure-views-live.json`; the local run
+(`measure-views-local.json`) agrees. Same routes as round 3 (`#/literature`
+is now the LIT view), plus Browse.
+
+| First page | Cold, to rows | Warm | Cold transfer | Next page in the visit | Next page's transfer |
+|---|---|---|---|---|---|
+| Browse, `#/list` | 0.30 s | 0.08 s | 0.12 MB | LEAD, high urgency, by priority: 5.6 s (the engine starts) | 7.96 MB |
+| List, 1×, number order | 6.4 s | 1.8 s | 8.17 MB | a document: 0.64 s | 133 KB |
+| List, 10×, title order | 5.9 s | 1.8 s | 8.08 MB | descending page 400: 0.22 s | 31 KB |
+| Document, 1× | 6.4 s | 1.8 s | 8.18 MB | another document: 0.80 s | 436 KB |
+| Document, 10× | 6.4 s | 1.4 s | 8.17 MB | another document: 0.65 s | 152 KB |
+
+A page of a view costs what a page of the literature list did: the
+mechanism is the same rank range, in a file named for its view. Browse is
+the one page that needs no engine.
 
 ## Results, round 3: engine first, sharded (2026-12-20, median of 3, on Pages)
 
@@ -240,10 +310,10 @@ From `results/measure-sharded-live.json`; the local run
 
 - Markdown in the list's summary column, which is still plain text.
 - Math (`$…$`, in 155 bodies), shown as written.
-- Pages for the other views (combined tables, other schemes' indexes).
-  Each is the same shape as the literature view.
-- Search. A title search over the sorted copies would scan one column of
-  every shard, so it's unbounded.
+- The views a project writes for itself (`results/views-survey.md`):
+  many-valued filters, fixed predicates, compound sorts, and anything that
+  walks links.
+- More than one filter at a time; each filter is its own ranked copy.
 - Range-request caching across visits. A warm visit made no requests within
   `max-age`; after it expires, revalidation isn't measured.
 - The engine's worker memory, and a real slow device.

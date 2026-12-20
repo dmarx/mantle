@@ -1,7 +1,8 @@
 # experiments/duckdb-views/make_data.py
 """Write the spike's Parquet shards and manifest from a `luria export` database.
 
-    python make_data.py --db nuc.db --out site/data [--copies 10]
+    python record_meta.py --root PATH/TO/record --out record-meta.json
+    python make_data.py --db nuc.db --meta record-meta.json --out site/data [--views views.yaml] [--copies 10]
 
 Every file is a shard of bounded size, sorted so that the one question a
 page asks of it is answered by row-group statistics (min/max), not a scan.
@@ -14,12 +15,15 @@ A page computes which shard to read from its route alone.
   in), with the other end's title, in the shard of `doc`, sorted by `doc`.
   Inbound links are computed here, by the record's reader; no source
   stores them.
-- `literature.by-<sort>.<k>.parquet`: the literature rows in one sort order,
-  `rank` 0-based in that order, ranks `k*shardRows` up in shard k.
-- `literature.by-status-<sort>.<k>.parquet`: the same, sorted by status
-  first; the manifest gives each status's first rank (`offset`).
+- `view.<SCHEME>.by-<sort>.<k>.parquet`: a list view's rows (views.py,
+  views.yaml) in one sort order, `rank` 0-based in that order, ranks
+  `k*shardRows` up in shard k. A many-valued field is shown joined by ", ".
+- `view.<SCHEME>.by-<field>-<sort>.<k>.parquet`: the same, ranked by a
+  filter field first; the manifest gives each value's first rank
+  (`offset`) and count.
 - `manifest.json`: page size, shard sizes, the schemes (a body links their
-  bare codes), and per-status counts.
+  bare codes), and each view: title, blurb, columns, sorts, and filters
+  with their values' labels and meanings, from the record (record-meta.json).
 
 Ties break by number, ascending, and nulls sort last, so a descending page
 is exactly the ascending ranks read backwards.
@@ -38,9 +42,10 @@ import fire
 import pyarrow as pa
 import pyarrow.parquet as pq
 from loguru import logger
+from omegaconf import OmegaConf
 
-SORTS = ["number", "title", "status", "published"]
-LIST_COLUMNS = "number, code, title, summary, status, published"
+from views import View, ident, literal, resolve, sort_key
+
 
 
 def fnv1a(text: str) -> int:
@@ -71,7 +76,46 @@ def family(con: duckdb.DuckDBPyConnection, name: str, queries: list[tuple[str, P
                 f"largest footer {max(f for _, f in sizes):,}")
 
 
-def main(db: str, out: str = "site/data", copies: int = 1, page_size: int = 50,
+def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,
+               shard_rows: int) -> dict:
+    """A view's copies, one per sort and one per filter and sort, and its manifest entry."""
+    names = list(dict.fromkeys([c.name for c in view.columns] + view.sorts + [f.field for f in view.filters]))
+    fields = [n for n in names if n not in ("number", "code", "title", "status", "date")]
+    picks = [(f"string_agg(v.value, ', ' ORDER BY v.position) FILTER (WHERE v.field = {literal(f)})"
+              if (view.scheme, f) in many else
+              f"coalesce(max(v.value) FILTER (WHERE v.field = {literal(f)} AND v.position = 0)"
+              f"{', ' + literal(view.defaults[f]) if f in view.defaults else ''})") + f" AS {ident(f)}" for f in fields]
+    con.execute(f"""CREATE OR REPLACE TEMP TABLE vrows AS
+        SELECT d.number, d.code, d.title, d.status, d.date{''.join(', ' + p for p in picks)}
+        FROM (SELECT * FROM docs WHERE scheme = {literal(view.scheme)}) d LEFT JOIN vals v USING (code)
+        GROUP BY d.number, d.code, d.title, d.status, d.date""")
+    n = con.execute("SELECT count(*) FROM vrows").fetchone()[0]
+    cols = ", ".join(ident(c) for c in dict.fromkeys(["number", "code"] + [c.name for c in view.columns]))
+    group = lambda f: f"{sort_key(view, f)} ASC NULLS LAST, {ident(f)} ASC NULLS LAST"
+    copies = [(f"by-{s}", f"{sort_key(view, s)} ASC NULLS LAST, number ASC") for s in view.sorts]
+    copies += [(f"by-{f.field}-{s}", f"{group(f.field)}, {sort_key(view, s)} ASC NULLS LAST, number ASC")
+               for f in view.filters for s in view.sorts]
+    for name, order in copies:
+        con.execute(f"CREATE OR REPLACE TEMP TABLE ranked AS "
+                    f"SELECT row_number() OVER (ORDER BY {order}) - 1 AS rank, {cols} FROM vrows")
+        family(con, f"view.{view.name}.{name}", [
+            (f"SELECT * FROM ranked WHERE rank // {shard_rows} = {k} ORDER BY rank",
+             target / f"view.{view.name}.{name}.{k}.parquet") for k in range(-(-n // shard_rows))],
+            page_size, ["rank"])
+    filters = []
+    for f in view.filters:
+        declared = {v["value"]: v for v in f.values}
+        counts = con.execute(f"""SELECT {ident(f.field)}, count(*), sum(count(*)) OVER (ORDER BY {group(f.field)}) - count(*)
+            FROM vrows WHERE {ident(f.field)} IS NOT NULL GROUP BY 1 ORDER BY {group(f.field)}""").fetchall()
+        filters.append({"field": f.field, "label": f.label, "values": [
+            {"value": v, "label": declared.get(v, {}).get("label", v), "blurb": declared.get(v, {}).get("blurb", ""),
+             "n": c, "offset": o} for v, c, o in counts]})
+    return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
+            "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
+            "sorts": view.sorts, "filters": filters}
+
+
+def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
          shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256) -> None:
     target = Path(out)
     target.mkdir(parents=True, exist_ok=True)
@@ -80,8 +124,6 @@ def main(db: str, out: str = "site/data", copies: int = 1, page_size: int = 50,
     con = duckdb.connect()
     con.execute("INSTALL sqlite; LOAD sqlite")
     con.execute(f"ATTACH '{Path(db).resolve()}' AS s (TYPE sqlite, READ_ONLY)")
-    if con.execute("SELECT count(*) FROM s.documents WHERE scheme = 'LIT'").fetchone()[0] == 0:
-        raise SystemExit(f"{db}: no LIT documents — is this a luria export of nucleation?")
 
     # Copy k renames every code with a `~k` suffix and renumbers past copy
     # k-1, so codes stay unique and edges stay inside their copy.
@@ -94,17 +136,8 @@ def main(db: str, out: str = "site/data", copies: int = 1, page_size: int = 50,
         SELECT {suffix.format(c='source')} AS source, relation,
                {suffix.format(c='target')} AS target, because
         FROM s.edges, range({copies}) t(k)""")
-    con.execute("""CREATE TEMP TABLE lit1 AS
-        SELECT d.number, d.code, d.title, d.status,
-               max(CASE WHEN f.field = 'summary' THEN f.value END) AS summary,
-               max(CASE WHEN f.field = 'published' THEN f.value END) AS published
-        FROM (SELECT * FROM s.documents WHERE scheme = 'LIT') d
-        LEFT JOIN s.fields f USING (code) GROUP BY ALL""")
-    con.execute(f"""CREATE TEMP TABLE lit AS
-        SELECT number + k * 1000000 AS number, {suffix.format(c='code')} AS code,
-               title, status, summary, published
-        FROM lit1, range({copies}) t(k)""")
-
+    con.execute(f"""CREATE TEMP TABLE vals AS
+        SELECT {suffix.format(c='code')} AS code, field, position, value FROM s.fields, range({copies}) t(k)""")
     codes = [c for (c,) in con.execute("SELECT code FROM docs").fetchall()]
     shards = max(1, -(-len(codes) // shard_docs))
     shard_map = pa.table({"code": codes, "shard": [fnv1a(c) % shards for c in codes]})
@@ -123,23 +156,20 @@ def main(db: str, out: str = "site/data", copies: int = 1, page_size: int = 50,
          f"ORDER BY doc, dir DESC, relation, other", target / f"links.{k}.parquet") for k in range(shards)],
         link_group, ["doc"])
 
-    n = con.execute("SELECT count(*) FROM lit").fetchone()[0]
-    for sort in SORTS:
-        for name, order in ((f"by-{sort}", f"{sort} ASC NULLS LAST, number ASC"),
-                            (f"by-status-{sort}", f"status ASC, {sort} ASC NULLS LAST, number ASC")):
-            con.execute(f"CREATE OR REPLACE TEMP TABLE ranked AS "
-                        f"SELECT row_number() OVER (ORDER BY {order}) - 1 AS rank, {LIST_COLUMNS} FROM lit")
-            family(con, f"literature.{name}", [
-                (f"SELECT * FROM ranked WHERE rank // {shard_rows} = {k} ORDER BY rank",
-                 target / f"literature.{name}.{k}.parquet") for k in range(-(-n // shard_rows))],
-                page_size, ["rank"])
-    statuses = [{"status": s, "n": c, "offset": o} for s, c, o in con.execute(
-        "SELECT status, count(*), sum(count(*)) OVER (ORDER BY status) - count(*) FROM lit GROUP BY 1 ORDER BY 1"
-    ).fetchall()]
+    present = {}
+    for scheme, fld in con.execute("SELECT DISTINCT d.scheme, f.field FROM s.fields f JOIN s.documents d USING (code)").fetchall():
+        present.setdefault(scheme, set()).add(fld)
+    many = {(sc, f) for sc, f in con.execute(
+        "SELECT DISTINCT d.scheme, f.field FROM s.fields f JOIN s.documents d USING (code) WHERE f.position > 0").fetchall()}
+    record = json.loads(Path(meta).read_text(encoding="utf-8"))
+    for sc, spec in record["schemes"].items():
+        many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
+    entries = [write_view(con, v, target, many, page_size, shard_rows)
+               for v in resolve(OmegaConf.to_container(OmegaConf.load(views)), record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
-    manifest = {"view": "literature", "pageSize": page_size, "shardRows": shard_rows,
-                "documentShards": shards, "schemes": schemes, "statuses": statuses}
-    (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
+    manifest = {"pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
+                "views": entries}
+    (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")
 
