@@ -21,7 +21,14 @@ const gzipped = new Map(); // path -> gzip bytes, built once per file
 
 export function serve(port, dir, { gzipWasm = true, tally = null } = {}) {
   const textual = new Set([".html", ".js", ".json", ...(gzipWasm ? [".wasm"] : [])]);
-  const count = (res, bytes) => { if (tally) res.on("finish", () => { tally.bytes += bytes; tally.responses += 1; }); };
+  const count = (res, bytes) => {
+    if (!tally) return;
+    const where = new URL(res.req.url, "http://x").pathname;
+    res.on("finish", () => {
+      tally.bytes += bytes; tally.responses += 1;
+      if (tally.byPath) tally.byPath[where] = (tally.byPath[where] ?? 0) + bytes;
+    });
+  };
   return createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     let path = normalize(join(dir, decodeURIComponent(url.pathname)));

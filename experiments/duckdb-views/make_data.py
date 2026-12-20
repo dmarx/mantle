@@ -7,8 +7,10 @@ Two files, both sorted by number so row-group statistics bound a read by key:
 
 - `literature.parquet`: one row per LIT document, the columns nucleation's
   literature table shows. Bodies are left out; a view page never shows one.
-- `literature.index.parquet`: only the columns a page sorts or filters by,
-  so finding a page's keys never reads a summary.
+- `literature.index.parquet`: only the columns a search sorts or filters
+  by, and each row's ordinal (its position in number order), so a search
+  never reads a summary: the ordinal names the precomputed page holding
+  the row (make_pages.py writes them).
 
 `--copies N` writes the table N times over, renumbered, to see whether a
 page's payload stays bounded as the record grows.
@@ -34,7 +36,7 @@ ORDER BY d.number
 """
 
 
-INDEX = "SELECT number, title, status, published FROM rows"
+INDEX = "SELECT number, row_number() OVER (ORDER BY number) - 1 AS ordinal, title, status, published FROM rows ORDER BY number"
 
 
 def main(db: str, out: str = "site/data", row_group: int = 256, copies: int = 1) -> None:

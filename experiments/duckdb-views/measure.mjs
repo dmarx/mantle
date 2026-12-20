@@ -3,19 +3,19 @@
 // spike, served locally the way GitHub Pages serves files, and the live
 // Quartz page. Every visit runs on the same emulated network.
 //
-//   node measure.mjs [runs]     # needs `npm run build` and make_data.py run for data/ and data10/
+//   node measure.mjs [runs]     # needs `npm run build`, and make_data.py then make_pages.py run for data/ and data10/
 //   LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs [runs]   # the deployed copy
 //
 // - Bytes are exact. For the spike, the local server counts what it sent,
-//   and Playwright counts what came from anywhere else (DuckDB loads its
-//   Parquet extension from extensions.duckdb.org). For Quartz, Playwright
+//   and Playwright counts what came from anywhere else (nothing, now that
+//   the Parquet extension is served from the site). For Quartz, Playwright
 //   counts every response.
 // - Times are wall clock from navigation to declared readiness, the median
 //   of `runs` cold visits, each in a fresh profile. A warm visit then
 //   reopens the page in the same profile, whose disk cache is kept.
-// - Memory: the page's JS heap only. The spike's engine runs in a worker
-//   whose heap this does not see, and DuckDB's own duckdb_memory() reports
-//   0 for it, so the spike's memory is not measured here.
+// - Memory: the page's JS heap only. A precomputed page has no worker, so
+//   that is all of it; the search target's engine runs in a worker whose
+//   heap this does not see (DuckDB's own duckdb_memory() reports 0).
 import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,6 +24,7 @@ import { serve } from "./serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? "playwright");
 const RUNS = Number(process.argv[2] ?? 3);
+const SKIP_QUARTZ = Boolean(process.env.SKIP_QUARTZ);
 const NETWORK = { offline: false, latency: 40, downloadThroughput: 20e6 / 8, uploadThroughput: 5e6 / 8 };
 const median = (xs) => { const s = xs.filter((x) => x !== null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
@@ -95,29 +96,28 @@ async function target({ name, url, ready, tally, resort }) {
 }
 
 const results = [];
+// The page renders from precomputed pages; only the search target loads
+// the engine. The engine-first page these replace is measured in
+// results/measure-local.json and measure-live.json (commit b3396a4).
+const TARGETS = [
+  { name: "precomputed, 1x, number order", hash: "#", resort: true },
+  { name: "precomputed, 10x, title order", hash: "?data=data10#?sort=title" },
+  { name: "precomputed, 10x, title descending, last page", hash: "?data=data10#?sort=title&dir=desc&page=871" },
+  { name: "search (engine on demand), 10x, title contains gauge", hash: "?data=data10#?q=gauge" },
+];
 const LIVE = process.env.LIVE;
 if (LIVE) {
-  results.push(await target({ name: "spike on Pages, 1x, number order", url: `${LIVE}#`, ready: spikeReady, resort: true }));
-  results.push(await target({ name: "spike on Pages, 10x, title order", url: `${LIVE}?data=data10#?sort=title`, ready: spikeReady }));
-  results.push(await target({ name: "spike on Pages, 10x, last page", url: `${LIVE}?data=data10#?page=871`, ready: spikeReady }));
-}
-for (const gzipWasm of LIVE ? [] : [true, false]) {
+  for (const t of TARGETS) results.push(await target({ ...t, name: `${t.name}, on Pages`, url: `${LIVE}${t.hash}`, ready: spikeReady }));
+} else {
   const tally = { bytes: 0, responses: 0 };
-  const port = gzipWasm ? 8131 : 8132;
-  const server = serve(port, "site", { gzipWasm, tally });
-  const base = `http://localhost:${port}/`;
-  const wasm = gzipWasm ? "wasm gzipped" : "wasm uncompressed";
+  const server = serve(8131, "site", { gzipWasm: true, tally });
   try {
-    results.push(await target({ name: `spike, 1x, number order (${wasm})`, url: `${base}#`, ready: spikeReady, tally, resort: true }));
-    if (gzipWasm) {
-      results.push(await target({ name: `spike, 10x, title order (${wasm})`, url: `${base}?data=data10#?sort=title`, ready: spikeReady, tally }));
-      results.push(await target({ name: `spike, 10x, last page (${wasm})`, url: `${base}?data=data10#?page=871`, ready: spikeReady, tally }));
-    }
+    for (const t of TARGETS) results.push(await target({ ...t, url: `http://localhost:8131/${t.hash}`, ready: spikeReady, tally }));
   } finally {
     server.close();
   }
 }
-results.push(await target({ name: "live Quartz page", url: "https://dmarx.github.io/nucleation/docs/literature/readme", ready: quartzReady }));
+if (!SKIP_QUARTZ) results.push(await target({ name: "live Quartz page", url: "https://dmarx.github.io/nucleation/docs/literature/readme", ready: quartzReady }));
 
 mkdirSync("results", { recursive: true });
 writeFileSync("results/measure.json", JSON.stringify({ when: new Date().toISOString(), network: NETWORK, runs: RUNS, results }, null, 2));

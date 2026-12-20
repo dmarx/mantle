@@ -1,0 +1,224 @@
+{
+  "when": "2026-12-20T09:30:42.934Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "precomputed, 1x, number order",
+      "url": "http://localhost:8131/#",
+      "summary": {
+        "coldMs": 314,
+        "warmMs": 117,
+        "resortMs": 130,
+        "coldMB": 0.02,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 392,
+        "pages": "Page 1 of 88 · 4351 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 314,
+          "warmMs": 80,
+          "resortMs": 106,
+          "coldBytes": 24584,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2786344,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 310,
+          "warmMs": 117,
+          "resortMs": 135,
+          "coldBytes": 24584,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2786368,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 333,
+          "warmMs": 137,
+          "resortMs": 130,
+          "coldBytes": 24584,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2786368,
+          "dom": 392,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "precomputed, 10x, title order",
+      "url": "http://localhost:8131/?data=data10#?sort=title",
+      "summary": {
+        "coldMs": 286,
+        "warmMs": 89,
+        "resortMs": null,
+        "coldMB": 0.01,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 392,
+        "pages": "Page 1 of 871 · 43510 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 311,
+          "warmMs": 105,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2822044,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 286,
+          "warmMs": 71,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2822044,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 286,
+          "warmMs": 89,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2822028,
+          "dom": 392,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "precomputed, 10x, title descending, last page",
+      "url": "http://localhost:8131/?data=data10#?sort=title&dir=desc&page=871",
+      "summary": {
+        "coldMs": 279,
+        "warmMs": 74,
+        "resortMs": null,
+        "coldMB": 0.01,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 2.8,
+        "domNodes": 112,
+        "pages": "Previous Page 871 of 871 · 43510 works"
+      },
+      "runs": [
+        {
+          "coldMs": 279,
+          "warmMs": 75,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2754196,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": []
+        },
+        {
+          "coldMs": 275,
+          "warmMs": 66,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2754276,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": []
+        },
+        {
+          "coldMs": 284,
+          "warmMs": 74,
+          "resortMs": null,
+          "coldBytes": 6729,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 2754276,
+          "dom": 112,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "search (engine on demand), 10x, title contains gauge",
+      "url": "http://localhost:8131/?data=data10#?q=gauge",
+      "summary": {
+        "coldMs": 7411,
+        "warmMs": 1838,
+        "resortMs": null,
+        "coldMB": 10.54,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 6.1,
+        "domNodes": 251,
+        "pages": "Page 1 of 1 · 30 works with “gauge” in the title"
+      },
+      "runs": [
+        {
+          "coldMs": 8353,
+          "warmMs": 1838,
+          "resortMs": null,
+          "coldBytes": 10540018,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 6120488,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": []
+        },
+        {
+          "coldMs": 7408,
+          "warmMs": 1850,
+          "resortMs": null,
+          "coldBytes": 10540018,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 6143640,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": []
+        },
+        {
+          "coldMs": 7411,
+          "warmMs": 1838,
+          "resortMs": null,
+          "coldBytes": 10540018,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 6147420,
+          "dom": 251,
+          "pages": "Page 1 of 1 · 30 works with “gauge” in the title",
+          "largest": []
+        }
+      ]
+    }
+  ]
+}
