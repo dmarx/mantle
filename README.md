@@ -10,7 +10,11 @@ fetches and renders each page when it is opened. Publishing costs what the
 tree's metadata costs, not what every rendered page costs. Why, and what that
 has to satisfy: [ADR-001](record/decisions.d/ADR-001.md).
 
-**Status:** design. Nothing is built yet.
+**Status:** design, with spikes. Nothing is released. `experiments/` holds
+the spikes the design rests on: `duckdb-views` renders a record's lists,
+documents and graph views in the browser with DuckDB-WASM, and
+`static-search` searches its bodies by meaning (Blink8M) and by keyword
+(BM25). Each README there says what it answered and what it cost.
 
 ## The record
 
