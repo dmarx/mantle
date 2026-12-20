@@ -1,0 +1,29 @@
+# .github/workflows/deploy.yml (on the gh-pages branch only)
+# Publish this branch's files as they are: throwaway experiment builds for
+# measuring on real GitHub Pages, not the mantle site. Nothing is built here.
+name: Deploy experiments
+on:
+  push:
+    branches: [gh-pages]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
