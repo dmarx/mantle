@@ -1,5 +1,4 @@
 {
- "view": "literature",
  "pageSize": 50,
  "shardRows": 1000,
  "documentShards": 289,
@@ -21,41 +20,1431 @@
   "TERM",
   "THEORY"
  ],
- "statuses": [
+ "views": [
   {
-   "status": "Active",
-   "n": 24940,
-   "offset": 0
+   "name": "LIT",
+   "scheme": "LIT",
+   "title": "Works",
+   "blurb": "One entry per work: its bibliography, its source identifier and its standing here, which is whether it is worth reading and not whether its findings are true. A work nobody has tried to read is Deferred; one whose lawful copy was not reached is Unfetched or Unavailable. Ported unchanged from the Anthology of the SOTA, so a work can move between the two records (ADR-001).",
+   "n": 43510,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    },
+    {
+     "name": "published",
+     "label": "published",
+     "sort": "published"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status",
+    "published"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "In the anthology",
+       "blurb": "worth reading, whether or not an account was drawn from it",
+       "n": 24940,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Watching",
+       "blurb": "promising and unproven; the note says what would settle it",
+       "n": 320,
+       "offset": 24940
+      },
+      {
+       "value": "Deferred",
+       "label": "Unreviewed",
+       "blurb": "in the corpus, not yet read closely enough to place, and no failed search for a copy is recorded — nobody has tried yet, or reading stopped at the abstract or a skim",
+       "n": 10370,
+       "offset": 25260
+      },
+      {
+       "value": "Unavailable",
+       "label": "No copy reached",
+       "blurb": "a lawful full text was looked for and none could be obtained — none was found, or only a paywalled one; the status note says where and when. Not a judgement on merit, and a supplied copy returns it to reading (ADR-041, narrowed by ADR-053)",
+       "n": 5620,
+       "offset": 35630
+      },
+      {
+       "value": "Unfetched",
+       "label": "Copy found, not fetched",
+       "blurb": "a lawful free copy of the work itself was located at an exact address, and this client could not fetch it; the status note gives the address, the obstacle and when. The owner's queue. Not a judgement on merit, and a supplied copy returns it to reading (ADR-053)",
+       "n": 2030,
+       "offset": 41250
+      },
+      {
+       "value": "Superseded",
+       "label": "Superseded",
+       "blurb": "later work covers this better, and the note names it",
+       "n": 80,
+       "offset": 43280
+      },
+      {
+       "value": "Rejected",
+       "label": "Attic",
+       "blurb": "retired with a reason — too narrow, too theoretical, or simply not interesting enough to carry",
+       "n": 150,
+       "offset": 43360
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Deferred",
-   "n": 10370,
-   "offset": 24940
+   "name": "NOTE",
+   "scheme": "NOTE",
+   "title": "Readings",
+   "blurb": "One entry per work actually read: what it contains, assumes and shows, and how deeply it was read. Its status says Read or Skimmed, honestly. A reading is not the work's standing, which is the LIT's, and the two may disagree. No NOTE means the work is unread.",
+   "n": 25980,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Read",
+       "label": "Read",
+       "blurb": "the full text, closely enough to state its assumptions and results exactly — the only status that licenses a claims table",
+       "n": 23580,
+       "offset": 0
+      },
+      {
+       "value": "Skimmed",
+       "label": "Skimmed",
+       "blurb": "abstract, figures and selected sections; honest, useful, and explicitly not enough to source a practice from",
+       "n": 2000,
+       "offset": 23580
+      },
+      {
+       "value": "Superseded",
+       "label": "Re-read",
+       "blurb": "a later reading replaced this one, and names it",
+       "n": 400,
+       "offset": 25580
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Proposed",
-   "n": 320,
-   "offset": 35310
+   "name": "THEORY",
+   "scheme": "THEORY",
+   "title": "Accounts",
+   "blurb": "A claim about what is true, attributed to the work it comes from, with the evidence that work gives. Its status is whether the record holds the account, and its warrant how the source supports it (ADR-161). A Proposed one says in promote_when what would make the record hold it, and asks only for what its title asserts (ADR-065); an Active one may say in defeated_if what would make the record give it up.",
+   "n": 26960,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "warrant",
+     "label": "Warrant",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "The current account",
+       "blurb": "the account the record holds and argues in; how it is supported is its warrant, not its status",
+       "n": 11110,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Offered",
+       "blurb": "stated and plausible, not yet held — the document says what would make the record hold it",
+       "n": 15760,
+       "offset": 11110
+      },
+      {
+       "value": "Rejected",
+       "label": "Disbelieved",
+       "blurb": "tested and failed, or contradicted by later work — and the thing it explained may still work perfectly well",
+       "n": 60,
+       "offset": 26870
+      },
+      {
+       "value": "Superseded",
+       "label": "Replaced",
+       "blurb": "a later account covers the same ground better, and this one names it",
+       "n": 30,
+       "offset": 26930
+      }
+     ]
+    },
+    {
+     "field": "warrant",
+     "label": "Warrant",
+     "values": [
+      {
+       "value": "demonstrated",
+       "label": "Demonstrated",
+       "blurb": "follows from stated premises, definitions or a construction, and licenses the conclusion under them. A theorem whose interpretation is disputed is demonstrated and Proposed",
+       "n": 290,
+       "offset": 0
+      },
+      {
+       "value": "empirical",
+       "label": "Empirical",
+       "blurb": "supported by observation or experiment, and scoped to that evidence",
+       "n": 430,
+       "offset": 290
+      },
+      {
+       "value": "interpretive",
+       "label": "Interpretive",
+       "blurb": "supported by conceptual argument, analogy or synthesis, and settled neither way by proof or by data",
+       "n": 750,
+       "offset": 720
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Rejected",
-   "n": 150,
-   "offset": 35630
+   "name": "ADR",
+   "scheme": "ADR",
+   "title": "Decisions",
+   "blurb": "A decision about how the record works, with the alternatives it rejected. It is superseded when the choice changes, and corrected in place, with its version bumped, when only a reason was wrong.",
+   "n": 1970,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "Active",
+       "blurb": "in force — the current answer, and what a citation should normally point at",
+       "n": 1750,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Proposed",
+       "blurb": "not in force yet — an open question, so citing it as settled is the thing the report catches",
+       "n": 50,
+       "offset": 1750
+      },
+      {
+       "value": "Deferred",
+       "label": "Deferred",
+       "blurb": "not in force and not being worked on; the question is real and the answer is waiting on something",
+       "n": 10,
+       "offset": 1800
+      },
+      {
+       "value": "Superseded",
+       "label": "Superseded",
+       "blurb": "no longer in force because something replaced it; the successor is named in the field, not the prose",
+       "n": 60,
+       "offset": 1810
+      },
+      {
+       "value": "Rejected",
+       "label": "Rejected",
+       "blurb": "no longer in force and nothing replaced it — kept because a rejection is worth being able to point at",
+       "n": 100,
+       "offset": 1870
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Superseded",
-   "n": 80,
-   "offset": 35780
+   "name": "DP",
+   "scheme": "DP",
+   "title": "Design principles",
+   "blurb": "A standing value that decisions cite by number, stated as a claim someone could disagree with. Read as one page.",
+   "n": 70,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "Active",
+       "blurb": "in force — the current answer, and what a citation should normally point at",
+       "n": 70,
+       "offset": 0
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Unavailable",
-   "n": 5620,
-   "offset": 35860
+   "name": "QUESTION",
+   "scheme": "QUESTION",
+   "title": "Questions",
+   "blurb": "What the record is asking, filed under a line of inquiry. A question is Open until an Active claim or account answers it. A partly answered one splits into an Answered child and a narrowed Open parent (ADR-049).",
+   "n": 6390,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Open",
+       "label": "Open",
+       "blurb": "being worked on",
+       "n": 5800,
+       "offset": 0
+      },
+      {
+       "value": "Answered",
+       "label": "Answered",
+       "blurb": "the record holds an Active CLAIM or THEORY, or several together, that answer it as posed and in full scope. A question answered only in part is split, and the answered part becomes a child question (ADR-049)",
+       "n": 510,
+       "offset": 5800
+      },
+      {
+       "value": "Dissolved",
+       "label": "Dissolved",
+       "blurb": "the question rested on a mistake, and the body says which",
+       "n": 10,
+       "offset": 6310
+      },
+      {
+       "value": "Deferred",
+       "label": "Set aside",
+       "blurb": "real, and left for future work",
+       "n": 60,
+       "offset": 6320
+      },
+      {
+       "value": "Superseded",
+       "label": "Reframed",
+       "blurb": "replaced by a better-framed question, named in `superseded_by`",
+       "n": 10,
+       "offset": 6380
+      }
+     ]
+    }
+   ]
   },
   {
-   "status": "Unfetched",
-   "n": 2030,
-   "offset": 41480
+   "name": "CLAIM",
+   "scheme": "CLAIM",
+   "title": "Claims",
+   "blurb": "What the record itself holds about its subject matter, as distinct from its readings of others' (ADR-032). Each has a credence (status), a voice (role) and a warrant (demonstrated, empirical or interpretive; ADR-043). An objection is a claim. rests_on joins claims and grounds points outside them, so an argument and its objections render as chains.",
+   "n": 20470,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "role",
+     "label": "Role",
+     "sort": "role"
+    },
+    {
+     "name": "warrant",
+     "label": "Warrant",
+     "sort": "warrant"
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "role",
+    "warrant",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "The current account",
+       "blurb": "the account the record holds and argues in; how it is supported is its warrant, not its status",
+       "n": 9570,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Offered",
+       "blurb": "stated and plausible, not yet held — the document says what would make the record hold it",
+       "n": 10300,
+       "offset": 9570
+      },
+      {
+       "value": "Deferred",
+       "label": "Not yet judged",
+       "blurb": "filed because the question is real; no position taken on the answer",
+       "n": 30,
+       "offset": 19870
+      },
+      {
+       "value": "Rejected",
+       "label": "Disbelieved",
+       "blurb": "tested and failed, or contradicted by later work — and the thing it explained may still work perfectly well",
+       "n": 120,
+       "offset": 19900
+      },
+      {
+       "value": "Superseded",
+       "label": "Replaced",
+       "blurb": "a later account covers the same ground better, and this one names it",
+       "n": 450,
+       "offset": 20020
+      }
+     ]
+    },
+    {
+     "field": "role",
+     "label": "Role",
+     "values": [
+      {
+       "value": "thesis",
+       "label": "Thesis",
+       "blurb": "the record puts this forward as its own position, and says in `defeated_if` what would defeat it",
+       "n": 18090,
+       "offset": 0
+      },
+      {
+       "value": "counter",
+       "label": "Counter",
+       "blurb": "put forward on an opponent's behalf, at full strength — a steelman, or an objection anticipated as devil's advocate. A counter that goes Active means the record was persuaded, and the thesis it opposed needs revisiting",
+       "n": 1510,
+       "offset": 18090
+      },
+      {
+       "value": "granted",
+       "label": "Granted",
+       "blurb": "a point that cuts against a thesis and that the record accepts; the thesis has to be stated so that it survives it. A granted claim that is not Active is incoherent",
+       "n": 450,
+       "offset": 19600
+      },
+      {
+       "value": "disclaimed",
+       "label": "Disclaimed",
+       "blurb": "something the record explicitly does not claim — \"X does not establish Y\" — filed so that the boundary has an address and a recurring misreading has somewhere to be pointed",
+       "n": 140,
+       "offset": 20050
+      },
+      {
+       "value": "supposed",
+       "label": "Supposed",
+       "blurb": "assumed for the sake of the argument, so everything resting on it is conditional on it. May scope a whole work, as an independently warranted agent scopes the will paper",
+       "n": 280,
+       "offset": 20190
+      }
+     ]
+    },
+    {
+     "field": "warrant",
+     "label": "Warrant",
+     "values": [
+      {
+       "value": "demonstrated",
+       "label": "Demonstrated",
+       "blurb": "follows from stated premises, definitions or a construction, and licenses the conclusion under them. A theorem whose interpretation is disputed is demonstrated and Proposed",
+       "n": 5110,
+       "offset": 0
+      },
+      {
+       "value": "empirical",
+       "label": "Empirical",
+       "blurb": "supported by observation or experiment, and scoped to that evidence",
+       "n": 1190,
+       "offset": 5110
+      },
+      {
+       "value": "interpretive",
+       "label": "Interpretive",
+       "blurb": "supported by conceptual argument, analogy or synthesis, and settled neither way by proof or by data",
+       "n": 14170,
+       "offset": 6300
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CASE",
+   "scheme": "CASE",
+   "title": "Cases",
+   "blurb": "An example the argument uses: a real specimen, a thought experiment, a formal construction, or a study reported, proposed or executed (ADR-042). Its standing says how much of it is fact, and reported_in says where the record got it (ADR-051).",
+   "n": 5080,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "kind",
+     "label": "Kind",
+     "sort": "kind"
+    },
+    {
+     "name": "standing",
+     "label": "Standing",
+     "sort": "standing"
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "kind",
+    "standing",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "Active",
+       "blurb": "in force — the current answer, and what a citation should normally point at",
+       "n": 3440,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Proposed",
+       "blurb": "not in force yet — an open question, so citing it as settled is the thing the report catches",
+       "n": 1600,
+       "offset": 3440
+      },
+      {
+       "value": "Deferred",
+       "label": "Deferred",
+       "blurb": "not in force and not being worked on; the question is real and the answer is waiting on something",
+       "n": 10,
+       "offset": 5040
+      },
+      {
+       "value": "Superseded",
+       "label": "Superseded",
+       "blurb": "no longer in force because something replaced it; the successor is named in the field, not the prose",
+       "n": 30,
+       "offset": 5050
+      }
+     ]
+    },
+    {
+     "field": "kind",
+     "label": "Kind",
+     "values": [
+      {
+       "value": "specimen",
+       "label": "Specimen",
+       "blurb": "a real instance, artefact, event or kind of thing, examined as it is",
+       "n": 1060,
+       "offset": 0
+      },
+      {
+       "value": "thought-experiment",
+       "label": "Thought experiment",
+       "blurb": "an imagined scenario, usually a contrast that holds everything fixed but one thing, used to test an intuition or a concept",
+       "n": 860,
+       "offset": 1060
+      },
+      {
+       "value": "construction",
+       "label": "Construction",
+       "blurb": "a formal or mathematical object built to exhibit or refute a property, whose facts are its definition",
+       "n": 1180,
+       "offset": 1920
+      },
+      {
+       "value": "reported-study",
+       "label": "Reported study",
+       "blurb": "an empirical study others ran and published, used as a case",
+       "n": 240,
+       "offset": 3100
+      },
+      {
+       "value": "proposed-study",
+       "label": "Proposed study",
+       "blurb": "an empirical design not yet run; the body says what would be measured, the main threat to inference, and what each outcome would show",
+       "n": 640,
+       "offset": 3340
+      },
+      {
+       "value": "executed-study",
+       "label": "Executed study",
+       "blurb": "a study the record's collaborators ran in session, whose results the record itself produced, with its provenance and limits stated",
+       "n": 1100,
+       "offset": 3980
+      }
+     ]
+    },
+    {
+     "field": "standing",
+     "label": "Standing",
+     "values": [
+      {
+       "value": "documented",
+       "label": "Documented",
+       "blurb": "real events, with sources a reader can check",
+       "n": 2180,
+       "offset": 0
+      },
+      {
+       "value": "stipulated",
+       "label": "Stipulated",
+       "blurb": "a real referent whose relevant facts are assumed rather than verified here — usable as a thought experiment, not as evidence about the referent. For a proposed study, its materials and setting, not results it does not yet have (ADR-042)",
+       "n": 1880,
+       "offset": 2180
+      },
+      {
+       "value": "fictional",
+       "label": "Fictional",
+       "blurb": "invented, usually to hold fixed what a real case cannot. Shows what is coherent, not what is common",
+       "n": 1020,
+       "offset": 4060
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "TERM",
+   "scheme": "TERM",
+   "title": "Terms",
+   "blurb": "A concept the record characterizes and uses, versioned by supersession: the home for saying what one concept is. A term says what job its definition does (ADR-056). Where the record uses a concept in its own sense, it cites the term by code (ADR-038). What holds two terms apart is not stated on either: it is a DISTINCTION, which binds them (the decision adding the DISTINCTION scheme).",
+   "n": 2720,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "Active",
+       "blurb": "in force — the current answer, and what a citation should normally point at",
+       "n": 1520,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Proposed",
+       "blurb": "not in force yet — an open question, so citing it as settled is the thing the report catches",
+       "n": 1050,
+       "offset": 1520
+      },
+      {
+       "value": "Deferred",
+       "label": "Deferred",
+       "blurb": "not in force and not being worked on; the question is real and the answer is waiting on something",
+       "n": 30,
+       "offset": 2570
+      },
+      {
+       "value": "Superseded",
+       "label": "Superseded",
+       "blurb": "no longer in force because something replaced it; the successor is named in the field, not the prose",
+       "n": 120,
+       "offset": 2600
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ARG",
+   "scheme": "ARG",
+   "title": "Arguments",
+   "blurb": "What the record says about support between its entries: that these premises do, or do not, establish this conclusion (ADR-061). Its status is the verdict on the inference, not on the conclusion. \"X does not show Y\" is the ARG from X to Y, Rejected, with the form's critical questions answered in its body.",
+   "n": 3520,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "form",
+     "label": "Form",
+     "sort": "form"
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "form",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "The current account",
+       "blurb": "the account the record holds and argues in; how it is supported is its warrant, not its status",
+       "n": 390,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Offered",
+       "blurb": "stated and plausible, not yet held — the document says what would make the record hold it",
+       "n": 2210,
+       "offset": 390
+      },
+      {
+       "value": "Deferred",
+       "label": "Not yet judged",
+       "blurb": "filed because the question is real; no position taken on the answer",
+       "n": 10,
+       "offset": 2600
+      },
+      {
+       "value": "Rejected",
+       "label": "Disbelieved",
+       "blurb": "tested and failed, or contradicted by later work — and the thing it explained may still work perfectly well",
+       "n": 910,
+       "offset": 2610
+      }
+     ]
+    },
+    {
+     "field": "form",
+     "label": "Form",
+     "values": [
+      {
+       "value": "analogy",
+       "label": "Analogy",
+       "blurb": "what holds of one case holds of another alike in the relevant respect. Critical questions: in what respect are they alike, and is that the respect the conclusion needs? What relevant difference is there? What transfers, and what does not?",
+       "n": 640,
+       "offset": 0
+      },
+      {
+       "value": "contrast",
+       "label": "Controlled contrast",
+       "blurb": "two cases alike except in one factor differ in outcome, so the factor matters (the method of difference). Critical questions: is everything said to be held fixed really fixed? Does changing the factor change anything else? Is the case realistic, or only coherent?",
+       "n": 120,
+       "offset": 640
+      },
+      {
+       "value": "existence",
+       "label": "Existence proof",
+       "blurb": "one coherent case shows that two things can come apart. Critical questions: is the case coherent? Does it separate the very things the conclusion says can come apart?",
+       "n": 400,
+       "offset": 760
+      },
+      {
+       "value": "formal-application",
+       "label": "Application of a formal result",
+       "blurb": "a theorem or model applied to a new domain. Critical questions: does the mapping premise hold? Are the model's assumptions met in the new domain?",
+       "n": 460,
+       "offset": 1160
+      },
+      {
+       "value": "generalization",
+       "label": "Generalization from cases",
+       "blurb": "several cases share a feature, so the kind has it. Critical questions: are the cases representative? Is there a counterexample? Is the feature constitutive, or merely common?",
+       "n": 50,
+       "offset": 1620
+      },
+      {
+       "value": "abduction",
+       "label": "Best explanation",
+       "blurb": "this account explains the evidence better than its rivals. Critical questions: which rivals were considered? Does a rival explain as well? Would more evidence discriminate them?",
+       "n": 50,
+       "offset": 1670
+      },
+      {
+       "value": "cause-to-effect",
+       "label": "Cause to effect",
+       "blurb": "this mechanism produces that outcome. Critical questions: is the mechanism operative here? Could a confounder produce the same outcome?",
+       "n": 30,
+       "offset": 1720
+      },
+      {
+       "value": "reductio",
+       "label": "Reductio",
+       "blurb": "a premise leads to something unacceptable, so the premise goes. Critical questions: is the consequence really unacceptable, or merely surprising? Is the premise the one to blame?",
+       "n": 20,
+       "offset": 1750
+      },
+      {
+       "value": "evidence",
+       "label": "Evidence",
+       "blurb": "an observation or result supports a hypothesis. Critical questions: would the evidence be expected if the hypothesis were false? Does it tell the hypothesis apart from its rivals? Does the measure measure what it is said to? (ADR-061)",
+       "n": 1120,
+       "offset": 1770
+      },
+      {
+       "value": "source",
+       "label": "Source",
+       "blurb": "a reading of a work grounds a claim. Critical questions: does the work say this, read in context? Is it said within the scope the claim needs? Does the claim lean on the reading for more than the reading holds? (ADR-061)",
+       "n": 600,
+       "offset": 2890
+      },
+      {
+       "value": "explication",
+       "label": "Explication",
+       "blurb": "a definition does its declared job better than its predecessor and rivals, judged as more or less satisfactory and not as true (Carnap 1950, THEORY-2017; CLAIM-472). It concludes a TERM. Critical questions: is the explicandum clear, by examples of uses meant and not meant, and is it the one the rivals explicate? Is it clearly too wide or too narrow on cases of practical agreement, with other departures paid for by fruitfulness? Does it meet every necessary condition? Is it exact and interpreted? Is it fruitful: what becomes statable that was not? Is it as simple as the rest allow? Against which rivals, by what consequences, with evidence not drawn only from its own use? (ADR-107)",
+       "n": 30,
+       "offset": 3490
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "LEAD",
+   "scheme": "LEAD",
+   "title": "Leads",
+   "blurb": "A piece of work the record could do to advance one of its questions or claims: a reading, a distinction to draw, a proof, a study, a history, or working out how a question could be advanced at all. Its status says whether it is still worth following; its stage, how far it has been worked out. A lead is a plan, not a finding: what it yields is filed as readings, claims and cases (ADR-109).",
+   "n": 5250,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "urgency",
+     "label": "Urgency",
+     "sort": "urgency"
+    },
+    {
+     "name": "priority",
+     "label": "Priority",
+     "sort": "priority"
+    },
+    {
+     "name": "stage",
+     "label": "Stage",
+     "sort": "stage"
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "urgency",
+    "priority",
+    "stage",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Open",
+       "label": "Open",
+       "blurb": "still worth following",
+       "n": 4760,
+       "offset": 0
+      },
+      {
+       "value": "Done",
+       "label": "Done",
+       "blurb": "followed; the body says what came of it and where the result is filed",
+       "n": 490,
+       "offset": 4760
+      }
+     ]
+    },
+    {
+     "field": "urgency",
+     "label": "Urgency",
+     "values": [
+      {
+       "value": "high",
+       "label": "High",
+       "blurb": "would move a central entry, one many others rest on, or settle a defeat condition",
+       "n": 820,
+       "offset": 0
+      },
+      {
+       "value": "medium",
+       "label": "Medium",
+       "blurb": "would move an entry in force or a question with some weight in its line",
+       "n": 2490,
+       "offset": 820
+      },
+      {
+       "value": "low",
+       "label": "Low",
+       "blurb": "would move a single entry little else depends on",
+       "n": 460,
+       "offset": 3310
+      }
+     ]
+    },
+    {
+     "field": "stage",
+     "label": "Stage",
+     "values": [
+      {
+       "value": "idea",
+       "label": "Idea",
+       "blurb": "named, with what it would advance; how it would be done is not yet said",
+       "n": 3800,
+       "offset": 0
+      },
+      {
+       "value": "specified",
+       "label": "Specified",
+       "blurb": "says what would be done and what result would count for and against what it advances, in the lead or in the CASE it is designed in",
+       "n": 1260,
+       "offset": 3800
+      },
+      {
+       "value": "costed",
+       "label": "Costed",
+       "blurb": "specified, and says roughly what it would cost",
+       "n": 70,
+       "offset": 5060
+      },
+      {
+       "value": "underway",
+       "label": "Underway",
+       "blurb": "being done",
+       "n": 120,
+       "offset": 5130
+      }
+     ]
+    },
+    {
+     "field": "delegation",
+     "label": "Delegation",
+     "values": [
+      {
+       "value": "agent",
+       "label": "Agent",
+       "blurb": "an agent can do all of it with what it can reach itself, such as reading works it can lawfully fetch, a derivation or proof, a simulation, a computation, or coding entries the record holds",
+       "n": 3180,
+       "offset": 0
+      },
+      {
+       "value": "human",
+       "label": "Human",
+       "blurb": "a step needs a person, such as a copy only the owner can supply, an owner's ruling, a human coder or participants, or work in the world",
+       "n": 1630,
+       "offset": 3180
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DISTINCTION",
+   "scheme": "DISTINCTION",
+   "title": "Distinctions",
+   "blurb": "Binds two or more TERMs, or CLAIMs, through their explicit distinction: what separates them in theory (`criterion`) and the observation that tells them apart in practice (`tells_apart`), a case, measure or computation on which one side holds and the other does not. A TERM characterizes one concept; a DISTINCTION is where the record says how two differ, and so where its operationalization meets its theory. A distinction is defeated when no observation the record can make separates its sides, and a claim that relies on it `uses` it, so that its collapse finds the claims that kept the sides apart (the decision adding the DISTINCTION scheme).",
+   "n": 390,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Active",
+       "label": "The current account",
+       "blurb": "the account the record holds and argues in; how it is supported is its warrant, not its status",
+       "n": 70,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Offered",
+       "blurb": "stated and plausible, not yet held — the document says what would make the record hold it",
+       "n": 310,
+       "offset": 70
+      },
+      {
+       "value": "Superseded",
+       "label": "Replaced",
+       "blurb": "a later account covers the same ground better, and this one names it",
+       "n": 10,
+       "offset": 380
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "POSTMORTEM",
+   "scheme": "POSTMORTEM",
+   "title": "Postmortems",
+   "blurb": "A review in response to something that went wrong: a check that went red and stayed red, a revert, an entry retracted because it was filed wrong, a standing rule broken or nearly broken, a decision revised soon after landing. What happened, why, what it cost, and what changes. It reviews the decisions (ADR) whose procedure was in play and links the pull requests involved; its recommendations become decisions of their own, which it names in `prompted`. Rarer than a RETRO, which reviews how a change or a stretch of work went, including what went right (the decision adding the POSTMORTEM scheme; the decision adding the RETRO scheme).",
+   "n": 40,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Draft",
+       "label": "Draft",
+       "blurb": "written and not yet accepted by the owner",
+       "n": 10,
+       "offset": 0
+      },
+      {
+       "value": "Superseded",
+       "label": "Superseded",
+       "blurb": "replaced by a later review of the same change, named in `superseded_by`",
+       "n": 30,
+       "offset": 10
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "RETRO",
+   "scheme": "RETRO",
+   "title": "Retrospectives",
+   "blurb": "A review of how a change to the record, or a stretch of work, has gone: what it covered, what went well and why, so that it can be kept on purpose, what did not, and what to change. It reads the devlog entries filed since the last retrospective, which hold the notes taken during the work, and cites them by date. It may review the decisions (ADR) whose changes or procedures it assesses, link the pull requests and discussions, and name in `prompted` the decisions its recommendations become. A retrospective says how the work went, not what the record believes about its subject; something that went wrong and needs its own account is a POSTMORTEM (the decision adding the RETRO scheme).",
+   "n": 200,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Draft",
+       "label": "Draft",
+       "blurb": "written and not yet accepted by the owner",
+       "n": 190,
+       "offset": 0
+      },
+      {
+       "value": "Accepted",
+       "label": "Accepted",
+       "blurb": "the owner accepts its account of what happened and what it recommends",
+       "n": 10,
+       "offset": 190
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SYNTHESIS",
+   "scheme": "SYNTHESIS",
+   "title": "Syntheses",
+   "blurb": "A scope of the record's own argument, a line or a part of one, stated as one argument: how its components together answer the scope's question, each cited where it is used, and nothing added. Whatever adds to its components is a CLAIM (ADR-084). A synthesis is an integration, not an inventory: its components keep their own status and voice, which `integrates` and the generated views give, and its body does not restate them (ADR-151).",
+   "n": 1350,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "summary",
+     "label": "Summary",
+     "sort": null
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Current",
+       "label": "The current account",
+       "blurb": "the record's account of its scope, its mapping reviewed by the owner; it may integrate Proposed claims, since it vouches for the map, not for what is mapped",
+       "n": 190,
+       "offset": 0
+      },
+      {
+       "value": "Proposed",
+       "label": "Offered",
+       "blurb": "drafted and offered; its mapping not yet reviewed",
+       "n": 1050,
+       "offset": 190
+      },
+      {
+       "value": "Superseded",
+       "label": "Replaced",
+       "blurb": "a revised account covers the same scope, or its content was a claim and returned to CLAIM (the decision making SYNTHESIS an account); it names its successor",
+       "n": 110,
+       "offset": 1240
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "EXEC",
+   "scheme": "EXEC",
+   "title": "Executive summaries",
+   "blurb": "A line of inquiry, or a part of one, told in the record's voice to a reader outside it (a new collaborator, someone the argument is made to, a manuscript's reader): what the line asks, where it has got to, its standing, what is open and what would move it next, in plain prose that presumes a reader who has not read the line's entries. It is written from the line's generated view, the map of the line, and the entries, with a \"Black sheep\" section proposing what to do with the members that do not belong to the line's story; where an account (SYNTHESIS) exists it may summarize it, and a line needs none. A gap that writing it finds is filled on the record, as an entry it cites, never in its prose alone. It is the nearest thing the record has to a manuscript's abstract (the decision adding the EXEC scheme; the decision making the line view the map of a line).",
+   "n": 240,
+   "columns": [
+    {
+     "name": "code",
+     "label": "Code",
+     "sort": "number"
+    },
+    {
+     "name": "title",
+     "label": "Title",
+     "sort": "title"
+    },
+    {
+     "name": "status",
+     "label": "Status",
+     "sort": "status"
+    }
+   ],
+   "sorts": [
+    "number",
+    "title",
+    "status"
+   ],
+   "filters": [
+    {
+     "field": "status",
+     "label": "Status",
+     "values": [
+      {
+       "value": "Current",
+       "label": "The current account",
+       "blurb": "the record's account of its scope, its mapping reviewed by the owner; it may integrate Proposed claims, since it vouches for the map, not for what is mapped",
+       "n": 240,
+       "offset": 0
+      }
+     ]
+    }
+   ]
   }
  ]
 }
