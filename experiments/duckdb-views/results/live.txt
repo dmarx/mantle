@@ -1,0 +1,12 @@
+spike on Pages, 1x, number order
+  {"coldMs":6415,"warmMs":1328,"resortMs":1161,"coldMB":8.52,"externalMB":8.52,"warmMB":0,"heapMB":4.9,"domNodes":388,"pages":"Page 1 of 88 · 4351 works Next"}
+  largest external: duckdb-eh.wasm 7.25 MB, parquet.duckdb_extension.wasm 0.66 MB, literature.parquet 0.26 MB
+spike on Pages, 10x, title order
+  {"coldMs":16944,"warmMs":2830,"resortMs":null,"coldMB":18.01,"externalMB":18.01,"warmMB":0,"heapMB":4.6,"domNodes":388,"pages":"Page 1 of 871 · 43510 works Next"}
+  largest external: duckdb-eh.wasm 7.25 MB, literature.index.parquet 1.05 MB, parquet.duckdb_extension.wasm 0.66 MB
+spike on Pages, 10x, last page
+  {"coldMs":6910,"warmMs":1320,"resortMs":null,"coldMB":10.27,"externalMB":10.27,"warmMB":0,"heapMB":4.3,"domNodes":108,"pages":"Previous Page 871 of 871 · 43510 works"}
+  largest external: duckdb-eh.wasm 7.25 MB, literature.index.parquet 1.05 MB, parquet.duckdb_extension.wasm 0.66 MB
+live Quartz page
+  {"coldMs":35965,"warmMs":28585,"resortMs":null,"coldMB":37.62,"externalMB":37.62,"warmMB":0,"heapMB":254.5,"domNodes":83859,"pages":null}
+  largest external: contentIndex.json 34.74 MB, readme 2.05 MB, pixi.js 0.38 MB

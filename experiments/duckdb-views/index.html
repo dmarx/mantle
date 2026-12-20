@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- experiments/duckdb-views/index.html -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>mantle spike</title>
+  <style>
+    :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 72rem; padding: 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #8884; padding: .35rem .5rem; text-align: left; vertical-align: top; }
+    td:nth-child(4) { max-width: 40rem; }
+    nav { margin: .75rem 0; display: flex; gap: 1rem; align-items: center; }
+    .body { max-width: 48rem; }
+    .body table { width: auto; }
+    .body pre { overflow-x: auto; }
+    .unpublished { text-decoration: underline dotted; cursor: help; }
+    dt { font-weight: 600; } dd { margin: 0 0 .4rem 1rem; }
+  </style>
+</head>
+<body>
+  <main data-render-state="loading">
+    <p id="status">Loading the query engine…</p>
+    <div id="content"></div>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

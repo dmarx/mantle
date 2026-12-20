@@ -1,0 +1,114 @@
+// experiments/duckdb-views/src/core/markdown.js
+// A document body or field as HTML, safe to set as innerHTML. Raw HTML is
+// parsed (so a comment is found as one token, even across lines) but never
+// rendered: an HTML comment is dropped, since in a record it is a directive
+// to luria, not content, and any other HTML is shown escaped. markdown-it
+// refuses javascript: and similar links. Links are made to work here:
+// - a link to a code's file (`../../record/decisions.d/ADR-018.md`, from
+//   whatever frame `luria link --fix` resolved it in) routes to that
+//   document's page;
+// - a bare code of a known scheme is a citation, as luria reads it, and is
+//   linked; a code in backticks is a mention and is left alone;
+// - an external link opens in a new tab;
+// - any other relative link or image names a file this site does not
+//   publish, so it is shown as text that says so, never fetched.
+import MarkdownIt from "markdown-it";
+
+const CODE_FILE = /(?:^|\/)([A-Z][A-Z0-9]*-[A-Za-z0-9]+)\.md(?:#.*)?$/;
+const EXTERNAL = /^(?:https?:|mailto:)/i;
+
+function linkBareCodes(md, schemes) {
+  if (schemes.length === 0) return;
+  const names = schemes.map((s) => s.replace(/[^A-Z0-9]/g, "")).join("|");
+  const pattern = `(?<![\\w-])((?:${names})-(?:\\d+|tmp[a-z0-9]+))(?![\\w-])`;
+  const bare = new RegExp(pattern, "g"); // for matchAll
+  const has = new RegExp(pattern); // for test: no lastIndex carried between tokens
+  md.core.ruler.after("inline", "link_bare_codes", (state) => {
+    for (const block of state.tokens) {
+      if (block.type !== "inline" || !block.children) continue;
+      const out = [];
+      let inLink = 0;
+      for (const tok of block.children) {
+        if (tok.type === "link_open") inLink++;
+        if (tok.type === "link_close") inLink--;
+        if (tok.type !== "text" || inLink > 0 || !has.test(tok.content)) {
+          out.push(tok);
+          continue;
+        }
+        let at = 0;
+        for (const m of tok.content.matchAll(bare)) {
+          if (m.index > at) out.push(Object.assign(new state.Token("text", "", 0), { content: tok.content.slice(at, m.index) }));
+          const open = new state.Token("link_open", "a", 1);
+          open.attrs = [["href", `#/doc/${m[1]}`]];
+          out.push(open, Object.assign(new state.Token("text", "", 0), { content: m[1] }), new state.Token("link_close", "a", -1));
+          at = m.index + m[1].length;
+        }
+        if (at < tok.content.length) out.push(Object.assign(new state.Token("text", "", 0), { content: tok.content.slice(at) }));
+      }
+      block.children = out;
+    }
+  });
+}
+
+function escapeHtml(md) {
+  const shown = (tokens, i) => md.utils.escapeHtml(tokens[i].content.replace(/<!--[\s\S]*?-->/g, ""));
+  md.renderer.rules.html_block = (tokens, i) => {
+    const text = shown(tokens, i);
+    return text.trim() ? `<p>${text}</p>\n` : "";
+  };
+  md.renderer.rules.html_inline = shown;
+}
+
+function rewriteLinks(md) {
+  const esc = md.utils.escapeHtml;
+  // A link's close tag must match what its open became: a stack per render.
+  md.renderer.rules.link_open = (tokens, i, _opts, env) => {
+    const href = tokens[i].attrGet("href") ?? "";
+    (env.closes ??= []);
+    const code = href.startsWith("#/doc/") ? href.slice(6) : href.match(CODE_FILE)?.[1];
+    if (code) {
+      env.closes.push("</a>");
+      return `<a href="#/doc/${esc(code)}" data-doc="${esc(code)}">`;
+    }
+    if (EXTERNAL.test(href)) {
+      env.closes.push("</a>");
+      return `<a href="${esc(href)}" rel="noopener" target="_blank">`;
+    }
+    env.closes.push("</span>");
+    return `<span class="unpublished" title="not published here: ${esc(href)}">`;
+  };
+  md.renderer.rules.link_close = (_tokens, _i, _opts, env) => env.closes.pop();
+  md.renderer.rules.image = (tokens, i) => {
+    const tok = tokens[i];
+    const alt = tok.children ? md.renderer.renderInlineAsText(tok.children, md.options, {}) : tok.content;
+    return `<span class="unpublished" title="not published here: ${esc(tok.attrGet("src") ?? "")}">${esc(alt)}</span>`;
+  };
+}
+
+const cache = new Map();
+
+function parser(schemes) {
+  const key = schemes.join(",");
+  if (!cache.has(key)) {
+    const md = new MarkdownIt({ html: true, linkify: false });
+    linkBareCodes(md, schemes);
+    escapeHtml(md);
+    rewriteLinks(md);
+    cache.set(key, md);
+  }
+  return cache.get(key);
+}
+
+/** A body as HTML, with bare codes of `schemes` linked. */
+export const renderMarkdown = (text, schemes) => parser(schemes).render(text, {});
+
+/**
+ * A frontmatter value as inline HTML: a string as inline markdown, a list
+ * as its items rendered and comma-separated, anything else as escaped text.
+ */
+export function renderField(value, schemes) {
+  if (typeof value === "string") return parser(schemes).renderInline(value, {});
+  if (Array.isArray(value)) return value.map((v) => renderField(v, schemes)).join(", ");
+  const md = parser(schemes);
+  return md.utils.escapeHtml(typeof value === "object" && value !== null ? JSON.stringify(value) : String(value));
+}
