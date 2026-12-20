@@ -1,0 +1,476 @@
+{
+  "when": "2026-12-20T20:42:58.660Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": [
+    {
+      "coldMs": 1917,
+      "coldBytes": 1104058,
+      "warmMs": 237,
+      "warmBytes": 0,
+      "nextMs": 646,
+      "nextBytes": 689873,
+      "next": [
+        {
+          "ms": 742,
+          "bytes": 1030371,
+          "page": {
+            "ms": 727.2000000001863,
+            "bytes": 1071707,
+            "requests": 33,
+            "stages": {
+              "tokens": 130.8000000002794,
+              "clusters": 513.0999999996275,
+              "scoreAndTitles": 83.3000000002794
+            }
+          }
+        },
+        {
+          "ms": 663,
+          "bytes": 595196,
+          "page": {
+            "ms": 655,
+            "bytes": 705297,
+            "requests": 37,
+            "stages": {
+              "tokens": 194.60000000009313,
+              "clusters": 315.6999999997206,
+              "scoreAndTitles": 144.70000000018626
+            }
+          }
+        },
+        {
+          "ms": 629,
+          "bytes": 735864,
+          "page": {
+            "ms": 610.1000000000931,
+            "bytes": 782977,
+            "requests": 34,
+            "stages": {
+              "tokens": 137.60000000009313,
+              "clusters": 382.10000000009313,
+              "scoreAndTitles": 90.39999999990687
+            }
+          }
+        },
+        {
+          "ms": 579,
+          "bytes": 594392,
+          "page": {
+            "ms": 560.0999999996275,
+            "bytes": 585643,
+            "requests": 26,
+            "stages": {
+              "tokens": 134.39999999990687,
+              "clusters": 357.1999999997206,
+              "scoreAndTitles": 68.5
+            }
+          }
+        },
+        {
+          "ms": 646,
+          "bytes": 689873,
+          "page": {
+            "ms": 626.5,
+            "bytes": 762280,
+            "requests": 30,
+            "stages": {
+              "tokens": 133.39999999990687,
+              "clusters": 354.89999999990687,
+              "scoreAndTitles": 138.20000000018626
+            }
+          }
+        },
+        {
+          "ms": 681,
+          "bytes": 715757,
+          "page": {
+            "ms": 662.5,
+            "bytes": 721713,
+            "requests": 30,
+            "stages": {
+              "tokens": 192.60000000009313,
+              "clusters": 395.60000000009313,
+              "scoreAndTitles": 74.29999999981374
+            }
+          }
+        },
+        {
+          "ms": 729,
+          "bytes": 649000,
+          "page": {
+            "ms": 712.2000000001863,
+            "bytes": 700285,
+            "requests": 35,
+            "stages": {
+              "tokens": 197.10000000009313,
+              "clusters": 427.39999999990687,
+              "scoreAndTitles": 87.70000000018626
+            }
+          }
+        },
+        {
+          "ms": 596,
+          "bytes": 701935,
+          "page": {
+            "ms": 585.4000000003725,
+            "bytes": 717404,
+            "requests": 24,
+            "stages": {
+              "tokens": 143.10000000009313,
+              "clusters": 365.8000000002794,
+              "scoreAndTitles": 76.5
+            }
+          }
+        },
+        {
+          "ms": 529,
+          "bytes": 484570,
+          "page": {
+            "ms": 512.7999999998137,
+            "bytes": 538929,
+            "requests": 22,
+            "stages": {
+              "tokens": 135.29999999981374,
+              "clusters": 293.10000000009313,
+              "scoreAndTitles": 84.39999999990687
+            }
+          }
+        },
+        {
+          "ms": 381,
+          "bytes": 258984,
+          "page": {
+            "ms": 364.89999999990687,
+            "bytes": 245700,
+            "requests": 17,
+            "stages": {
+              "tokens": 153.09999999962747,
+              "clusters": 210.10000000009313,
+              "scoreAndTitles": 1.7000000001862645
+            }
+          }
+        }
+      ]
+    },
+    {
+      "coldMs": 4966,
+      "coldBytes": 1104059,
+      "warmMs": 237,
+      "warmBytes": 0,
+      "nextMs": 663,
+      "nextBytes": 689873,
+      "next": [
+        {
+          "ms": 754,
+          "bytes": 1030370,
+          "page": {
+            "ms": 742.5,
+            "bytes": 1071707,
+            "requests": 33,
+            "stages": {
+              "tokens": 138.89999999990687,
+              "clusters": 504.6999999997206,
+              "scoreAndTitles": 98.90000000037253
+            }
+          }
+        },
+        {
+          "ms": 896,
+          "bytes": 595199,
+          "page": {
+            "ms": 883.3999999999069,
+            "bytes": 705297,
+            "requests": 37,
+            "stages": {
+              "tokens": 200.5,
+              "clusters": 511.60000000009313,
+              "scoreAndTitles": 171.29999999981374
+            }
+          }
+        },
+        {
+          "ms": 630,
+          "bytes": 735865,
+          "page": {
+            "ms": 615,
+            "bytes": 782977,
+            "requests": 34,
+            "stages": {
+              "tokens": 136.89999999990687,
+              "clusters": 382,
+              "scoreAndTitles": 96.10000000009313
+            }
+          }
+        },
+        {
+          "ms": 564,
+          "bytes": 594392,
+          "page": {
+            "ms": 546.2000000001863,
+            "bytes": 585643,
+            "requests": 26,
+            "stages": {
+              "tokens": 134.70000000018626,
+              "clusters": 324.1999999997206,
+              "scoreAndTitles": 87.3000000002794
+            }
+          }
+        },
+        {
+          "ms": 862,
+          "bytes": 689873,
+          "page": {
+            "ms": 850.7000000001863,
+            "bytes": 762280,
+            "requests": 30,
+            "stages": {
+              "tokens": 131.29999999981374,
+              "clusters": 553.6000000000931,
+              "scoreAndTitles": 165.8000000002794
+            }
+          }
+        },
+        {
+          "ms": 698,
+          "bytes": 715757,
+          "page": {
+            "ms": 676.8999999999069,
+            "bytes": 721713,
+            "requests": 30,
+            "stages": {
+              "tokens": 188.1999999997206,
+              "clusters": 403.10000000009313,
+              "scoreAndTitles": 85.60000000009313
+            }
+          }
+        },
+        {
+          "ms": 663,
+          "bytes": 648998,
+          "page": {
+            "ms": 642,
+            "bytes": 700285,
+            "requests": 35,
+            "stages": {
+              "tokens": 201.1999999997206,
+              "clusters": 347.10000000009313,
+              "scoreAndTitles": 93.70000000018626
+            }
+          }
+        },
+        {
+          "ms": 628,
+          "bytes": 701935,
+          "page": {
+            "ms": 619.2000000001863,
+            "bytes": 717404,
+            "requests": 24,
+            "stages": {
+              "tokens": 132.5,
+              "clusters": 372.89999999990687,
+              "scoreAndTitles": 113.8000000002794
+            }
+          }
+        },
+        {
+          "ms": 530,
+          "bytes": 484571,
+          "page": {
+            "ms": 514.7000000001863,
+            "bytes": 538929,
+            "requests": 22,
+            "stages": {
+              "tokens": 129.3000000002794,
+              "clusters": 286.39999999990687,
+              "scoreAndTitles": 99
+            }
+          }
+        },
+        {
+          "ms": 364,
+          "bytes": 258983,
+          "page": {
+            "ms": 346,
+            "bytes": 245700,
+            "requests": 17,
+            "stages": {
+              "tokens": 130.39999999990687,
+              "clusters": 213.60000000009313,
+              "scoreAndTitles": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "coldMs": 1412,
+      "coldBytes": 1104059,
+      "warmMs": 246,
+      "warmBytes": 0,
+      "nextMs": 646,
+      "nextBytes": 689873,
+      "next": [
+        {
+          "ms": 742,
+          "bytes": 1030370,
+          "page": {
+            "ms": 722.6999999997206,
+            "bytes": 1071707,
+            "requests": 33,
+            "stages": {
+              "tokens": 137.1999999997206,
+              "clusters": 501.5,
+              "scoreAndTitles": 84
+            }
+          }
+        },
+        {
+          "ms": 664,
+          "bytes": 595196,
+          "page": {
+            "ms": 644.6000000000931,
+            "bytes": 705297,
+            "requests": 37,
+            "stages": {
+              "tokens": 196.39999999990687,
+              "clusters": 295.8000000002794,
+              "scoreAndTitles": 152.39999999990687
+            }
+          }
+        },
+        {
+          "ms": 611,
+          "bytes": 735865,
+          "page": {
+            "ms": 604.2000000001863,
+            "bytes": 782977,
+            "requests": 34,
+            "stages": {
+              "tokens": 133.70000000018626,
+              "clusters": 380.60000000009313,
+              "scoreAndTitles": 89.89999999990687
+            }
+          }
+        },
+        {
+          "ms": 547,
+          "bytes": 594393,
+          "page": {
+            "ms": 529.1000000000931,
+            "bytes": 585643,
+            "requests": 26,
+            "stages": {
+              "tokens": 135.8000000002794,
+              "clusters": 324.79999999981374,
+              "scoreAndTitles": 68.5
+            }
+          }
+        },
+        {
+          "ms": 648,
+          "bytes": 689873,
+          "page": {
+            "ms": 641.7000000001863,
+            "bytes": 762280,
+            "requests": 30,
+            "stages": {
+              "tokens": 132,
+              "clusters": 364.60000000009313,
+              "scoreAndTitles": 145.10000000009313
+            }
+          }
+        },
+        {
+          "ms": 697,
+          "bytes": 715757,
+          "page": {
+            "ms": 689.6000000000931,
+            "bytes": 721713,
+            "requests": 30,
+            "stages": {
+              "tokens": 195.89999999990687,
+              "clusters": 417,
+              "scoreAndTitles": 76.70000000018626
+            }
+          }
+        },
+        {
+          "ms": 646,
+          "bytes": 648997,
+          "page": {
+            "ms": 636.7000000001863,
+            "bytes": 700285,
+            "requests": 35,
+            "stages": {
+              "tokens": 200.3000000002794,
+              "clusters": 347.29999999981374,
+              "scoreAndTitles": 89.10000000009313
+            }
+          }
+        },
+        {
+          "ms": 597,
+          "bytes": 701935,
+          "page": {
+            "ms": 577.3999999999069,
+            "bytes": 717404,
+            "requests": 24,
+            "stages": {
+              "tokens": 132.60000000009313,
+              "clusters": 365.79999999981374,
+              "scoreAndTitles": 79
+            }
+          }
+        },
+        {
+          "ms": 511,
+          "bytes": 484570,
+          "page": {
+            "ms": 500.29999999981374,
+            "bytes": 538929,
+            "requests": 22,
+            "stages": {
+              "tokens": 135.6999999997206,
+              "clusters": 280.60000000009313,
+              "scoreAndTitles": 84
+            }
+          }
+        },
+        {
+          "ms": 364,
+          "bytes": 258982,
+          "page": {
+            "ms": 350.1999999997206,
+            "bytes": 245700,
+            "requests": 17,
+            "stages": {
+              "tokens": 136.39999999990687,
+              "clusters": 212.79999999981374,
+              "scoreAndTitles": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "base": "https://dmarx.github.io/mantle/static-search/",
+  "summary": {
+    "nprobe": "default",
+    "coldMs": 1917,
+    "coldKB": 1104.1,
+    "nextMs": 646,
+    "nextStagesMs": {
+      "tokens": 137,
+      "clusters": 366,
+      "scoreAndTitles": 88
+    },
+    "nextKB": 689.9,
+    "warmMs": 237,
+    "warmKB": 0
+  }
+}

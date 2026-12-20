@@ -1,0 +1,15 @@
+{
+  "name": "mantle-experiment-static-search",
+  "private": true,
+  "type": "module",
+  "description": "Spike: semantic search over a luria record in the browser, from a static model's token rows and an IVF index fetched by Range request.",
+  "scripts": {
+    "serve": "node serve.mjs",
+    "test": "vitest run",
+    "check": "node check.mjs",
+    "measure": "node measure.mjs"
+  },
+  "devDependencies": {
+    "vitest": "*"
+  }
+}

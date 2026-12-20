@@ -1,3 +1,6 @@
 models/
 out/
 __pycache__/
+web/node_modules/
+web/data/
+web/results/*.raw.json
