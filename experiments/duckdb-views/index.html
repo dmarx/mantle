@@ -42,8 +42,12 @@
   <header id="bar">
     <nav><a href="#/search">Search</a><a href="#/literature" title="Browse the literature scheme (LIT): sort and filter by status">Literature</a></nav>
     <form id="search" role="search">
+      <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword">
+        <option value="blink8m">Blink8M</option>
+        <option value="bm25">BM25</option>
+      </select>
       <span class="field">
-        <input name="q" type="search" placeholder="Search the record by meaning" aria-label="Search the record by meaning">
+        <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">
         <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
       </span>
       <label id="near-here" hidden><input type="checkbox"> within 2 links of <span></span></label>

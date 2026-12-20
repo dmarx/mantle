@@ -22,11 +22,13 @@ For search in the site (see "In the browser" below):
 
     python evaluate_ivf.py --db PATH/TO/export.db    # cluster/probe sweep -> out/ivf.md
     python evaluate_graph.py --db PATH/TO/export.db  # the link lift -> out/graph.md
-    python build_site.py --db PATH/TO/export.db      # web/data/ and out/expected.json
+    python build_site.py --db PATH/TO/export.db      # web/data/, out/expected.json, out/corpus.json
+    (cd web && node build-bm25.mjs)                  # keyword index into web/data/, out/expected-bm25.json
+    (cd web && node evaluate-bm25.mjs)               # BM25 quality against bm25s's
     python make_vectors.py --db PATH/TO/export.db    # web/tests/wordpiece-vectors.json
     cd web && npm install && npm test                # tokenizer and ranking
     (cd ../../duckdb-views && npm run build)         # the site, with web/data as site/search/
-    node check.mjs                                   # the site agrees with reference.py
+    node check.mjs                                   # the site agrees with reference.py and the BM25 build
     node measure.mjs 3                               # results/measure-site-*.json
 
 `--db` is a `luria export` database. `out/` gets `metrics.json`,
@@ -302,12 +304,44 @@ overlap.
   once, then exact rescoring of the candidates' clusters;
 - a model whose vectors cluster better;
 
+## Keyword search (BM25)
+
+The site's search bar has two engines: **Blink8M** (by meaning, the
+default, above) and **BM25** (by keyword), as `engine=bm25` in the route.
+Numbers are in `results/bm25.md`.
+
+- **One text pipeline, built in Node.** `web/src/core/bm25.js` turns text
+  into terms: runs of two or more Unicode letters or digits, lowercased,
+  stemmed by `porter2.js`. `web/build-bm25.mjs` builds the index with those
+  functions, so a document's terms and a query's come from the same code.
+  Python only cleans the text (`write_corpus.py`, the cleaning `corpus.py`
+  does for Blink8M), which a query never goes through.
+- **The stemmer is written here,** from the Snowball English description.
+  It agrees with PyStemmer on all but 4 of the record's 80,382 words.
+- **Scoring** is Lucene's BM25 as `bm25s` computes it, over whole
+  documents (title, summary, body). On the title set it scores MRR 0.522
+  against bm25s's 0.521.
+- **Layout.** The postings are cut into 1,024 shards by a hash of the
+  term (8.1 MB in all). A query fetches `bm25.json` and the document
+  lengths once (66 KB), then one shard per term by Range request. A first
+  search costs about 177 KB and half a second; it never waits for the
+  22 MB Blink8M index.
+- **Options.** Kind and "within links of" apply as for Blink8M. "Similar"
+  and "Lift by links" are Blink8M's: similarity is a vector, and the lift
+  was evaluated on Blink8M's scores only.
+- **A word the record never uses in any form finds nothing,** as with
+  any keyword search. A stem it does use is found from any form of it
+  (`attaching` finds `attached`).
+
 ## Not covered
 
 - A clustered index that keeps quality at a few hundred KB a query, for
   records too large to download (see the candidates above).
-- Sharded lexical search (a per-term posting list fetched on demand), which
-  the title results suggest deserves the same treatment.
+- Fusing the two engines' rankings in the site; the spike's RRF result
+  (above) argues for a score-based fusion if anything.
+- Building the Blink8M index in Node too, with `wordpiece.js`, as BM25's
+  is. Today Python builds it and the JS tokenizer is checked against
+  `tokenizers` on 685 cases.
 - Fusions other than RRF; rerankers; MTEB's transformer models.
 - A query set written by someone other than the spike's author, or drawn
   from real search logs.

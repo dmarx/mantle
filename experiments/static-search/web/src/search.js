@@ -1,5 +1,6 @@
 // experiments/static-search/web/src/search.js
-// Searching the index files over HTTP.
+// Searching the index files over HTTP, by meaning (Blink8M: the
+// blink-8M static model, the default) or by keyword (BM25).
 // - vocab.json and centroids.bin once per visit;
 // - one 260-byte Range request per distinct query token (its table row);
 // - the probed clusters: probing every cluster (the default build has one)
@@ -10,6 +11,10 @@
 // - codes.json (codes and schemes, for options and "similar to") with the
 //   index, and edges.bin (the record's links) the first time an option
 //   needs the graph.
+// - BM25 (engine "bm25"): bm25.json and bm25-lengths.bin once per visit,
+//   then one Range request per distinct query term, for the shard of
+//   bm25.bin holding its postings (`?s=<shard>`). It never needs
+//   clusters.bin, so a keyword search doesn't wait for that download.
 // A query's doc scores are kept (the last 20), so paging re-ranks without
 // rescoring.
 // Each range has a URL of its own (`?t=<id>`, `?c=<cluster>`): Chromium's
@@ -22,6 +27,9 @@
 import { makeTokenizer } from "./core/wordpiece.js";
 import { probe, queryVector, rows, weight } from "./core/score.js";
 import { boost, docScores, graph, like, order, within } from "./core/rank.js";
+import { queryTerms, readShard, score as bm25Score, shardOf } from "./core/bm25.js";
+
+export const ENGINES = { blink8m: "Blink8M", bm25: "BM25" };
 
 export async function connect(base) {
   const fetched = { bytes: 0, requests: 0 };
@@ -78,14 +86,28 @@ export async function connect(base) {
     if (d === undefined) throw new Error(`no document has code \`${code}\``);
     return d;
   };
+  const bm25 = once(() => json("bm25.json"));
+  const bm25Lengths = once(async () => new Uint32Array(await get("bm25-lengths.bin")));
+  const bm25Shard = (k) => memo(`b${k}`, async () => {
+    const { offsets } = await bm25();
+    return offsets[k + 1] > offsets[k] ? readShard(await get(`bm25.bin?s=${k}`, [offsets[k], offsets[k + 1] - 1])) : new Map();
+  });
+  async function keywordScores(q) {
+    const ids = queryTerms(q);
+    if (!ids.length) return { ids, scores: null, exclude: null };
+    const meta = await bm25();
+    const [lengths, found] = await Promise.all([bm25Lengths(),
+      Promise.all(ids.map(async (t) => (await bm25Shard(shardOf(t, meta.shards))).get(t)))]);
+    return { ids, scores: bm25Score(found.filter(Boolean), lengths, meta), exclude: null };
+  }
   const exhaustive = (nprobe) => nprobe >= manifest.clusters.length;
   const blocks = async (clusters, nprobe) => (await Promise.all(clusters.map((c) => cluster(c, exhaustive(nprobe))))).filter(Boolean);
 
   const scored = new Map(); // key -> promise of {ids, scores, exclude}; the last 20 kept
-  function scoresFor(q, likeCode, nprobe) {
-    const key = JSON.stringify([q, likeCode, nprobe]);
+  function scoresFor(engine, q, likeCode, nprobe) {
+    const key = JSON.stringify([engine, q, likeCode, nprobe]);
     if (!scored.has(key)) {
-      scored.set(key, (async () => {
+      scored.set(key, engine === "bm25" ? keywordScores(q) : (async () => {
         let ids = [];
         let v;
         let exclude = null;
@@ -111,12 +133,18 @@ export async function connect(base) {
    * own vectors (`like`: a code), optionally only one `scheme`, only docs
    * within `hops` links of `near` (a code), and lifted by linked
    * neighbours' scores (`boost`: alpha). rank.js has the arithmetic.
+   * `engine` is "blink8m" (by meaning) or "bm25" (by keyword); `like` and
+   * `boost` are Blink8M's: "similar" is a vector, and the boost was
+   * evaluated on its scores only. For BM25, `ids` are the query's terms.
    */
-  async function search({ q = null, like: likeCode = null, scheme = null, boost: alpha = 0, near = null, hops = 2,
-    page = 1, size = 10, nprobe = manifest.nprobe } = {}) {
+  async function search({ engine = "blink8m", q = null, like: likeCode = null, scheme = null, boost: alpha = 0, near = null,
+    hops = 2, page = 1, size = 10, nprobe = manifest.nprobe } = {}) {
+    if (!Object.hasOwn(ENGINES, engine)) throw new Error(`no search engine \`${engine}\`; there are ${Object.keys(ENGINES).join(", ")}`);
+    if (engine === "bm25" && likeCode != null) throw new Error("\"similar to\" compares documents' vectors, so it is Blink8M's, not BM25's");
+    if (engine === "bm25" && alpha) throw new Error("lifting by links was evaluated on Blink8M's scores only, so BM25 doesn't offer it");
     const t0 = performance.now();
     const before = { ...fetched };
-    const { ids, scores, exclude } = await scoresFor(q, likeCode, nprobe);
+    const { ids, scores, exclude } = await scoresFor(engine, q, likeCode, nprobe);
     const stages = { score: performance.now() - t0 };
     let total = 0;
     let results = [];
