@@ -3,7 +3,7 @@
 // spike, served locally the way GitHub Pages serves files, and the live
 // Quartz page. Every visit runs on the same emulated network.
 //
-//   node measure.mjs [runs]     # needs `npm run build`, and make_data.py then make_pages.py run for data/ and data10/
+//   node measure.mjs [runs]     # needs `npm run build`, and make_data.py run for data/ and data10/
 //   LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs [runs]   # the deployed copy
 //
 // - Bytes are exact. For the spike, the local server counts what it sent,
@@ -13,8 +13,7 @@
 // - Times are wall clock from navigation to declared readiness, the median
 //   of `runs` cold visits, each in a fresh profile. A warm visit then
 //   reopens the page in the same profile, whose disk cache is kept.
-// - Memory: the page's JS heap only. A precomputed page has no worker, so
-//   that is all of it; the search target's engine runs in a worker whose
+// - Memory: the page's JS heap only. The engine runs in a worker whose
 //   heap this does not see (DuckDB's own duckdb_memory() reports 0).
 import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -52,7 +51,8 @@ async function open(context, url, ready, tally) {
   }));
   const ext = external.reduce((a, s) => a + s.bytes, 0);
   const local = tally ? tally.bytes - before : 0;
-  return { page, ms, heap, ...info, bytes: local + ext, localBytes: local, externalBytes: ext,
+  const sent = () => (tally ? tally.bytes : 0) + external.reduce((a, s) => a + s.bytes, 0);
+  return { page, sent, ms, heap, ...info, bytes: local + ext, localBytes: local, externalBytes: ext,
     largest: [...external].sort((a, b) => b.bytes - a.bytes).slice(0, 3).map((s) => `${s.url.split("/").pop().slice(0, 40)} ${(s.bytes / 1e6).toFixed(2)} MB`) };
 }
 
@@ -65,28 +65,34 @@ const quartzReady = async (page) => {
   await page.evaluate(() => fetchData.then(() => true));
 };
 
-async function target({ name, url, ready, tally, resort }) {
+async function target({ name, url, ready, tally, next }) {
   const runs = [];
   for (let i = 0; i < RUNS; i++) {
     const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "mantle-measure-")));
     const cold = await open(context, url, ready, tally);
-    let resortMs = null;
-    if (resort) {
+    // The next page in the same visit: the engine is up, the footers of
+    // files already read are cached, so this is what a page itself costs.
+    let nextMs = null;
+    let nextBytes = null;
+    if (next) {
+      const before = cold.sent();
       const t = Date.now();
-      await cold.page.click('a[data-sort="title"]');
-      await cold.page.waitForFunction(() => window.__mantle.state?.sort === "title"
-        && document.querySelector("main").dataset.renderState === "rendered");
-      resortMs = Date.now() - t;
+      await cold.page.evaluate((h) => { location.hash = h; }, next);
+      await cold.page.waitForFunction((h) => location.hash === h
+        && ["rendered", "error"].includes(document.querySelector("main").dataset.renderState), next);
+      nextMs = Date.now() - t;
+      await cold.page.waitForTimeout(300);
+      nextBytes = cold.sent() - before;
     }
     await cold.page.close();
     const warm = await open(context, url, ready, tally);
     await context.close();
-    runs.push({ coldMs: cold.ms, warmMs: warm.ms, resortMs, coldBytes: cold.bytes, coldExternalBytes: cold.externalBytes,
+    runs.push({ coldMs: cold.ms, warmMs: warm.ms, nextMs, nextBytes, coldBytes: cold.bytes, coldExternalBytes: cold.externalBytes,
       warmBytes: warm.bytes, heap: cold.heap, dom: cold.dom, pages: cold.pages, largest: cold.largest });
   }
   const m = (k) => median(runs.map((r) => r[k]));
   const summary = {
-    coldMs: m("coldMs"), warmMs: m("warmMs"), resortMs: m("resortMs"),
+    coldMs: m("coldMs"), warmMs: m("warmMs"), nextMs: m("nextMs"), nextKB: next ? +(m("nextBytes") / 1e3).toFixed(1) : null,
     coldMB: +(m("coldBytes") / 1e6).toFixed(2), externalMB: +(m("coldExternalBytes") / 1e6).toFixed(2),
     warmMB: +(m("warmBytes") / 1e6).toFixed(2), heapMB: +(m("heap") / 1e6).toFixed(1),
     domNodes: m("dom"), pages: runs[0].pages,
@@ -96,14 +102,14 @@ async function target({ name, url, ready, tally, resort }) {
 }
 
 const results = [];
-// The page renders from precomputed pages; only the search target loads
-// the engine. The engine-first page these replace is measured in
-// results/measure-local.json and measure-live.json (commit b3396a4).
+// Every page is a query over sharded Parquet. Round 1 (one file per
+// table) is in results/measure-local.json and measure-live.json, commit
+// b3396a4; round 2 (precomputed pages) in measure-precomputed-*.json.
 const TARGETS = [
-  { name: "precomputed, 1x, number order", hash: "#", resort: true },
-  { name: "precomputed, 10x, title order", hash: "?data=data10#?sort=title" },
-  { name: "precomputed, 10x, title descending, last page", hash: "?data=data10#?sort=title&dir=desc&page=871" },
-  { name: "search (engine on demand), 10x, title contains gauge", hash: "?data=data10#?q=gauge" },
+  { name: "list, 1x, number order; next: a document", hash: "#/literature", next: "#/doc/THEORY-070" },
+  { name: "list, 10x, title order; next: descending page 400", hash: "?data=data10#/literature?sort=title", next: "#/literature?sort=title&dir=desc&page=400" },
+  { name: "document, 1x; next: another document", hash: "#/doc/ADR-065", next: "#/doc/CLAIM-1200" },
+  { name: "document, 10x; next: another document", hash: "?data=data10#/doc/ADR-065~9", next: "#/doc/THEORY-070~3" },
 ];
 const LIVE = process.env.LIVE;
 if (LIVE) {

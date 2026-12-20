@@ -1,0 +1,240 @@
+{
+  "when": "2026-12-20T17:35:09.565Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "list, 1x, number order; next: a document",
+      "url": "http://localhost:8131/#/literature",
+      "summary": {
+        "coldMs": 5901,
+        "warmMs": 1349,
+        "nextMs": 454,
+        "nextKB": 126.8,
+        "coldMB": 8.16,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 4.3,
+        "domNodes": 489,
+        "pages": "Page 1 of 88 · 4351 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 6497,
+          "warmMs": 1339,
+          "nextMs": 448,
+          "nextBytes": 126835,
+          "coldBytes": 8157403,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4289828,
+          "dom": 489,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5901,
+          "warmMs": 1386,
+          "nextMs": 468,
+          "nextBytes": 126835,
+          "coldBytes": 8157403,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4306280,
+          "dom": 489,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5899,
+          "warmMs": 1349,
+          "nextMs": 454,
+          "nextBytes": 126835,
+          "coldBytes": 8157403,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4305840,
+          "dom": 489,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "list, 10x, title order; next: descending page 400",
+      "url": "http://localhost:8131/?data=data10#/literature?sort=title",
+      "summary": {
+        "coldMs": 5896,
+        "warmMs": 1364,
+        "nextMs": 171,
+        "nextKB": 28.3,
+        "coldMB": 8.08,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 4.3,
+        "domNodes": 489,
+        "pages": "Page 1 of 871 · 43510 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 5902,
+          "warmMs": 1338,
+          "nextMs": 173,
+          "nextBytes": 28274,
+          "coldBytes": 8076556,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4328620,
+          "dom": 489,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5896,
+          "warmMs": 1364,
+          "nextMs": 167,
+          "nextBytes": 28274,
+          "coldBytes": 8076556,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4319908,
+          "dom": 489,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        },
+        {
+          "coldMs": 5895,
+          "warmMs": 1846,
+          "nextMs": 171,
+          "nextBytes": 28274,
+          "coldBytes": 8076556,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4278208,
+          "dom": 489,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "document, 1x; next: another document",
+      "url": "http://localhost:8131/#/doc/ADR-065",
+      "summary": {
+        "coldMs": 5906,
+        "warmMs": 1839,
+        "nextMs": 666,
+        "nextKB": 446.1,
+        "coldMB": 8.18,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 5,
+        "domNodes": 40,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 5895,
+          "warmMs": 1855,
+          "nextMs": 678,
+          "nextBytes": 446095,
+          "coldBytes": 8184585,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4940116,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5906,
+          "warmMs": 1839,
+          "nextMs": 659,
+          "nextBytes": 446095,
+          "coldBytes": 8184585,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4955520,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5908,
+          "warmMs": 1837,
+          "nextMs": 666,
+          "nextBytes": 446095,
+          "coldBytes": 8184585,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4950736,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    },
+    {
+      "name": "document, 10x; next: another document",
+      "url": "http://localhost:8131/?data=data10#/doc/ADR-065~9",
+      "summary": {
+        "coldMs": 5901,
+        "warmMs": 1345,
+        "nextMs": 514,
+        "nextKB": 145.5,
+        "coldMB": 8.18,
+        "externalMB": 0,
+        "warmMB": 0,
+        "heapMB": 5,
+        "domNodes": 40,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 5905,
+          "warmMs": 1344,
+          "nextMs": 514,
+          "nextBytes": 145520,
+          "coldBytes": 8175310,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4924728,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5892,
+          "warmMs": 1345,
+          "nextMs": 509,
+          "nextBytes": 145520,
+          "coldBytes": 8175310,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4960424,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        },
+        {
+          "coldMs": 5901,
+          "warmMs": 1348,
+          "nextMs": 515,
+          "nextBytes": 145520,
+          "coldBytes": 8175310,
+          "coldExternalBytes": 0,
+          "warmBytes": 0,
+          "heap": 4969900,
+          "dom": 40,
+          "pages": null,
+          "largest": []
+        }
+      ]
+    }
+  ]
+}

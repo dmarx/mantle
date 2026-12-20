@@ -2,3 +2,4 @@ node_modules/
 site/
 results/*.raw.json
 results/measure.json
+__pycache__/

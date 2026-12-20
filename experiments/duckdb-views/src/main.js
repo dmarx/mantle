@@ -1,30 +1,26 @@
 // experiments/duckdb-views/src/main.js
-// The page: read the view's manifest, then render one page of rows per hash
-// state from the precomputed page files the build wrote, with no query
-// engine. A title search is the one state no file answers; only then is the
-// engine module imported. Readiness is declared on <main data-render-state>,
+// The page: start the engine, then render the route in the hash, either a
+// page of the literature list or one document with its links both ways.
+// Every page is a query over the record's few Parquet files; nothing is
+// rendered ahead of time. Readiness is declared on <main data-render-state>,
 // and every failure is written into the page.
-import { LITERATURE, needsEngine, parseState } from "./core/view.js";
-import { assemble, filterSlug, pagePlan, pick, rowsPlan } from "./core/precomputed.js";
+import { connect } from "./engine.js";
+import { LITERATURE, docQuery, linksQuery, listQuery, parseRoute } from "./core/view.js";
 
 const view = LITERATURE;
 const main = document.querySelector("main");
+const content = document.querySelector("#content");
 const timings = {};
-window.__mantle = { view: view.name, timings, state: null, engine: false };
-
-const mark = (name) => {
-  timings[name] = Math.round(performance.now());
-};
+window.__mantle = { view: view.name, timings, route: null };
+const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 
 function fail(why) {
   main.dataset.renderState = "error";
   main.dataset.reason = String(why?.message ?? why);
-  // Rows from the state before are not the answer to this one.
-  document.querySelector("table").replaceChildren();
-  document.querySelector("#pages").replaceChildren();
+  content.replaceChildren(); // what the route before showed is not this one's answer
   const box = document.querySelector("#status");
   box.setAttribute("role", "alert");
-  box.textContent = `This view could not be shown: ${main.dataset.reason}`;
+  box.textContent = `This page could not be shown: ${main.dataset.reason}`;
 }
 window.addEventListener("error", (e) => fail(e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
@@ -34,125 +30,126 @@ const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
 
-async function json(path) {
-  const res = await fetch(new URL(path, dataURL));
-  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-  return res.json();
-}
-
 function el(tag, attrs = {}, text) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  if (text !== undefined) node.textContent = String(text);
+  if (text !== undefined && text !== null) node.textContent = String(text);
   return node;
 }
+const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
 
-function href(state, patch) {
+function listHref(state, patch) {
   const next = { ...state, ...patch };
   const q = new URLSearchParams({ sort: next.sort, dir: next.dir, page: String(next.page) });
   if (next.status) q.set("status", next.status);
-  if (next.q) q.set("q", next.q);
-  return `#?${q}`;
+  return `#/literature?${q}`;
 }
 
-function header(state) {
+async function renderList(db, state, manifest) {
+  const counts = manifest.statuses;
+  const query = listQuery(view, state, manifest);
+  const { total, pages } = query;
+  const rows = total ? await db.rows(query) : [];
+
+  const filter = el("select", { id: "filter", "aria-label": "Status" });
+  filter.append(el("option", { value: "" }, `All statuses (${counts.reduce((a, c) => a + c.n, 0)})`));
+  for (const c of counts) {
+    const opt = el("option", { value: c.status }, `${c.status} (${c.n})`);
+    if (c.status === state.status) opt.selected = true;
+    filter.append(opt);
+  }
+  filter.addEventListener("change", () => { location.hash = listHref(state, { status: filter.value, page: 1 }); });
+
+  const table = el("table");
   const tr = el("tr");
   for (const c of view.columns) {
     const th = el("th", { scope: "col" });
     if (c.sortable) {
       const active = state.sort === c.name;
       th.setAttribute("aria-sort", active ? (state.dir === "asc" ? "ascending" : "descending") : "none");
-      const dir = active && state.dir === "asc" ? "desc" : "asc";
-      th.append(el("a", { href: href(state, { sort: c.name, dir, page: 1 }), "data-sort": c.name }, c.label));
-    } else {
-      th.textContent = c.label;
-    }
+      const d = active && state.dir === "asc" ? "desc" : "asc";
+      th.append(el("a", { href: listHref(state, { sort: c.name, dir: d, page: 1 }), "data-sort": c.name }, c.label));
+    } else th.textContent = c.label;
     tr.append(th);
   }
-  return tr;
-}
-
-function body(list) {
-  const frag = document.createDocumentFragment();
-  for (const r of list) {
-    const tr = el("tr", { "data-code": r.code });
-    for (const c of view.columns) tr.append(el("td", {}, r[c.name] ?? ""));
-    frag.append(tr);
+  table.append(el("thead"), el("tbody"));
+  table.tHead.append(tr);
+  for (const r of rows) {
+    const row = el("tr", { "data-code": r.code });
+    for (const c of view.columns) {
+      const td = el("td");
+      if (c.name === "code" || c.name === "title") td.append(docLink(r.code, r[c.name]));
+      else td.textContent = r[c.name] ?? "";
+      row.append(td);
+    }
+    table.tBodies[0].append(row);
   }
-  return frag;
+
+  const nav = el("nav", { id: "pages", "aria-label": "Pages" });
+  if (state.page > 1) nav.append(el("a", { href: listHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
+  nav.append(el("span", { role: "status" }, ` Page ${state.page} of ${pages} · ${total} works `));
+  if (state.page < pages) nav.append(el("a", { href: listHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
+
+  document.title = `${view.title} · mantle spike`;
+  content.replaceChildren(el("h1", {}, view.title), el("label", {}, "Status "), nav, table);
+  content.querySelector("label").append(filter);
 }
 
-// A stored page is rows of values in the manifest's column order.
-const objects = (manifest, list) =>
-  list.map((values) => Object.fromEntries(manifest.columns.map((c, i) => [c, values[i]])));
-
-async function fromPages(manifest, state) {
-  const plan = pagePlan(manifest, state);
-  const stored = await Promise.all(plan.files.map(json));
-  return { rows: objects(manifest, assemble(plan, stored)), total: plan.total };
+async function renderDoc(db, { code }, manifest) {
+  const [[doc], links] = await Promise.all([
+    db.rows(docQuery(view, code, manifest)), db.rows(linksQuery(view, code, manifest))]);
+  if (!doc) throw new Error(`no document has code \`${code}\``);
+  const head = el("header");
+  head.append(el("p", {}, `${doc.code} · ${doc.scheme} · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`));
+  const fields = el("dl");
+  for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
+    if (k === "title") continue;
+    fields.append(el("dt", {}, k), el("dd", {}, typeof v === "string" ? v : JSON.stringify(v)));
+  }
+  const sections = [];
+  for (const [d, heading] of [["out", "Links"], ["in", "Linked from"]]) {
+    const mine = links.filter((l) => l.dir === d);
+    const sec = el("section", { "data-links": d });
+    sec.append(el("h2", {}, `${heading} (${mine.length})`));
+    const ul = el("ul");
+    for (const l of mine) {
+      const li = el("li", {}, `${l.relation}: `);
+      li.append(docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
+      ul.append(li);
+    }
+    sec.append(ul);
+    sections.push(sec);
+  }
+  document.title = `${doc.code} ${doc.title} · mantle spike`;
+  content.replaceChildren(el("p", {}, ""), head, el("h1", {}, doc.title), fields,
+    el("pre", { class: "body" }, doc.body), ...sections);
+  content.firstChild.append(el("a", { href: "#/literature" }, "← Works"));
 }
 
-// The engine finds which rows match; the key-order pages hold the rows.
-async function fromEngine(manifest, state) {
-  window.__mantle.engine = true;
-  const { search } = await import("./search.js");
-  const { ordinals, total } = await search(view, state, dataURL, mark);
-  const plan = rowsPlan(manifest, ordinals);
-  const stored = await Promise.all(plan.files.map(json));
-  return { rows: objects(manifest, pick(plan, stored)), total };
-}
-
-async function render(manifest) {
+async function render(db, manifest) {
   const started = performance.now();
   main.dataset.renderState = "loading";
-  const state = parseState(location.hash, view);
-  window.__mantle.state = state;
-  const status = document.querySelector("#status");
-  if (needsEngine(state)) status.textContent = "Loading search…";
-  const { rows, total } = needsEngine(state) ? await fromEngine(manifest, state) : await fromPages(manifest, state);
-  const pages = Math.max(1, Math.ceil(total / view.pageSize));
-  if (state.page > pages) throw new Error(`page ${state.page} is past the last page, ${pages}`);
-  status.textContent = "";
-
-  const table = document.querySelector("table");
-  table.replaceChildren(el("thead"), el("tbody"));
-  table.tHead.append(header(state));
-  table.tBodies[0].append(body(rows));
-
-  const filter = document.querySelector("#filter");
-  filter.replaceChildren();
-  for (const [slug, f] of Object.entries(manifest.filters)) {
-    const opt = el("option", { value: f.status }, `${f.label} (${f.count})`);
-    if (slug === filterSlug(state.status)) opt.selected = true;
-    filter.append(opt);
-  }
-  document.querySelector("#q").value = state.q;
-
-  const nav = document.querySelector("#pages");
-  nav.replaceChildren();
-  if (state.page > 1) nav.append(el("a", { href: href(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
-  const what = state.q ? `works with “${state.q}” in the title` : "works";
-  nav.append(el("span", { role: "status" }, ` Page ${state.page} of ${pages} · ${total} ${what} `));
-  if (state.page < pages) nav.append(el("a", { href: href(state, { page: state.page + 1 }), rel: "next" }, "Next"));
-
+  delete main.dataset.reason;
+  document.querySelector("#status").removeAttribute("role");
+  const route = parseRoute(location.hash, view);
+  window.__mantle.route = route;
+  await (route.kind === "doc" ? renderDoc(db, route, manifest) : renderList(db, route, manifest));
+  document.querySelector("#status").textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
-  if (!timings.firstRows) mark("firstRows");
+  mark("firstRender");
   main.dataset.renderState = "rendered";
+  scrollTo(0, 0);
 }
 
 async function start() {
-  const manifest = await json("manifest.json");
-  mark("manifest");
-  const current = () => parseState(location.hash, view);
-  document.querySelector("#filter").addEventListener("change", (e) => {
-    location.hash = href(current(), { status: e.target.value, page: 1 });
+  const manifestReady = fetch(new URL("manifest.json", dataURL)).then((r) => {
+    if (!r.ok) throw new Error(`manifest.json: HTTP ${r.status}`);
+    return r.json();
   });
-  document.querySelector("#search").addEventListener("submit", (e) => {
-    e.preventDefault();
-    location.hash = href(current(), { q: e.target.elements.q.value.trim(), page: 1 });
-  });
-  window.addEventListener("hashchange", () => render(manifest).catch(fail));
-  await render(manifest);
+  const [db, manifest] = await Promise.all([connect(dataURL), manifestReady]);
+  mark("engine");
+  window.addEventListener("hashchange", () => render(db, manifest).catch(fail));
+  await render(db, manifest);
 }
 
 start().catch(fail);

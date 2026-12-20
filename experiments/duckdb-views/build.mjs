@@ -1,8 +1,6 @@
 // experiments/duckdb-views/build.mjs
 // Bundle the page into site/, beside the engine's wasm and worker files.
-// The data (site/data/) is written separately by make_data.py and
-// make_pages.py. The engine is its own chunk (splitting), which the page
-// imports only for a search, so first paint never downloads it.
+// The data (site/data/) is written separately by make_data.py.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,14 +9,14 @@ const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 mkdirSync("site", { recursive: true });
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  splitting: true, outdir: "site", chunkNames: "chunk-[hash]", metafile: false,
+  outdir: "site",
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
 copyFileSync("index.html", "site/index.html");
 
-// The Parquet extension, served from this site so search names no third
+// The Parquet extension, served from this site so a page names no third
 // party (R8). DuckDB asks for <repository>/<version>/<platform>/…; the
 // files are pinned by hash, fetched once at build, and never committed.
 const EXTENSIONS = {
