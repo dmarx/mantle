@@ -6,7 +6,12 @@
 //   fetches clusters.bin whole, once per visit, and `preload` starts that
 //   before the first query, reporting progress; otherwise one Range
 //   request per probed cluster;
-// - the docs/<k>.json shards that hold the results' titles.
+// - the docs/<k>.json shards that hold the shown results' titles;
+// - codes.json (codes and schemes, for options and "similar to") with the
+//   index, and edges.bin (the record's links) the first time an option
+//   needs the graph.
+// A query's doc scores are kept (the last 20), so paging re-ranks without
+// rescoring.
 // Each range has a URL of its own (`?t=<id>`, `?c=<cluster>`): Chromium's
 // HTTP cache lets one request per URL at a time write the cache entry, so
 // ranges of one URL queue behind each other instead of running in
@@ -15,7 +20,8 @@
 // Everything fetched is kept for the visit. A Range request answered with
 // anything but 206 is an error, not a silent download of the whole file.
 import { makeTokenizer } from "./core/wordpiece.js";
-import { probe, queryVector, rows, scoreCluster, topDocs, weight } from "./core/score.js";
+import { probe, queryVector, rows, weight } from "./core/score.js";
+import { boost, docScores, graph, like, order, within } from "./core/rank.js";
 
 export async function connect(base) {
   const fetched = { bytes: 0, requests: 0 };
@@ -64,35 +70,98 @@ export async function connect(base) {
     return { buf: all ? (await whole()).slice(offset, offset + size) : await get(`clusters.bin?c=${c}`, [offset, offset + size - 1]), n };
   });
   const docShard = (k) => memo(`d${k}`, () => json(`docs/${k}.json`));
+  const codes = once(() => json("codes.json"));
+  const lookup = once(async () => new Map((await codes()).codes.map((c, i) => [c, i])));
+  const links = once(async () => graph(new Uint32Array(await get("edges.bin")), manifest.docs));
+  const docOf = async (code) => {
+    const d = (await lookup()).get(code);
+    if (d === undefined) throw new Error(`no document has code \`${code}\``);
+    return d;
+  };
+  const exhaustive = (nprobe) => nprobe >= manifest.clusters.length;
+  const blocks = async (clusters, nprobe) => (await Promise.all(clusters.map((c) => cluster(c, exhaustive(nprobe))))).filter(Boolean);
 
-  async function search(text, { nprobe = manifest.nprobe, k = 10 } = {}) {
+  const scored = new Map(); // key -> promise of {ids, scores, exclude}; the last 20 kept
+  function scoresFor(q, likeCode, nprobe) {
+    const key = JSON.stringify([q, likeCode, nprobe]);
+    if (!scored.has(key)) {
+      scored.set(key, (async () => {
+        let ids = [];
+        let v;
+        let exclude = null;
+        if (likeCode != null) {
+          exclude = await docOf(likeCode);
+          const all = manifest.clusters.map((_, c) => c);
+          v = like(await blocks(all, all.length), dims, manifest.scale, exclude);
+        } else {
+          ids = (await tokenizer())(q ?? "").filter((i) => i !== tk.unkId);
+          v = queryVector(await Promise.all(ids.map(tokenRow)), dims); // repeats count, as in the mean
+        }
+        if (!v) return { ids, scores: null, exclude };
+        const probed = probe(await centroids(), v, nprobe);
+        return { ids, scores: docScores(await blocks(probed, nprobe), dims, weight(v, manifest.scale), manifest.docs), exclude };
+      })());
+      if (scored.size > 20) scored.delete(scored.keys().next().value);
+    }
+    return scored.get(key);
+  }
+
+  /**
+   * One page of every document ranked for a query (`q`) or for a document's
+   * own vectors (`like`: a code), optionally only one `scheme`, only docs
+   * within `hops` links of `near` (a code), and lifted by linked
+   * neighbours' scores (`boost`: alpha). rank.js has the arithmetic.
+   */
+  async function search({ q = null, like: likeCode = null, scheme = null, boost: alpha = 0, near = null, hops = 2,
+    page = 1, size = 10, nprobe = manifest.nprobe } = {}) {
     const t0 = performance.now();
     const before = { ...fetched };
-    const ids = (await tokenizer())(text).filter((i) => i !== tk.unkId);
-    const tokenRows = await Promise.all(ids.map(tokenRow)); // repeats count, as in the mean
-    const stages = { tokens: performance.now() - t0 };
-    const q = queryVector(tokenRows, dims);
+    const { ids, scores, exclude } = await scoresFor(q, likeCode, nprobe);
+    const stages = { score: performance.now() - t0 };
+    let total = 0;
     let results = [];
-    let clusters = [];
-    if (q) {
-      clusters = probe(await centroids(), q, nprobe);
-      const w = weight(q, manifest.scale);
-      const all = nprobe >= manifest.clusters.length;
-      const blocks = await Promise.all(clusters.map((c) => cluster(c, all)));
-      stages.clusters = performance.now() - t0 - stages.tokens;
-      const top = topDocs(blocks.filter(Boolean).flatMap(({ buf, n }) => scoreCluster(buf, n, dims, w)), k);
-      results = await Promise.all(top.map(async ([d, s]) => [...(await docShard(Math.floor(d / manifest.docShard)))[d % manifest.docShard], s]));
+    if (scores) {
+      const s = alpha ? boost(scores, await links(), alpha) : scores;
+      let keep = null;
+      if (scheme) {
+        const c = await codes();
+        const k = c.schemes.indexOf(scheme);
+        if (k < 0) throw new Error(`no scheme \`${scheme}\``);
+        keep = Uint8Array.from(c.scheme, (x) => (x === k ? 1 : 0));
+      }
+      if (near) {
+        const m = within(await links(), await docOf(near), hops);
+        keep = keep ? keep.map((x, i) => x & m[i]) : m;
+      }
+      const ranked = order(s, keep, exclude);
+      total = ranked.length;
+      const shown = [...ranked.slice((page - 1) * size, page * size)];
+      results = await Promise.all(shown.map(async (d) => [...(await docShard(Math.floor(d / manifest.docShard)))[d % manifest.docShard], s[d]]));
     }
     const ms = performance.now() - t0;
-    if (q) stages.scoreAndTitles = ms - stages.tokens - stages.clusters;
-    return { ids, clusters, results, ms, stages,
+    stages.rankAndTitles = ms - stages.score;
+    return { ids, total, page, pages: Math.ceil(total / size), results, ms, stages,
       bytes: fetched.bytes - before.bytes, requests: fetched.requests - before.requests };
   }
+
+  /** A document's title, by code. */
+  async function title(code) {
+    const d = await docOf(code);
+    return (await docShard(Math.floor(d / manifest.docShard)))[d % manifest.docShard][1];
+  }
+
+  /** The schemes and how many docs each has: [{scheme, n}]. */
+  async function schemes() {
+    const c = await codes();
+    const n = c.schemes.map(() => 0);
+    for (const k of c.scheme) n[k] += 1;
+    return c.schemes.map((scheme, k) => ({ scheme, n: n[k] }));
+  }
+
   /** Start every once-per-visit download now; onProgress(got, total) follows clusters.bin. */
   async function preload(onProgress) {
     if (onProgress) listeners.add(onProgress);
-    if (manifest.nprobe >= manifest.clusters.length) await Promise.all([tokenizer(), centroids(), whole()]);
-    else await Promise.all([tokenizer(), centroids()]);
+    await Promise.all([tokenizer(), centroids(), codes(), ...(exhaustive(manifest.nprobe) ? [whole()] : [])]);
   }
-  return { manifest, search, preload, fetched, indexBytes };
+  return { manifest, search, schemes, title, preload, fetched, indexBytes };
 }

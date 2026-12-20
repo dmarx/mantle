@@ -43,23 +43,3 @@ export function probe(centroidRows, query, nprobe) {
 export function weight(query, scale) {
   return Float64Array.from(query, (x, d) => x * Math.fround(scale[d]));
 }
-
-/** One cluster's block (n int8 vectors, then n uint32 doc indices): [[doc, score]]. */
-export function scoreCluster(buffer, n, dims, weighted) {
-  const vectors = new Int8Array(buffer, 0, n * dims);
-  const view = new DataView(buffer, n * dims, n * 4);
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    let s = 0;
-    for (let d = 0, at = i * dims; d < dims; d++) s += vectors[at + d] * weighted[d];
-    out.push([view.getUint32(i * 4, true), s]);
-  }
-  return out;
-}
-
-/** Top `k` [doc, score]: a doc scores its best chunk; ties to the lower doc index. */
-export function topDocs(scored, k = 10) {
-  const best = new Map();
-  for (const [doc, s] of scored) if (!(best.get(doc) >= s)) best.set(doc, s);
-  return [...best].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, k);
-}

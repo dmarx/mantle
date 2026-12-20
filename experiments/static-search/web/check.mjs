@@ -1,19 +1,20 @@
 // experiments/static-search/web/check.mjs
-// Does the page give the reference's answers? Every query in
-// out/expected.json (written by build_site.py from reference.py) is run
-// through the page's own search; token ids, probed clusters and result
-// codes must be equal, and scores within 1e-9.
+// Does the site give the reference's answers? Every search in
+// out/expected.json (written by build_site.py from reference.py: queries,
+// "similar to" documents, pages and options) is run through the site's own
+// search (duckdb-views, which bundles web/src/search.js); token ids, totals,
+// result codes and titles must be equal, and scores within 1e-9.
 //
-//   node check.mjs                    # serves this directory locally
-//   LIVE=https://dmarx.github.io/mantle/static-search/ node check.mjs
+//   node check.mjs                    # serves ../../duckdb-views/site locally (npm run build there)
+//   LIVE=https://dmarx.github.io/mantle/duckdb-views/ node check.mjs
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
-import { serve } from "./serve.mjs";
+import { serve } from "../../duckdb-views/serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? "playwright");
 const expected = JSON.parse(readFileSync(process.argv[2] ?? "../out/expected.json"));
-const server = process.env.LIVE ? null : serve(8132, ".");
-const url = process.env.LIVE ?? "http://localhost:8132/";
+const server = process.env.LIVE ? null : serve(8132, new URL("../../duckdb-views/site", import.meta.url).pathname);
+const url = `${process.env.LIVE ?? "http://localhost:8132/"}#/search`;
 const browser = await chromium.launch();
 let failures = 0;
 try {
@@ -22,22 +23,21 @@ try {
   await page.goto(url);
   await page.waitForFunction(() => Boolean(window.__mantle));
   for (const want of expected) {
-    const got = await page.evaluate(async (q) => {
-      const { search } = await window.__mantle.engine;
-      const { ids, clusters, results } = await search(q);
-      return { ids, clusters, results };
-    }, want.query);
+    const got = await page.evaluate(async (options) => {
+      const { ids, total, results } = await window.__mantle.search(options);
+      return { ids, total, results };
+    }, want.options);
     const problems = [];
     if (JSON.stringify(got.ids) !== JSON.stringify(want.ids)) problems.push("token ids");
-    if (JSON.stringify(got.clusters) !== JSON.stringify(want.clusters)) problems.push("clusters");
+    if (got.total !== want.total) problems.push(`total ${got.total} not ${want.total}`);
     if (JSON.stringify(got.results.map((r) => r[0])) !== JSON.stringify(want.results.map((r) => r[0]))) problems.push("result codes");
     else if (got.results.some((r, i) => Math.abs(r[2] - want.results[i][2]) > 1e-9 || r[1] !== want.results[i][1])) problems.push("titles or scores");
     if (problems.length) {
       failures += 1;
-      console.log(`MISMATCH (${problems.join(", ")}): ${JSON.stringify(want.query)}\n  want ${JSON.stringify(want.results.map((r) => r[0]))}\n  got  ${JSON.stringify(got.results.map((r) => r[0]))}`);
+      console.log(`MISMATCH (${problems.join(", ")}): ${JSON.stringify(want.options)}\n  want ${JSON.stringify(want.results.map((r) => r[0]))}\n  got  ${JSON.stringify(got.results.map((r) => r[0]))}`);
     }
   }
-  console.log(`${expected.length - failures}/${expected.length} queries agree with the reference`);
+  console.log(`${expected.length - failures}/${expected.length} searches agree with the reference`);
 } finally {
   await browser.close();
   server?.close();

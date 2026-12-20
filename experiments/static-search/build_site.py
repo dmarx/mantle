@@ -22,7 +22,7 @@ import fire
 import numpy as np
 from loguru import logger
 
-from corpus import chunks, load
+from corpus import chunks, edges_of, load
 from encoder import StaticEncoder
 from evaluate import MODELS, title_set
 from fetch_models import MODELS as REVISIONS
@@ -31,6 +31,18 @@ from layout import write
 from reference import Reference
 
 MODEL = "minishlab/blink-8M"
+
+
+def write_graph(target: Path, db: Path, docs: list, manifest: dict) -> None:
+    """edges.bin: stated edges as uint32 (source, target) doc-index pairs; codes.json: codes and schemes by index."""
+    at = {d.code: i for i, d in enumerate(docs)}
+    edges = np.array([(at[a], at[b]) for a, b in edges_of(db) if a in at and b in at], dtype="<u4").reshape(-1, 2)
+    (target / "edges.bin").write_bytes(edges.tobytes())
+    schemes = sorted({d.scheme for d in docs})
+    (target / "codes.json").write_text(json.dumps({"schemes": schemes, "codes": [d.code for d in docs],
+                                                   "scheme": [schemes.index(d.scheme) for d in docs]}))
+    manifest["edges"] = len(edges)
+    (target / "manifest.json").write_text(json.dumps(manifest))
 
 
 def main(db: str, out: str = "web/data", clusters: int = 1, nprobe: int = 1, seed: int = 20261220,
@@ -54,6 +66,7 @@ def main(db: str, out: str = "web/data", clusters: int = 1, nprobe: int = 1, see
             "tokenizer": {"unk": model["unk_token"], "unkId": model["vocab"][model["unk_token"]],
                           "prefix": model["continuing_subword_prefix"], "maxChars": model["max_input_chars_per_word"]}}
     manifest = write(target, index, enc.table, [(d.code, d.title) for d in docs], meta)
+    write_graph(target, Path(db), docs, manifest)
     (target / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False))
     sizes = {p.name: p.stat().st_size for p in target.iterdir() if p.is_file()}
     logger.info(f"files: {sizes}; {len(manifest['clusters'])} clusters")
@@ -62,9 +75,16 @@ def main(db: str, out: str = "web/data", clusters: int = 1, nprobe: int = 1, see
     para = [q for _, q in json.loads((Path(__file__).parent / "queries.json").read_text())["queries"]]
     titles = [q for _, q in title_set(docs, 100, seed)]
     queries = para + titles + ["", "[UNK]", "xqzzyqxqzzyq", "Ünïcödé émigré", "ADR-065"]
+    cases = [{"q": q} for q in queries]
+    # The options, each alone and together, on a few queries and docs.
+    for q in para[:6]:
+        cases += [{"q": q, "page": 3}, {"q": q, "page": 1442}, {"q": q, "scheme": "CLAIM"}, {"q": q, "boost": 0.3},
+                  {"q": q, "near": "ADR-065", "hops": 2}, {"q": q, "scheme": "LIT", "boost": 0.3, "page": 2}]
+    for code in ["ADR-065", "LIT-1676", "THEORY-1458", "CLAIM-830"]:
+        cases += [{"like": code}, {"like": code, "page": 2}, {"like": code, "near": code, "hops": 1}, {"like": code, "boost": 0.3}]
     Path(expected).parent.mkdir(parents=True, exist_ok=True)
-    Path(expected).write_text(json.dumps([{"query": q, **ref.search(q)} for q in queries], ensure_ascii=False) + "\n")
-    logger.info(f"{len(queries)} expected searches -> {expected}")
+    Path(expected).write_text(json.dumps([{"options": c, **ref.search(**c)} for c in cases], ensure_ascii=False) + "\n")
+    logger.info(f"{len(cases)} expected searches -> {expected}")
 
 
 if __name__ == "__main__":

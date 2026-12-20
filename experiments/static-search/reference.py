@@ -1,7 +1,8 @@
 # experiments/static-search/reference.py
 """Search as the browser does it, from the built files alone: the answer it must give.
 
-    python reference.py web/data "a query"
+    python reference.py web/data "a query" [--scheme LIT] [--boost 0.3] [--near ADR-065 --hops 2] [--page 2]
+    python reference.py web/data --like ADR-065
 """
 
 from __future__ import annotations
@@ -13,8 +14,8 @@ import fire
 import numpy as np
 from tokenizers import Tokenizer
 
+import rank
 from evaluate import MODELS
-from ivf import probe, search
 from layout import Tokens, read
 
 
@@ -35,6 +36,11 @@ class Reference:
         self.tokenizer.no_truncation()
         self.tokenizer.no_padding()
         self.unk = self.manifest["tokenizer"]["unkId"]
+        codes = json.loads((self.data / "codes.json").read_text())
+        self.codes, self.schemes, self.scheme = codes["codes"], codes["schemes"], np.array(codes["scheme"])
+        self.at = {c: i for i, c in enumerate(self.codes)}
+        edges = np.frombuffer((self.data / "edges.bin").read_bytes(), dtype="<u4").reshape(-1, 2).astype(np.int64)
+        self.graph = rank.graph(edges, len(self.codes))
 
     def ids(self, text: str) -> list[int]:
         return [i for i in self.tokenizer.encode(text, add_special_tokens=False).ids if i != self.unk]
@@ -43,18 +49,35 @@ class Reference:
         shard = self.manifest["docShard"]
         return json.loads((self.data / "docs" / f"{i // shard}.json").read_text())[i % shard]
 
-    def search(self, text: str, nprobe: int | None = None, k: int = 10) -> dict:
+    def search(self, q: str | None = None, like: str | None = None, scheme: str | None = None, boost: float = 0.0,
+               near: str | None = None, hops: int = 2, page: int = 1, size: int = 10, nprobe: int | None = None) -> dict:
+        """One page of the ranking, with the options rank.py describes."""
         nprobe = nprobe or self.manifest["nprobe"]
-        ids = self.ids(text)
-        q = encode(ids, self.tokens, self.manifest["dims"])
-        if q is None:
-            return {"ids": ids, "clusters": [], "results": []}
-        return {"ids": ids, "clusters": probe(self.index, q, nprobe),
-                "results": [[*self.doc(d), s] for d, s in search(self.index, q, nprobe, k)]}
+        exclude = None
+        if like is not None:
+            ids, exclude = [], self.at[like]
+            v = rank.like(self.index, exclude)
+        else:
+            ids = self.ids(q or "")
+            v = encode(ids, self.tokens, self.manifest["dims"])
+        if v is None:
+            return {"ids": ids, "total": 0, "results": []}
+        s = rank.doc_scores(self.index, v, len(self.codes), nprobe)
+        if boost:
+            s = rank.boost(s, self.graph, boost)
+        keep = None
+        if scheme is not None:
+            keep = self.scheme == self.schemes.index(scheme)
+        if near is not None:
+            m = rank.within(self.graph, self.at[near], hops)
+            keep = m if keep is None else keep & m
+        ranked = rank.order(s, keep, exclude)
+        shown = ranked[(page - 1) * size: page * size]
+        return {"ids": ids, "total": int(len(ranked)), "results": [[*self.doc(int(d)), float(s[d])] for d in shown]}
 
 
-def main(data: str, query: str, nprobe: int | None = None) -> None:
-    for code, title, s in Reference(Path(data)).search(query, nprobe)["results"]:
+def main(data: str, query: str = "", **options) -> None:
+    for code, title, s in Reference(Path(data)).search(query or None, **options)["results"]:
         print(f"{s:.4f}  {code}  {title}")
 
 

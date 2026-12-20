@@ -1,9 +1,10 @@
 // experiments/duckdb-views/build.mjs
 // Bundle the page into site/, beside the engine's wasm and worker files.
-// The data (site/data/) is written separately by make_data.py.
+// The data (site/data/) is written separately by make_data.py; the search
+// index is copied from static-search's build.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 mkdirSync("site", { recursive: true });
@@ -15,6 +16,12 @@ for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
 copyFileSync("index.html", "site/index.html");
+
+// The semantic search's index (static-search's build_site.py writes it) is
+// served from site/search/. Without it, the search route says so.
+const SEARCH = "../static-search/web/data";
+if (existsSync(SEARCH)) cpSync(SEARCH, "site/search", { recursive: true });
+else console.warn(`no ${SEARCH}: run static-search's build_site.py for the search index`);
 
 // The Parquet extension, served from this site so a page names no third
 // party (R8). DuckDB asks for <repository>/<version>/<platform>/…; the

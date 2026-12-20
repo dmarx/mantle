@@ -18,15 +18,16 @@ confirms.
     python -m pytest -q                    # encoder.py vs model2vec; corpus cleaning
     python evaluate.py --db PATH/TO/export.db --out out
 
-For the browser page (see "In the browser" below):
+For search in the site (see "In the browser" below):
 
-    python evaluate_ivf.py --db PATH/TO/export.db  # cluster/probe sweep -> out/ivf.md
-    python build_site.py --db PATH/TO/export.db    # web/data/ and out/expected.json
-    python make_vectors.py --db PATH/TO/export.db  # web/tests/wordpiece-vectors.json
-    cd web && npm install && npm test              # tokenizer and scoring
-    node check.mjs                                 # the page agrees with reference.py
-    node serve.mjs                                 # http://localhost:8000/
-    node measure.mjs 3 [nprobe]                    # results/measure-*.json
+    python evaluate_ivf.py --db PATH/TO/export.db    # cluster/probe sweep -> out/ivf.md
+    python evaluate_graph.py --db PATH/TO/export.db  # the link lift -> out/graph.md
+    python build_site.py --db PATH/TO/export.db      # web/data/ and out/expected.json
+    python make_vectors.py --db PATH/TO/export.db    # web/tests/wordpiece-vectors.json
+    cd web && npm install && npm test                # tokenizer and ranking
+    (cd ../../duckdb-views && npm run build)         # the site, with web/data as site/search/
+    node check.mjs                                   # the site agrees with reference.py
+    node measure.mjs 3                               # results/measure-site-*.json
 
 `--db` is a `luria export` database. `out/` gets `metrics.json`,
 `ranks.json` and `report.md`, which lists each query's rank and the top three
@@ -128,45 +129,100 @@ model on one CPU thread. BM25 indexes them in 8 s.
 
 ## In the browser
 
-`web/` is a page that searches nucleation's sections with
-blink-8M/256/int8, live at <https://dmarx.github.io/mantle/static-search/>.
-It uses no DuckDB and no WASM: the search is a dot product, so plain JS over
-`fetch` is enough. Results link to the duckdb-views document pages.
+The search runs in the duckdb-views site, as its `#/search` route and a
+search bar on every page: <https://dmarx.github.io/mantle/duckdb-views/#/search>.
+This experiment owns the search code, the site imports it:
+- `web/src/search.js`: fetching and the search API;
+- `web/src/core/`: WordPiece, query vectors, ranking.
+
+It uses no DuckDB and no WASM: the search is a dot product, so plain JS
+over `fetch` is enough. A visit that only searches never starts the site's
+DuckDB engine. Results open the site's document pages in the same page, so
+the index stays loaded while you browse.
 
 **How a query runs**
 
-1. When the page opens, it downloads the whole index: `clusters.bin`, int8
-   vectors for all 83,712 chunks, 21.8 MB (19.2 MB as Pages compresses it).
-   This happens once per visit, and a spinner shows the progress. A query
-   typed before the index arrives runs when it lands.
+1. The whole index downloads once per visit: `clusters.bin`, int8 vectors
+   for all 83,712 chunks, 21.8 MB (19.2 MB as Pages compresses it). It
+   starts when the search bar is focused or a search page opens, and a
+   spinner shows the progress. A query typed before the index arrives runs
+   when it lands.
 2. Tokenize in JS (`src/core/wordpiece.js`, a BERT WordPiece). It agrees
    with `tokenizers` on 685 cases: edge cases, plus the record's own queries,
    titles and section openings.
 3. Fetch the query tokens' rows from `tokens.bin`, one 260-byte Range
    request each. Average them, normalize.
-4. Score every chunk (int8 · query); a doc scores as its best chunk. Fetch
-   the `docs/<k>.json` shards holding the top 10's titles.
+4. Score every chunk (int8 · query); a doc scores as its best chunk.
+5. Rank every document. Fetch the `docs/<k>.json` shards holding the shown
+   page's titles.
 
-`build_site.py` writes the files (format in `layout.py`). `reference.py`
-searches them the same way in numpy. `check.mjs` runs 139 queries through
-the page and requires the same token ids, result order and scores (within
-1e-9) as the reference. It passes 139/139, locally and on Pages.
+A query's document scores are kept, so paging and changing options
+re-rank without rescoring.
 
-The site is 30 MB for nucleation:
+**What a search can ask for** (`src/core/rank.js`; route parameters in
+duckdb-views' `src/core/search-route.js`)
+- **Pages** of ten, through every document (`page=`).
+- **Kind**: only one scheme (`scheme=LIT`).
+- **Near a document**: only documents within one or two links of it
+  (`near=CODE&hops=1|2`). Links are undirected, since a citation either way
+  relates two documents. The bar on a document page offers it as "within 2
+  links of CODE".
+- **Similar to a document**: the document's own chunks, averaged, are the
+  query (`like=CODE`). Document pages link to "Similar documents" and to
+  "Similar among its links" (`like` and `near` together).
+- **Lift by links**: a document gains 0.3 × the score of its
+  best-scoring linked document (`boost=1`). It is off by default; see
+  below.
+
+The graph is `edges.bin`: the record's 26,724 stated edges as doc-index
+pairs, 214 KB, fetched the first time an option needs it. `codes.json`
+(codes and schemes, 234 KB) comes with the index.
+
+**Is the lift worth it?** (`results/graph-boost.md`, by `evaluate_graph.py`)
+The same exhaustive search, with the lift at several strengths:
+
+| set | lift | MRR@10 | R@10 | R@50 |
+|---|---|---|---|---|
+| paraphrase (34) | 0 | 0.474 | 0.588 | 0.882 |
+| paraphrase (34) | 0.3 | 0.368 | 0.647 | 0.794 |
+| title (600) | 0 | 0.363 | 0.665 | 0.830 |
+| title (600) | 0.3 | 0.386 | 0.727 | 0.868 |
+| title (600) | 0.5 | 0.387 | 0.742 | 0.867 |
+
+- It helps the larger title set at every strength tried.
+- On the paraphrases it brings more targets into the top 10, but drops the
+  exact one from first place: a lifted neighbour outranks it.
+- These are known-item queries, where a well-linked neighbour counts as a
+  miss. For a reader exploring a topic, that neighbour is often what they
+  want.
+- So the lift is offered, not imposed.
+
+**Checked against the reference.** `build_site.py` writes the files
+(format in `layout.py`). `reference.py` searches them the same way in numpy
+(`rank.py`), and writes 191 searches to `out/expected.json`: queries,
+"similar to" documents, far pages, and each option alone and together.
+`check.mjs` runs them through the site and requires the same token ids,
+totals, result order, titles and scores (within 1e-9). It passes 191/191,
+locally and on Pages.
+
+The index is 31 MB for nucleation:
 - `clusters.bin`, 21.8 MB;
 - `tokens.bin`, 7.8 MB;
 - `vocab.json`, 0.3 MB;
+- `codes.json`, 0.2 MB;
+- `edges.bin`, 0.2 MB;
 - titles, 1 MB in 57 shards.
 
-**What a visitor pays** (`web/results/measure-*-nprobe-default.json`).
+**What a visitor pays** (`web/results/measure-site-*.json`; the standalone
+page this replaced measured the same, in `measure-*-nprobe-default.json`).
 Median of 3 visits, on the same emulated 20 Mbps network with 40 ms latency
-as duckdb-views. "Later query" is the median over ten further queries in
-the same visit.
+as duckdb-views. A visit goes straight to a search; "later query" is the
+median over ten further queries in the same visit.
 
-| where | first visit, to its first results | later query | its stages: tokens / score + titles | revisit |
+| where | first visit, to its first results | later query | its stages: tokens and score / rank and titles | revisit |
 |---|---|---|---|---|
-| local | 11.4 s, 21,977 KB | 0.24 s, 37 KB | 95 / 112 ms | 0.38 s, 0 KB |
-| Pages | 10.5 s, 19,203 KB | 0.31 s, 46 KB | 131 / 123 ms | 0.38 s, 0 KB |
+| local | 11.3 s, 22,107 KB | 0.22 s, 37 KB | 135 / 64 ms | 0.22 s, 0 KB |
+| Pages | 10.1 s, 19,332 KB | 0.33 s, 46 KB | 181 / 95 ms | 0.31 s, 0 KB |
 
 Search is exact: nothing is pruned, so the page returns what the
 evaluation measured.
@@ -183,8 +239,9 @@ evaluation measured.
 
 `build_site.py --clusters 512 --nprobe 16` builds an inverted-file layout:
 chunks grouped by k-means, and a query reads only the clusters whose
-centroids score best, one Range request each. The page supports it as is,
-and `?nprobe=N` overrides the probe count. It was measured first, then set
+centroids score best, one Range request each. `search.js` serves such a
+build as is (its `nprobe` option; the site searches as built). It was
+measured first, on a standalone page since replaced by the site, then set
 aside: it makes each query smaller but loses results, and at this size one
 download is tolerable.
 

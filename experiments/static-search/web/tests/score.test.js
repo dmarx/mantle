@@ -1,6 +1,6 @@
 // experiments/static-search/web/tests/score.test.js
 import { describe, expect, it } from "vitest";
-import { probe, queryVector, rows, scoreCluster, topDocs, weight } from "../src/core/score.js";
+import { probe, queryVector, rows } from "../src/core/score.js";
 
 function rowBuffer(list, dims) {
   const buf = new ArrayBuffer(list.length * (4 + dims));
@@ -25,16 +25,5 @@ describe("score", () => {
   it("probes the best centroids first, ties to the lower cluster", () => {
     const c = rows(rowBuffer([[1, [0, 1]], [1, [1, 0]], [1, [1, 0]]], 2), 2);
     expect(probe(c, [1, 0], 2)).toEqual([1, 2]);
-  });
-
-  it("scores a cluster block and keeps each doc's best chunk", () => {
-    const dims = 2;
-    const buf = new ArrayBuffer(3 * dims + 3 * 4);
-    new Int8Array(buf, 0, 6).set([10, 0, 0, 10, 5, 5]);
-    const owners = new DataView(buf, 6);
-    [7, 7, 3].forEach((d, i) => owners.setUint32(i * 4, d, true));
-    const scored = scoreCluster(buf, 3, dims, weight([1, 0], [0.125, 0.125]));
-    expect(scored.map(([d, s]) => [d, +s.toFixed(6)])).toEqual([[7, 1.25], [7, 0], [3, 0.625]]);
-    expect(topDocs([...scored, [2, 0.625]], 2).map(([d]) => d)).toEqual([7, 2]);
   });
 });

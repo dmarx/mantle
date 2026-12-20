@@ -62,6 +62,14 @@ def load(db: Path) -> list[Doc]:
     return [Doc(code, scheme, title, clean(summary), clean(body)) for code, scheme, title, summary, body in rows]
 
 
+def edges_of(db: Path) -> list[tuple[str, str]]:
+    """The record's stated edges, (source, target), in export order."""
+    con = duckdb.connect()
+    con.execute("INSTALL sqlite; LOAD sqlite")
+    con.execute(f"ATTACH '{db.resolve()}' AS s (TYPE sqlite, READ_ONLY)")
+    return con.execute("SELECT source, target FROM s.edges").fetchall()
+
+
 def chunks(docs: list[Doc], unit: str, with_title: bool) -> tuple[list[str], list[str]]:
     """(texts, codes): one chunk per document, or one per section window."""
     texts: list[str] = []
