@@ -10,7 +10,12 @@
     body { margin: 0 auto; max-width: 72rem; padding: 1rem; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border-bottom: 1px solid #8884; padding: .35rem .5rem; text-align: left; vertical-align: top; }
-    td:nth-child(4) { max-width: 40rem; }
+    .views td:last-child, td:nth-child(3) { max-width: 40rem; }
+    .n { text-align: right; }
+    td.code { white-space: nowrap; }
+    h1 .code { font-size: .9rem; font-weight: 400; opacity: .7; }
+    .blurb { max-width: 48rem; }
+    .legend { margin: .5rem 0; font-size: .9rem; } .legend h3 { font-size: .95rem; margin: .5rem 0 .25rem; }
     nav { margin: .75rem 0; display: flex; gap: 1rem; align-items: center; }
     .body { max-width: 48rem; }
     .body table { width: auto; }
@@ -40,7 +45,7 @@
 </head>
 <body>
   <header id="bar">
-    <nav><a href="#/search">Search</a><a href="#/literature" title="Browse the literature scheme (LIT): sort and filter by status">Literature</a></nav>
+    <nav><a href="#/search">Search</a><a href="#/list" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
     <form id="search" role="search">
       <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword">
         <option value="blink8m">Blink8M</option>

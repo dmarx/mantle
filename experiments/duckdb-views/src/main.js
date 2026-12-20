@@ -1,8 +1,9 @@
 // experiments/duckdb-views/src/main.js
-// The page: render the route in the hash, which is a page of the
-// literature list, one document with its links both ways, or a semantic
-// search (#/search…). Lists and documents are queries over the record's
-// Parquet files, run by DuckDB, which starts the first time one is shown.
+// The page: render the route in the hash, which is the list of views, a
+// page of one view (a scheme's documents, as views.yaml declares), one
+// document with its links both ways, or a search (#/search…). Lists and documents are queries over the record's
+// Parquet files, run by DuckDB, which starts the first time one is shown;
+// the list of views needs only the manifest.
 // Search is static-search's: an int8 index downloaded once per visit
 // (started when the search bar is focused or a search is shown) and scored
 // in plain JS. Nothing is rendered ahead of time. Readiness is declared on
@@ -11,13 +12,12 @@ import { connect } from "./engine.js";
 import { connect as connectSearch } from "../../static-search/web/src/search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
-import { LITERATURE, docQuery, linksQuery, listQuery, parseRoute } from "./core/view.js";
+import { docQuery, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
 
-const view = LITERATURE;
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
 const timings = {};
-window.__mantle = { view: view.name, timings, route: null };
+window.__mantle = { timings, route: null };
 const once = (f) => { let p; return () => (p ??= f()); };
 const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 
@@ -45,37 +45,60 @@ function el(tag, attrs = {}, text) {
 }
 const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
 
-function listHref(state, patch) {
-  const next = { ...state, ...patch };
-  const q = new URLSearchParams({ sort: next.sort, dir: next.dir, page: String(next.page) });
-  if (next.status) q.set("status", next.status);
-  return `#/literature?${q}`;
+// A value's label, with the value itself when the label says something else.
+const named = (v) => (v.label.toLowerCase() === v.value.toLowerCase() ? v.label : `${v.label} (${v.value})`);
+
+// The record's views, one per scheme: what each is, and how many it lists.
+function renderViews(manifest) {
+  const table = el("table", { class: "views" });
+  table.append(el("thead"), el("tbody"));
+  const head = el("tr");
+  for (const h of ["View", "Code", "Documents", "What it is"]) head.append(el("th", { scope: "col" }, h));
+  table.tHead.append(head);
+  for (const v of manifest.views) {
+    const tr = el("tr", { "data-view": v.name });
+    const name = el("td");
+    name.append(el("a", { href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title));
+    tr.append(name, el("td", {}, v.scheme), el("td", { class: "n" }, v.n), el("td", {}, v.blurb));
+    table.tBodies[0].append(tr);
+  }
+  return { title: "Browse · mantle spike", nodes: [el("h1", {}, "Browse"),
+    el("p", {}, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), table] };
 }
 
 async function renderList(db, state, manifest) {
-  const counts = manifest.statuses;
-  const query = listQuery(view, state, manifest);
+  const view = viewNamed(manifest, state.view);
+  const query = listQuery(state, manifest);
   const { total, pages } = query;
   const rows = total ? await db.rows(query) : [];
+  const meaning = new Map(view.filters.map((f) => [f.field, new Map(f.values.map((v) => [v.value, v]))]));
 
-  const filter = el("select", { id: "filter", "aria-label": "Status" });
-  filter.append(el("option", { value: "" }, `All statuses (${counts.reduce((a, c) => a + c.n, 0)})`));
-  for (const c of counts) {
-    const opt = el("option", { value: c.status }, `${c.status} (${c.n})`);
-    if (c.status === state.status) opt.selected = true;
-    filter.append(opt);
+  // One filter at a time: each is its own ranked copy.
+  const filter = el("select", { id: "filter", "aria-label": "Filter" });
+  filter.append(el("option", { value: "" }, `All (${view.n})`));
+  for (const f of view.filters) {
+    const group = el("optgroup", { label: f.label });
+    for (const v of f.values) {
+      const o = el("option", { value: JSON.stringify([f.field, v.value]) }, `${named(v)} · ${v.n}`);
+      if (state.filter?.field === f.field && state.filter.value === v.value) o.selected = true;
+      group.append(o);
+    }
+    filter.append(group);
   }
-  filter.addEventListener("change", () => { location.hash = listHref(state, { status: filter.value, page: 1 }); });
+  filter.addEventListener("change", () => {
+    const [field, value] = filter.value ? JSON.parse(filter.value) : [];
+    location.hash = listHref(state, { filter: field ? { field, value } : null, page: 1 });
+  });
 
   const table = el("table");
   const tr = el("tr");
   for (const c of view.columns) {
     const th = el("th", { scope: "col" });
-    if (c.sortable) {
-      const active = state.sort === c.name;
+    if (c.sort) {
+      const active = state.sort === c.sort;
       th.setAttribute("aria-sort", active ? (state.dir === "asc" ? "ascending" : "descending") : "none");
       const d = active && state.dir === "asc" ? "desc" : "asc";
-      th.append(el("a", { href: listHref(state, { sort: c.name, dir: d, page: 1 }), "data-sort": c.name }, c.label));
+      th.append(el("a", { href: listHref(state, { sort: c.sort, dir: d, page: 1 }), "data-sort": c.sort }, c.label));
     } else th.textContent = c.label;
     tr.append(th);
   }
@@ -85,8 +108,14 @@ async function renderList(db, state, manifest) {
     const row = el("tr", { "data-code": r.code });
     for (const c of view.columns) {
       const td = el("td");
-      if (c.name === "code" || c.name === "title") td.append(docLink(r.code, r[c.name]));
-      else td.textContent = r[c.name] ?? "";
+      const v = r[c.name];
+      if (c.name === "code") td.classList.add("code");
+      if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
+      else {
+        td.textContent = v ?? "";
+        const m = meaning.get(c.name)?.get(v);
+        if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
+      }
       row.append(td);
     }
     table.tBodies[0].append(row);
@@ -94,12 +123,24 @@ async function renderList(db, state, manifest) {
 
   const nav = el("nav", { id: "pages", "aria-label": "Pages" });
   if (state.page > 1) nav.append(el("a", { href: listHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
-  nav.append(el("span", { role: "status" }, ` Page ${state.page} of ${pages} · ${total} works `));
+  nav.append(el("span", { role: "status" }, total ? ` Page ${state.page} of ${pages} · ${total} documents ` : " No documents "));
   if (state.page < pages) nav.append(el("a", { href: listHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
 
-  const label = el("label", {}, "Status ");
+  // What the filter values mean, as luria's own index prints its status legend.
+  const legend = el("details", { class: "legend" });
+  legend.append(el("summary", {}, "What the values mean"));
+  for (const f of view.filters.filter((x) => x.values.some((v) => v.blurb))) {
+    const dl = el("dl");
+    for (const v of f.values) dl.append(el("dt", {}, named(v)), el("dd", {}, v.blurb));
+    legend.append(el("h3", {}, f.label), dl);
+  }
+  const heading = el("h1", {}, view.title);
+  heading.append(" ", el("span", { class: "code" }, view.scheme));
+  const label = el("label", {}, "Show ");
   label.append(filter);
-  return { title: `${view.title} · mantle spike`, nodes: [el("h1", {}, view.title), label, nav, table] };
+  const nodes = [heading, el("p", { class: "blurb" }, view.blurb), ...(view.filters.length ? [label] : []),
+    ...(legend.childElementCount > 1 ? [legend] : []), nav, table];
+  return { title: `${view.title} · mantle spike`, nodes };
 }
 
 // The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
@@ -112,10 +153,14 @@ function body(text, schemes) {
 
 async function renderDoc(db, { code }, manifest) {
   const [[doc], links] = await Promise.all([
-    db.rows(docQuery(view, code, manifest)), db.rows(linksQuery(view, code, manifest))]);
+    db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest))]);
   if (!doc) throw new Error(`no document has code \`${code}\``);
   const head = el("header");
-  head.append(el("p", {}, `${doc.code} · ${doc.scheme} · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`));
+  const kind = manifest.views.find((v) => v.scheme === doc.scheme);
+  const line = el("p", {}, `${doc.code} · `);
+  line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
+    ` · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`);
+  head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);
   const fields = el("dl");
@@ -269,13 +314,14 @@ async function renderSearch(state) {
   return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]} · mantle spike`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
-// DuckDB starts the first time a list or a document is shown.
+// The manifest is all the list of views needs; DuckDB starts the first
+// time a list or a document is shown.
+const manifestOf = once(() => fetch(new URL("manifest.json", dataURL)).then((r) => {
+  if (!r.ok) throw new Error(`manifest.json: HTTP ${r.status}`);
+  return r.json();
+}));
 const engine = once(async () => {
-  const manifestReady = fetch(new URL("manifest.json", dataURL)).then((r) => {
-    if (!r.ok) throw new Error(`manifest.json: HTTP ${r.status}`);
-    return r.json();
-  });
-  const [db, manifest] = await Promise.all([connect(dataURL), manifestReady]);
+  const [db, manifest] = await Promise.all([connect(dataURL), manifestOf()]);
   mark("engine");
   return { db, manifest };
 });
@@ -298,11 +344,15 @@ async function render() {
     setTimeout(showBusy, 260);
     page = await renderSearch(state);
   } else {
-    const route = parseRoute(location.hash, view);
+    const manifest = await manifestOf();
+    const route = parseRoute(location.hash, manifest);
     window.__mantle.route = route;
-    status.textContent = timings.engine ? "" : "Loading the query engine…";
-    const { db, manifest } = await engine();
-    page = route.kind === "doc" ? await renderDoc(db, route, manifest) : await renderList(db, route, manifest);
+    if (route.kind === "views") page = renderViews(manifest);
+    else {
+      status.textContent = timings.engine ? "" : "Loading the query engine…";
+      const { db } = await engine();
+      page = route.kind === "doc" ? await renderDoc(db, route, manifest) : await renderList(db, route, manifest);
+    }
   }
   if (mine !== generation) return; // a later route took over
   const route = window.__mantle.route;

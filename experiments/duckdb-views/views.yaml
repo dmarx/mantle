@@ -1,0 +1,34 @@
+# experiments/duckdb-views/views.yaml
+# What the site lists: a list view for every scheme of the record (views.py
+# says what each key means and what is refused). Titles, blurbs and the
+# meanings of filter values are the record's (record_meta.py), not set here.
+# Storage: each sort is a copy of the view's rows, and each filter a
+# further copy per sort, so a filter is declared where it is worth that.
+default:
+  columns: [code, title, summary, status]
+  sorts: [number, title, status]
+  filters: [status]
+schemes:
+  LIT:
+    columns: [code, title, summary, status, published]
+    sorts: [number, title, status, published]
+  CLAIM:
+    columns: [code, title, role, warrant, status]
+    sorts: [number, title, role, warrant, status]
+    filters: [status, role, warrant]
+  THEORY:
+    columns: [code, title, summary, warrant, status]
+    sorts: [number, title, status]
+    filters: [status, warrant]
+  CASE:
+    columns: [code, title, kind, standing, status]
+    sorts: [number, title, kind, standing, status]
+    filters: [status, kind, standing]
+  ARG:
+    columns: [code, title, form, status]
+    sorts: [number, title, form, status]
+    filters: [status, form]
+  LEAD:
+    columns: [code, title, urgency, priority, stage, status]
+    sorts: [number, title, urgency, priority, stage, status]
+    filters: [status, urgency, stage, delegation]
