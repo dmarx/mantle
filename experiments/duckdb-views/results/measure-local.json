@@ -1,0 +1,313 @@
+{
+  "when": "2026-12-20T08:40:56.478Z",
+  "network": {
+    "offline": false,
+    "latency": 40,
+    "downloadThroughput": 2500000,
+    "uploadThroughput": 625000
+  },
+  "runs": 3,
+  "results": [
+    {
+      "name": "spike, 1x, number order (wasm gzipped)",
+      "url": "http://localhost:8131/#",
+      "summary": {
+        "coldMs": 6404,
+        "warmMs": 1832,
+        "resortMs": 1157,
+        "coldMB": 8.59,
+        "externalMB": 0.66,
+        "warmMB": 0,
+        "heapMB": 4.9,
+        "domNodes": 388,
+        "pages": "Page 1 of 88 · 4351 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 6921,
+          "warmMs": 1370,
+          "resortMs": 1157,
+          "coldBytes": 8594272,
+          "coldExternalBytes": 661171,
+          "warmBytes": 0,
+          "heap": 4895600,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 6404,
+          "warmMs": 1832,
+          "resortMs": 1135,
+          "coldBytes": 8593462,
+          "coldExternalBytes": 660361,
+          "warmBytes": 0,
+          "heap": 4864796,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 6397,
+          "warmMs": 1836,
+          "resortMs": 1214,
+          "coldBytes": 8593472,
+          "coldExternalBytes": 660371,
+          "warmBytes": 0,
+          "heap": 4897852,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spike, 10x, title order (wasm gzipped)",
+      "url": "http://localhost:8131/?data=data10#?sort=title",
+      "summary": {
+        "coldMs": 16458,
+        "warmMs": 3353,
+        "resortMs": null,
+        "coldMB": 17.99,
+        "externalMB": 0.66,
+        "warmMB": 0,
+        "heapMB": 4.6,
+        "domNodes": 388,
+        "pages": "Page 1 of 871 · 43510 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 16959,
+          "warmMs": 3850,
+          "resortMs": null,
+          "coldBytes": 17986798,
+          "coldExternalBytes": 660373,
+          "warmBytes": 0,
+          "heap": 4516248,
+          "dom": 388,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 16441,
+          "warmMs": 3353,
+          "resortMs": null,
+          "coldBytes": 17986804,
+          "coldExternalBytes": 660379,
+          "warmBytes": 0,
+          "heap": 4565100,
+          "dom": 388,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 16458,
+          "warmMs": 3346,
+          "resortMs": null,
+          "coldBytes": 17986798,
+          "coldExternalBytes": 660373,
+          "warmBytes": 0,
+          "heap": 4556908,
+          "dom": 388,
+          "pages": "Page 1 of 871 · 43510 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spike, 10x, last page (wasm gzipped)",
+      "url": "http://localhost:8131/?data=data10#?page=871",
+      "summary": {
+        "coldMs": 7388,
+        "warmMs": 1828,
+        "resortMs": null,
+        "coldMB": 10.32,
+        "externalMB": 0.66,
+        "warmMB": 0,
+        "heapMB": 4.3,
+        "domNodes": 108,
+        "pages": "Previous Page 871 of 871 · 43510 works"
+      },
+      "runs": [
+        {
+          "coldMs": 7388,
+          "warmMs": 1828,
+          "resortMs": null,
+          "coldBytes": 10319074,
+          "coldExternalBytes": 660361,
+          "warmBytes": 0,
+          "heap": 4343320,
+          "dom": 108,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 7383,
+          "warmMs": 1820,
+          "resortMs": null,
+          "coldBytes": 10319094,
+          "coldExternalBytes": 660381,
+          "warmBytes": 0,
+          "heap": 4305640,
+          "dom": 108,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 7398,
+          "warmMs": 1844,
+          "resortMs": null,
+          "coldBytes": 10319083,
+          "coldExternalBytes": 660370,
+          "warmBytes": 0,
+          "heap": 4340556,
+          "dom": 108,
+          "pages": "Previous Page 871 of 871 · 43510 works",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "spike, 1x, number order (wasm uncompressed)",
+      "url": "http://localhost:8132/#",
+      "summary": {
+        "coldMs": 18433,
+        "warmMs": 1325,
+        "resortMs": 1045,
+        "coldMB": 37.14,
+        "externalMB": 0.66,
+        "warmMB": 0,
+        "heapMB": 7.4,
+        "domNodes": 388,
+        "pages": "Page 1 of 88 · 4351 works Next"
+      },
+      "runs": [
+        {
+          "coldMs": 18433,
+          "warmMs": 1318,
+          "resortMs": 1028,
+          "coldBytes": 37141787,
+          "coldExternalBytes": 660372,
+          "warmBytes": 0,
+          "heap": 7034492,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 18409,
+          "warmMs": 1325,
+          "resortMs": 1045,
+          "coldBytes": 37141796,
+          "coldExternalBytes": 660381,
+          "warmBytes": 0,
+          "heap": 7366264,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        },
+        {
+          "coldMs": 18933,
+          "warmMs": 1361,
+          "resortMs": 1055,
+          "coldBytes": 37141795,
+          "coldExternalBytes": 660380,
+          "warmBytes": 0,
+          "heap": 7395780,
+          "dom": 388,
+          "pages": "Page 1 of 88 · 4351 works Next",
+          "largest": [
+            "parquet.duckdb_extension.wasm 0.66 MB"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "live Quartz page",
+      "url": "https://dmarx.github.io/nucleation/docs/literature/readme",
+      "summary": {
+        "coldMs": 35277,
+        "warmMs": 29360,
+        "resortMs": null,
+        "coldMB": 37.62,
+        "externalMB": 37.62,
+        "warmMB": 0,
+        "heapMB": 253.7,
+        "domNodes": 83859,
+        "pages": null
+      },
+      "runs": [
+        {
+          "coldMs": 37648,
+          "warmMs": 29360,
+          "resortMs": null,
+          "coldBytes": 37623344,
+          "coldExternalBytes": 37623344,
+          "warmBytes": 0,
+          "heap": 253571400,
+          "dom": 83859,
+          "pages": null,
+          "largest": [
+            "contentIndex.json 34.74 MB",
+            "readme 2.05 MB",
+            "pixi.js 0.38 MB"
+          ]
+        },
+        {
+          "coldMs": 35277,
+          "warmMs": 26367,
+          "resortMs": null,
+          "coldBytes": 37623632,
+          "coldExternalBytes": 37623632,
+          "warmBytes": 0,
+          "heap": 254296708,
+          "dom": 83859,
+          "pages": null,
+          "largest": [
+            "contentIndex.json 34.74 MB",
+            "readme 2.05 MB",
+            "pixi.js 0.38 MB"
+          ]
+        },
+        {
+          "coldMs": 32830,
+          "warmMs": 37428,
+          "resortMs": null,
+          "coldBytes": 37622565,
+          "coldExternalBytes": 37622565,
+          "warmBytes": 0,
+          "heap": 253736000,
+          "dom": 83859,
+          "pages": null,
+          "largest": [
+            "contentIndex.json 34.74 MB",
+            "readme 2.05 MB",
+            "pixi.js 0.38 MB"
+          ]
+        }
+      ]
+    }
+  ]
+}
