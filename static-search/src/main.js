@@ -30,6 +30,7 @@ async function render() {
     const { search, fetched } = await engine;
     const r = await search(q, { nprobe: NPROBE });
     if (query() !== q) return; // a newer query took over
+    window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
     out.innerHTML = r.results.length
       ? r.results.map(([code, title, s]) => `<li><a href="${esc(DOC + encodeURIComponent(code))}">${esc(code)}</a> ${esc(title)} <span class="score">${s.toFixed(3)}</span></li>`).join("")
       : "<li>No known words in that query.</li>";
