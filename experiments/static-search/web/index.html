@@ -13,13 +13,19 @@
   li { margin: .3rem 0; }
   .score, #stats, .note { color: #666; font-size: .85rem; }
   .error { color: #a00; }
+  #busy { display: flex; align-items: center; gap: .6rem; color: #444; font-size: .9rem; }
+  #busy[hidden] { display: none; }
+  .spinner { width: 1rem; height: 1rem; border: 2px solid #ccc; border-top-color: #333; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 </style>
 </head>
 <body>
 <main data-render-state="idle">
   <h1>Search nucleation</h1>
-  <p class="note">Semantic search over the record's sections with a static embedding model (blink-8M), in the browser. Each query fetches its token rows and a few clusters of int8 vectors; see the experiment's README.</p>
+  <p class="note">Semantic search over the record's sections with a static embedding model (blink-8M), in the browser. The index of int8 section vectors (about 22 MB) downloads once per visit; each query then fetches only its token rows and its results' titles. See the experiment's README.</p>
   <form><input name="q" placeholder="describe what you are looking for" autofocus><button>Search</button></form>
+  <p id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></p>
   <p id="stats"></p>
   <ol id="results"></ol>
 </main>

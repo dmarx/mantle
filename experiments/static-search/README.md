@@ -129,36 +129,64 @@ model on one CPU thread. BM25 indexes them in 8 s.
 ## In the browser
 
 `web/` is a page that searches nucleation's sections with
-blink-8M/256/int8. It uses no DuckDB and no WASM: the search is a dot
-product, so plain JS over `fetch` is enough. It is live at
-<https://dmarx.github.io/mantle/static-search/>. Results link to the
-duckdb-views document pages, and `?nprobe=N` sets how many clusters a query
-reads.
+blink-8M/256/int8, live at <https://dmarx.github.io/mantle/static-search/>.
+It uses no DuckDB and no WASM: the search is a dot product, so plain JS over
+`fetch` is enough. Results link to the duckdb-views document pages.
 
 **How a query runs**
 
-1. Tokenize in JS (`src/core/wordpiece.js`, a BERT WordPiece). It agrees
+1. When the page opens, it downloads the whole index: `clusters.bin`, int8
+   vectors for all 83,712 chunks, 21.8 MB (19.2 MB as Pages compresses it).
+   This happens once per visit, and a spinner shows the progress. A query
+   typed before the index arrives runs when it lands.
+2. Tokenize in JS (`src/core/wordpiece.js`, a BERT WordPiece). It agrees
    with `tokenizers` on 685 cases: edge cases, plus the record's own queries,
    titles and section openings.
-2. Fetch the query tokens' rows from `tokens.bin`, one 260-byte Range
+3. Fetch the query tokens' rows from `tokens.bin`, one 260-byte Range
    request each. Average them, normalize.
-3. Score the centroids (`centroids.bin`, 133 KB, fetched once per visit).
-   Fetch the `nprobe` best clusters from `clusters.bin`, one Range request
-   each.
-4. Score the chunks (int8 · query); a doc scores as its best chunk. Fetch the
-   `docs/<k>.json` shards holding the top 10's titles.
+4. Score every chunk (int8 · query); a doc scores as its best chunk. Fetch
+   the `docs/<k>.json` shards holding the top 10's titles.
 
 `build_site.py` writes the files (format in `layout.py`). `reference.py`
 searches them the same way in numpy. `check.mjs` runs 139 queries through
-the page and requires the same token ids, clusters, result order and
-scores (within 1e-9) as the reference. It passes 139/139, locally and on
-Pages.
+the page and requires the same token ids, result order and scores (within
+1e-9) as the reference. It passes 139/139, locally and on Pages.
 
 The site is 30 MB for nucleation:
 - `clusters.bin`, 21.8 MB;
 - `tokens.bin`, 7.8 MB;
 - `vocab.json`, 0.3 MB;
 - titles, 1 MB in 57 shards.
+
+**What a visitor pays** (`web/results/measure-*-nprobe-default.json`).
+Median of 3 visits, on the same emulated 20 Mbps network with 40 ms latency
+as duckdb-views. "Later query" is the median over ten further queries in
+the same visit.
+
+| where | first visit, to its first results | later query | its stages: tokens / score + titles | revisit |
+|---|---|---|---|---|
+| local | 11.4 s, 21,977 KB | 0.24 s, 37 KB | 95 / 112 ms | 0.38 s, 0 KB |
+| Pages | 10.5 s, 19,203 KB | 0.31 s, 46 KB | 131 / 123 ms | 0.38 s, 0 KB |
+
+Search is exact: nothing is pruned, so the page returns what the
+evaluation measured.
+
+- **The cost is the first visit.** Pages sends `max-age=600` with an ETag,
+  so a revisit within ten minutes is served from cache (measured: 0 KB).
+  After that it should be revalidated, with a 304 and no body, as long as
+  the file hasn't changed. That part is not measured.
+- **The index grows linearly with the record**, at 260 bytes per section
+  chunk. The ten-times copy duckdb-views measured would be about 220 MB:
+  past tolerable, and the point to revisit the clustered layout below.
+
+### The clustered alternative, measured and set aside
+
+`build_site.py --clusters 512 --nprobe 16` builds an inverted-file layout:
+chunks grouped by k-means, and a query reads only the clusters whose
+centroids score best, one Range request each. The page supports it as is,
+and `?nprobe=N` overrides the probe count. It was measured first, then set
+aside: it makes each query smaller but loses results, and at this size one
+download is tolerable.
 
 **What clustering costs** (`results/ivf-sweep.md`, the full sweep).
 Overlap@10 is the share of exhaustive search's top 10 that a probed search
@@ -180,9 +208,8 @@ overlap was 0.665 against 0.694 at 8 probes. MRR on the 34 paraphrases
 moves about 0.05 with the k-means seed alone, so judge cluster settings by
 overlap.
 
-**What a visitor pays.** Median of 3 visits, on the same emulated 20 Mbps
-network with 40 ms latency as duckdb-views. "Later query" is the median
-over ten further queries in the same visit.
+**What a visitor paid**, with 512 clusters
+(`web/results/measure-*-ivf512-*.json`; same method as above):
 
 | where | probes | cold first query | later query | its stages: tokens / clusters / score + titles | warm revisit |
 |---|---|---|---|---|---|
@@ -197,13 +224,8 @@ over ten further queries in the same visit.
 
 - **Cost grows slowly with the record.** A query's cost is its token rows
   plus `nprobe` clusters. With the cluster count growing as √N, a cluster
-  holds √N chunks, so per-query bytes grow as √N.
-- **The page is fast; the index is the weak part.** The page answers in
-  well under a second, and a revisit transfers nothing. But at 16 probes it
-  returns only 75–85% of what exhaustive search would.
-- **Fetching everything has its own logic.** Probing every cluster costs one
-  22 MB download (19.4 MB as Pages compresses it). After that, each query is
-  the cheapest and exact.
+  holds √N chunks, so per-query bytes grow as √N. That is the reason to
+  return to this layout when a record outgrows one download.
 
 **Traps**
 - **Ranges of one URL are fetched one at a time.** Chromium let only one
@@ -216,18 +238,17 @@ over ten further queries in the same visit.
 - **A server that ignores Range would send the whole file.** The page treats
   any answer other than 206 as an error, not as data.
 
-**Candidates for a better index** (not tried):
+**Candidates for a better clustered index** (not tried):
 - assign each chunk to its two nearest clusters (twice the storage, better
   recall per probe);
 - a coarse pass over a smaller code, such as PCA-64 or binary, fetched whole
   once, then exact rescoring of the candidates' clusters;
 - a model whose vectors cluster better;
-- or accept the one-time 22 MB download where a record is this size.
 
 ## Not covered
 
-- An index that keeps quality at a few hundred KB per query (see the
-  candidates above).
+- A clustered index that keeps quality at a few hundred KB a query, for
+  records too large to download (see the candidates above).
 - Sharded lexical search (a per-term posting list fetched on demand), which
   the title results suggest deserves the same treatment.
 - Fusions other than RRF; rerankers; MTEB's transformer models.

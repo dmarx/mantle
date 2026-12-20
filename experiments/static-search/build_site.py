@@ -4,7 +4,9 @@
     python build_site.py --db nuc.db [--out web/data] [--clusters N] [--nprobe P]
 
 blink-8M/256 section chunks (titles included), int8, grouped into
-`clusters` k-means clusters (layout.py has the file format). The files are
+`clusters` k-means clusters (layout.py has the file format). The default
+is one cluster: every query scores every chunk, and the page downloads
+the whole index once per visit (README, "In the browser", for why). The files are
 then read back, and the reference search (reference.py) runs every query
 set over them, writing out/expected.json, the results the browser must
 reproduce (web/check.mjs).
@@ -31,7 +33,7 @@ from reference import Reference
 MODEL = "minishlab/blink-8M"
 
 
-def main(db: str, out: str = "web/data", clusters: int = 512, nprobe: int = 8, seed: int = 20261220,
+def main(db: str, out: str = "web/data", clusters: int = 1, nprobe: int = 1, seed: int = 20261220,
          expected: str = "out/expected.json") -> None:
     target = Path(out)
     if target.exists():
