@@ -18,7 +18,8 @@ A page computes which shard to read from its route alone.
   `rank` 0-based in that order, ranks `k*shardRows` up in shard k.
 - `literature.by-status-<sort>.<k>.parquet`: the same, sorted by status
   first; the manifest gives each status's first rank (`offset`).
-- `manifest.json`: page size, shard sizes, and per-status counts.
+- `manifest.json`: page size, shard sizes, the schemes (a body links their
+  bare codes), and per-status counts.
 
 Ties break by number, ascending, and nulls sort last, so a descending page
 is exactly the ascending ranks read backwards.
@@ -135,8 +136,9 @@ def main(db: str, out: str = "site/data", copies: int = 1, page_size: int = 50,
     statuses = [{"status": s, "n": c, "offset": o} for s, c, o in con.execute(
         "SELECT status, count(*), sum(count(*)) OVER (ORDER BY status) - count(*) FROM lit GROUP BY 1 ORDER BY 1"
     ).fetchall()]
+    schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"view": "literature", "pageSize": page_size, "shardRows": shard_rows,
-                "documentShards": shards, "statuses": statuses}
+                "documentShards": shards, "schemes": schemes, "statuses": statuses}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")

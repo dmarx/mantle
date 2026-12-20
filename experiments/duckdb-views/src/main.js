@@ -5,6 +5,7 @@
 // rendered ahead of time. Readiness is declared on <main data-render-state>,
 // and every failure is written into the page.
 import { connect } from "./engine.js";
+import { renderField, renderMarkdown } from "./core/markdown.js";
 import { LITERATURE, docQuery, linksQuery, listQuery, parseRoute } from "./core/view.js";
 
 const view = LITERATURE;
@@ -95,16 +96,28 @@ async function renderList(db, state, manifest) {
   content.querySelector("label").append(filter);
 }
 
+// The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
+// links, so its output is safe to set as innerHTML.
+function body(text, schemes) {
+  const div = el("div", { class: "body" });
+  div.innerHTML = renderMarkdown(text, schemes);
+  return div;
+}
+
 async function renderDoc(db, { code }, manifest) {
   const [[doc], links] = await Promise.all([
     db.rows(docQuery(view, code, manifest)), db.rows(linksQuery(view, code, manifest))]);
   if (!doc) throw new Error(`no document has code \`${code}\``);
   const head = el("header");
   head.append(el("p", {}, `${doc.code} · ${doc.scheme} · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`));
+  // The header already says these; renderField's output is safe HTML.
+  const shown = new Set(["title", "number", "status", "date", "version"]);
   const fields = el("dl");
   for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
-    if (k === "title") continue;
-    fields.append(el("dt", {}, k), el("dd", {}, typeof v === "string" ? v : JSON.stringify(v)));
+    if (shown.has(k)) continue;
+    const dd = el("dd");
+    dd.innerHTML = renderField(v, manifest.schemes);
+    fields.append(el("dt", {}, k), dd);
   }
   const sections = [];
   for (const [d, heading] of [["out", "Links"], ["in", "Linked from"]]) {
@@ -121,8 +134,10 @@ async function renderDoc(db, { code }, manifest) {
     sections.push(sec);
   }
   document.title = `${doc.code} ${doc.title} · mantle spike`;
-  content.replaceChildren(el("p", {}, ""), head, el("h1", {}, doc.title), fields,
-    el("pre", { class: "body" }, doc.body), ...sections);
+  const text = body(doc.body, manifest.schemes);
+  // A body that opens with its own top heading titles the page with it.
+  const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
+  content.replaceChildren(el("p", {}, ""), head, title, fields, text, ...sections);
   content.firstChild.append(el("a", { href: "#/literature" }, "← Works"));
 }
 

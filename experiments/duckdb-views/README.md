@@ -7,12 +7,13 @@ ahead of time, and with a bounded payload per page (ADR-001's R3)? The
 test case is nucleation: its literature view, the page a browser comes
 closest to falling over on, and every one of its 14,414 documents.
 
-**Answer.** Yes. Rows show 6.0–6.6 s into a first visit on Pages, and the
-cost doesn't depend on the record's size: 8.1 MB, almost all of it the
+**Answer.** Yes. Rows show 5.9–6.5 s into a first visit on Pages, and the
+cost doesn't depend on the record's size: 8.1–8.2 MB, almost all of it the
 engine. After that, each page costs 30–440 KB and 0.2–0.8 s, the same
 at 1× and 10× the record.
-- Nothing is rendered ahead of time. A document page, with its links in
-  both directions, is a query.
+- Nothing is rendered ahead of time. A document page is a query: its
+  markdown body and fields rendered in the browser, with its links in both
+  directions.
 - The build writes 98 Parquet files, 54 MB, for nucleation's documents,
   links and literature view. Storage grows with the record, linearly, but
   no longer with the number of pages × sorts × filters.
@@ -51,6 +52,41 @@ file of bounded size, chosen from the route alone:
   pyarrow's default puts every column's min/max in the footer, which for
   bodies is most of their text: one file's footer was 3.3 MB.
 
+## Markdown
+
+`src/core/markdown.js` (markdown-it 15.1.1, unit-tested) renders a body,
+and each frontmatter value inline, in the browser.
+
+- **Safe to set as `innerHTML`.**
+  - Raw HTML is parsed but never rendered. An HTML comment is dropped,
+    since in a record it's a directive to luria (`<!-- pattern-ok-file:
+    … -->`), not content. Any other HTML is shown escaped.
+  - markdown-it refuses `javascript:` links.
+- **A link to a code's file works from any frame.** `luria link --fix`
+  resolves `../../record/decisions.d/ADR-018.md` for the frame of a
+  generated view. The renderer reads only the file name, so the link routes
+  to `#/doc/ADR-018` wherever the body is shown. nucleation's bodies hold
+  155,085 such links.
+- **A bare code of a known scheme is linked**, as luria reads a citation. A
+  code in backticks is a mention and stays text. The schemes come from
+  `manifest.json`.
+- **An external link opens in a new tab.** Any other relative link or image
+  names a file this site doesn't publish. It's shown as text that says so,
+  and never fetched.
+- **The page takes its title from the body** when the body opens with its
+  own `#` heading, as nucleation's bodies do.
+- **The header's fields aren't listed again** (number, status, date,
+  version).
+
+Every body and field of nucleation's 14,414 documents, rendered in Node:
+- none fails;
+- no raw tag survives;
+- the only escaped comments are the three inside code spans;
+- 87 links or images are marked unpublished;
+- rendering takes 0.28 ms median, 2.0 ms at p99 and 10 ms at worst.
+
+markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
+
 ## What it is
 
 - **`make_data.py`** turns a `luria export` database into the shards and
@@ -68,7 +104,7 @@ file of bounded size, chosen from the route alone:
     fetches them at build; they're never committed.
 - **`src/main.js`** is the page. It declares `data-render-state` on
   `<main>`, and writes every failure into the page in place of the route
-  before it.
+  before it. Bodies and fields go through `src/core/markdown.js`.
 - **`serve.mjs`** is a local server that behaves the way Pages does where it
   matters here: 206 ranges, `max-age=600` with an ETag, and gzip. It can
   tally bytes per path.
@@ -92,16 +128,16 @@ From `results/measure-sharded-live.json`; the local run
 
 | First page | Cold, to rows | Warm | Cold transfer | Next page in the visit | Next page's transfer |
 |---|---|---|---|---|---|
-| List, 1×, number order | 6.0 s | 1.3 s | 8.11 MB | a document: 0.62 s | 133 KB |
-| List, 10×, title order | 6.4 s | 1.3 s | 8.02 MB | descending page 400: 0.23 s | 31 KB |
-| Document, 1× | 6.6 s | 1.8 s | 8.12 MB | another document: 0.82 s | 436 KB |
-| Document, 10× | 6.4 s | 1.8 s | 8.11 MB | another document: 0.65 s | 152 KB |
+| List, 1×, number order | 6.5 s | 1.8 s | 8.15 MB | a document: 0.64 s | 133 KB |
+| List, 10×, title order | 5.9 s | 1.4 s | 8.07 MB | descending page 400: 0.22 s | 31 KB |
+| Document, 1× | 6.4 s | 1.9 s | 8.16 MB | another document: 0.81 s | 436 KB |
+| Document, 10× | 6.5 s | 1.8 s | 8.15 MB | another document: 0.63 s | 152 KB |
 | Quartz, `docs/literature/readme` (round 1) | 36.0 s | 28.6 s | 37.62 MB | — | — |
 
 - **A first visit is the engine.** That's 7.11 MB of wasm, 0.70 MB of
-  Parquet extension and 0.19 MB of worker. The data for the first page is
-  about 100 KB.
-- **A warm visit transfers nothing.** Its 1.3–1.8 s is instantiating the
+  Parquet extension and 0.19 MB of worker. The page's script is 0.10 MB,
+  and the data for the first page about 100 KB.
+- **A warm visit transfers nothing.** Its 1.4–1.9 s is instantiating the
   engine.
 - **A page's cost depends on its row group, not on the record.** A
   document page reads its document's row group of 32 bodies and its links
@@ -163,7 +199,8 @@ From `results/measure-sharded-live.json`; the local run
 
 ## Not covered
 
-- Rendering markdown bodies and summaries (shown as plain text here).
+- Markdown in the list's summary column, which is still plain text.
+- Math (`$…$`, in 155 bodies), shown as written.
 - Pages for the other views (combined tables, other schemes' indexes).
   Each is the same shape as the literature view.
 - Search. A title search over the sorted copies would scan one column of
