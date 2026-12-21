@@ -14,7 +14,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, siteTitle, viewNamed } from "./core/view.js";
+import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -45,14 +45,17 @@ function el(tag, attrs = {}, text) {
   if (text !== undefined && text !== null) node.textContent = String(text);
   return node;
 }
-// A value as the pill the site configured (ADR-016), or null when it configured none.
-// The colour goes in through setProperty, so a views.yaml value can only ever be a CSS value.
-function pillNode(view, field, value) {
-  const pill = pillOf(view, field, value);
-  if (!pill) return null;
-  const node = el("span", { class: "pill", "data-value": String(value), ...(pill.value ? { title: pill.value } : {}) }, pill.text);
-  if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
-  return node;
+// A field's values as the pills the site configured (ADR-016), or null when the field
+// isn't pills. The colour goes in through setProperty, so a views.yaml value can only
+// ever be a CSS value.
+function pillNodes(view, field, value) {
+  const pills = pillsOf(view, field, value);
+  if (!pills) return null;
+  return pills.map((pill) => {
+    const node = el("span", { class: "pill", "data-value": pill.value ?? pill.text, ...(pill.value ? { title: pill.value } : {}) }, pill.text);
+    if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
+    return node;
+  });
 }
 const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
 
@@ -163,8 +166,8 @@ async function renderList(db, state, manifest) {
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
       else {
-        const pill = pillNode(view, c.name, v);
-        if (pill) td.append(pill);
+        const pills = pillNodes(view, c.name, v);
+        if (pills) td.append(...pills);
         else if (v !== null && v !== undefined) {
           // The same inline markdown a document's fields get; renderField's output is safe HTML.
           const cell = el("span", typeof v === "string" && v.length > 120 ? { class: "clamp" } : {});
@@ -218,7 +221,7 @@ async function renderDoc(db, { code }, manifest) {
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
   const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    " / ", el("span", { class: "code" }, doc.code), pillNode(kind, "status", doc.status) ?? el("span", {}, doc.status ?? ""), ...(doc.date ? [el("span", {}, doc.date)] : []));
+    " / ", el("span", { class: "code" }, doc.code), ...(pillNodes(kind, "status", doc.status) ?? [el("span", {}, doc.status ?? "")]), ...(doc.date ? [el("span", {}, doc.date)] : []));
   head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);
@@ -226,7 +229,9 @@ async function renderDoc(db, { code }, manifest) {
   for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
     if (shown.has(k)) continue;
     const dd = el("dd");
-    dd.innerHTML = renderField(v, manifest.schemes);
+    const pills = pillNodes(kind, k, v);
+    if (pills) dd.append(...pills);
+    else dd.innerHTML = renderField(v, manifest.schemes);
     fields.append(el("dt", {}, k), dd);
   }
   const sections = [];

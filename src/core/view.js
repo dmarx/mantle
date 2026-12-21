@@ -148,15 +148,24 @@ export function linksQuery(code, manifest) {
   };
 }
 
-// A value as a pill, as the site's views.yaml configures it (ADR-016): null when the
-// field isn't configured, else the word to show and the colour, where a rule gave them.
-// mantle gives no value a colour of its own. `value` is kept when a label replaces it.
+// How a field's values look, as the site's views.yaml configures it (ADR-016): null
+// unless the field displays as pills, else the word to show and its colour. A value no
+// rule coloured takes a palette colour picked by the value alone, so a value added later
+// needs no configuration and never moves another's colour. mantle gives none a meaning.
+// `value` is kept when a label replaces it.
 export function pillOf(view, field, value) {
-  const styles = view?.pills?.[field];
-  if (!styles || value === null || value === undefined || value === "") return null;
-  const style = styles[value] ?? {};
-  return { text: style.label ?? String(value), ...(style.color ? { color: style.color } : {}),
-    ...(style.label && style.label !== value ? { value: String(value) } : {}) };
+  const how = view?.display?.[field];
+  if (how?.as !== "pill" || value === null || value === undefined || value === "") return null;
+  const v = String(value);
+  const style = how.values?.[v] ?? {};
+  const color = style.color ?? (how.palette?.length ? how.palette[fnv1a(v) % how.palette.length] : undefined);
+  return { text: style.label ?? v, ...(color ? { color } : {}), ...(style.label && style.label !== v ? { value: v } : {}) };
+}
+
+// pillOf for each value of a field that may hold several: null when the field isn't pills.
+export function pillsOf(view, field, value) {
+  if (view?.display?.[field]?.as !== "pill") return null;
+  return (Array.isArray(value) ? value : [value]).map((v) => pillOf(view, field, v)).filter(Boolean);
 }
 
 // The record's own name for the site (luria's site.title), or mantle's.

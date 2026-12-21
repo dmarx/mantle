@@ -15,6 +15,7 @@ def test_schemes_carry_title_blurb_and_vocabularies() -> None:
     assert adr["blurb"].startswith("A decision about how the project works")
     status = adr["fields"]["status"]
     assert status["many"] is False
+    assert status["closed"] is True and adr["fields"]["tags"]["closed"] is False  # adr-tags is open
     values = [v["value"] for v in status["values"]]
     assert "Active" in values and "Superseded" in values
     assert all(set(v) == {"value", "label", "blurb", "groups"} for v in status["values"])

@@ -23,7 +23,7 @@ def test_a_family_with_no_files_is_logged_not_refused() -> None:
 
 
 def test_a_filter_value_carries_the_records_label_and_meaning_and_nothing_else() -> None:
-    """Colour is views.yaml's `pills`, per view (ADR-016); a filter value carries only what the record says."""
+    """How a value looks is views.yaml's `fields`, per view (ADR-016); a filter value carries only what the record says."""
     from mantle.make_data import filter_value
     declared = {"Active": {"value": "Active", "label": "Active", "blurb": "in force", "groups": ["citable"]}}
     assert filter_value("Active", 3, 0, declared) == {"value": "Active", "label": "Active", "blurb": "in force",
