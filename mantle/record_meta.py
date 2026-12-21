@@ -12,10 +12,10 @@ This reads them with luria's own loader, not a second reading of
 luria.yaml, and writes what the export would need to carry for mantle to
 need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
-- `fields`: each vocabulary field, with `label`, `many`, `default`, and
+- `fields`: each vocabulary field, with `label`, `many`, `closed`, `default`, and
   `values` in declared order, each {value, label, blurb}, plus `groups`,
   the record's groups the value is in, where the field declares any
-  (views.yaml's `pills` can match a group, ADR-016);
+  (views.yaml's `fields` can colour a group, ADR-016);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 Beside the schemes, `site` carries the record's own title (luria's
@@ -63,7 +63,8 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
-            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "default": _default(v.default),
+            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "closed": v.closed is not False,
+                                 "default": _default(v.default),
                                  "values": _values(v, _groups(s, v.field))}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),

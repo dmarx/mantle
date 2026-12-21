@@ -45,7 +45,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
-from mantle.pills import resolve_pills
+from mantle.display import resolve_display
 from mantle.views import View, ident, literal, resolve, sort_key
 
 
@@ -86,7 +86,7 @@ def filter_value(value: str, n: int, offset: int, declared: dict) -> dict:
 
 
 def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,
-               shard_rows: int, pills: dict[str, dict] | None = None) -> dict:
+               shard_rows: int, display: dict[str, dict] | None = None) -> dict:
     """A view's copies, one per sort and one per filter and sort, and its manifest entry."""
     names = list(dict.fromkeys([c.name for c in view.columns] + view.sorts + [f.field for f in view.filters]))
     fields = [n for n in names if n not in ("number", "code", "title", "status", "date")]
@@ -120,7 +120,7 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
                         "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
             "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
-            "sorts": view.sorts, "filters": filters, "pills": pills or {}}
+            "sorts": view.sorts, "filters": filters, "display": display or {}}
 
 
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
@@ -173,8 +173,8 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     for sc, spec in record["schemes"].items():
         many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
     spec = OmegaConf.to_container(OmegaConf.load(views))
-    pills = resolve_pills(spec, record)  # refused by name before any view is written
-    entries = [write_view(con, v, target, many, page_size, shard_rows, pills.get(v.scheme))
+    display = resolve_display(spec, record)  # refused by name before any view is written
+    entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,

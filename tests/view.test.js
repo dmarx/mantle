@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, shardOf } from "../src/core/view.js";
+import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -158,14 +158,30 @@ describe("graph routes", () => {
 });
 
 describe("presentation the producer declares", () => {
-  const view = { pills: { status: { Active: { color: "green" }, Superseded: { color: "#888", label: "Retired" } } } };
-  it("shows a configured field's value as a pill, with the site's word and colour where a rule gave them", () => {
+  const palette = ["#111", "#222", "#333"];
+  const view = { display: {
+    status: { as: "pill", values: { Active: { color: "green" }, Superseded: { color: "#888", label: "Retired" } } },
+    tags: { as: "pill", palette, values: { record: { label: "Record" } } },
+    when: { as: "text" } } };
+  it("shows a pill field's value with the site's word and colour where a rule gave them", () => {
     expect(pillOf(view, "status", "Active")).toEqual({ text: "Active", color: "green" });
     expect(pillOf(view, "status", "Superseded")).toEqual({ text: "Retired", color: "#888", value: "Superseded" });
-    expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // configured field, no rule: a plain pill
+    expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // no rule, no palette: a plain pill
   });
-  it("shows no pill for a field the site didn't configure, or a missing value", () => {
-    expect(pillOf(view, "tags", "record")).toBeNull();
+  it("colours a value no rule coloured from the palette, by the value alone, so new values need no config", () => {
+    const pick = (v) => palette[fnv1a(v) % palette.length];
+    expect(pillOf(view, "tags", "someday-new")).toEqual({ text: "someday-new", color: pick("someday-new") });
+    expect(pillOf(view, "tags", "record")).toEqual({ text: "Record", color: pick("record"), value: "record" });
+  });
+  it("gives one pill per value of a list, and none for an empty one", () => {
+    expect(pillsOf(view, "tags", ["a", "b"]).map((p) => p.text)).toEqual(["a", "b"]);
+    expect(pillsOf(view, "status", "Active")).toEqual([{ text: "Active", color: "green" }]);
+    expect(pillsOf(view, "tags", [])).toEqual([]);
+  });
+  it("shows no pill for a text field, a field the site didn't list, or a missing value", () => {
+    expect(pillOf(view, "when", "always")).toBeNull();
+    expect(pillsOf(view, "when", "always")).toBeNull();
+    expect(pillOf(view, "title", "x")).toBeNull();
     expect(pillOf(view, "status", null)).toBeNull();
     expect(pillOf(undefined, "status", "Active")).toBeNull();
   });

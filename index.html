@@ -75,6 +75,7 @@
       border-radius: 1rem; background: var(--tag-bg); color: var(--tag-ink); }
     /* A pill's colour is whatever the site's views.yaml gives it (ADR-016); the page only
        derives a tint and a readable ink from it, in light and dark alike. */
+    .pill + .pill { margin-inline-start: .3rem; }
     .pill.colored { background: color-mix(in srgb, var(--pill) 20%, transparent);
       color: color-mix(in srgb, var(--pill) 65%, var(--ink)); }
     .n { text-align: right; font-variant-numeric: tabular-nums; }
