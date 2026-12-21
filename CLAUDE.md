@@ -128,9 +128,10 @@ The process is [ADR-002](record/decisions.d/ADR-002.md), adopted from nucleation
 - **When a batch closes, check the triggers** and say which are met:
   - a RETRO for a contract change that has been used, five or more pull
     requests in a session, a release, or a site moving onto mantle;
-  - a POSTMORTEM for a decision revised soon after landing, or a process
-    incident (CI red twice on one cause, a revert, a broken release or site,
-    a standing rule broken or nearly broken).
+  - a POSTMORTEM only for harm that got past review: a broken release or
+    published site, or a revert on the default branch. A decision revised
+    soon after landing, repeated CI failures or a near-miss is a `retro`
+    note, not a POSTMORTEM.
 
   The owner decides whether to write it; never file one unasked. The steps
   are [SOP-001](record/procedures.d/SOP-001.md).
