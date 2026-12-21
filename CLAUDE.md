@@ -86,6 +86,24 @@ The rules are [ADR-005](record/decisions.d/ADR-005.md); the steps are [SOP-002](
 - **Long or delegated work persists as it goes**: on its branch from the
   first step, pushed after each one, with its brief in the repository.
 
+## Where code goes
+
+Practice how you play: [DP-015](docs/design-principles.md#dp-15) is the principle, [ADR-012](record/decisions.d/ADR-012.md) and [ADR-013](record/decisions.d/ADR-013.md)
+the decisions. The layout is in [the README](README.md#layout).
+
+- **A feature experiment is a branch, built where the feature will
+  live**: in `src/`, `mantle/`, `scripts/` and `tests/`, with the build and
+  the tests it would have, behind whatever lets the owner see it. The open
+  pull request is the experiment; merging adopts it; closing rejects it.
+  Adopting a feature should be a merge, never a move. Never develop a
+  feature in a directory of its own.
+- **`experiments/` is for measurements**, not features: results a decision
+  cites, and harnesses that compare alternatives or measure the product,
+  kept if they will be rerun. They import the main tree; the main tree
+  never imports them.
+- **An experiment's answer goes in the record**, in the decision or devlog
+  entry filed with the pull request that settles it.
+
 ## Retrospectives
 
 The process is [ADR-002](record/decisions.d/ADR-002.md), adopted from nucleation.

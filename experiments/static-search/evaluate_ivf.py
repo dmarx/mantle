@@ -23,12 +23,12 @@ import fire
 import numpy as np
 from loguru import logger
 
-from corpus import chunks, load
-from encoder import StaticEncoder
+from mantle.search.corpus import chunks, load
+from mantle.search.encoder import StaticEncoder
 from evaluate import MODELS, score, title_set
-from ivf import build, quantize_rows, search
-from layout import ROW, Tokens
-from reference import encode
+from mantle.search.ivf import build, quantize_rows, search
+from mantle.search.layout import ROW, Tokens
+from mantle.search.reference import encode
 
 MODEL = "minishlab__blink-8M"
 CLUSTERS = [128, 256, 512, 1024]

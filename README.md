@@ -10,11 +10,51 @@ fetches and renders each page when it is opened. Publishing costs what the
 tree's metadata costs, not what every rendered page costs. Why, and what that
 has to satisfy: [ADR-001](record/decisions.d/ADR-001.md).
 
-**Status:** design, with spikes. Nothing is released. `experiments/` holds
-the spikes the design rests on: `duckdb-views` renders a record's lists,
-documents and graph views in the browser with DuckDB-WASM, and
-`static-search` searches its bodies by meaning (Blink8M) and by keyword
-(BM25). Each README there says what it answered and what it cost.
+**Status:** an MVP, not released. It builds this record's own site,
+published at <https://dmarx.github.io/mantle/> ([ADR-011](record/decisions.d/ADR-011.md)): a list for each
+kind of document, every document with its links both ways, graph views
+where the record declares chains or patterns, and search by meaning
+(Blink8M) and by keyword (BM25), all run in the visitor's browser.
+
+## Layout
+
+- `src/`: the page. `main.js` routes and renders; `engine.js` runs
+  DuckDB-WASM over the site's Parquet; `search.js` is the search;
+  `core/` is the logic, free of the DOM and unit-tested ([ADR-007](record/decisions.d/ADR-007.md)).
+- `mantle/`: the build, a Python package. `record_meta.py`, `views.py`
+  and `make_data.py` turn a `luria export` into the Parquet the lists
+  and documents read; `graph_sql.py` and `graph_data.py` the graph views
+  ([ADR-010](record/decisions.d/ADR-010.md)); `search/` the search index.
+- `scripts/`: `build-site.sh` builds this record's site, as the Pages
+  workflow does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
+  the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
+  built site against Node and the Python reference.
+- `tests/`: pytest for `mantle/`, vitest for `src/`.
+- `views.yaml`: which columns, sorts and filters this record's lists have.
+- `experiments/`: what each spike measured, and the harnesses that measured
+  it. Features are built in the tree above, not here ([ADR-012](record/decisions.d/ADR-012.md)).
+
+## Developing
+
+```bash
+pip install -e ".[test]"
+```
+
+```bash
+npm ci
+```
+
+```bash
+scripts/build-site.sh
+```
+
+```bash
+node scripts/serve.mjs 8000 site
+```
+
+```bash
+python -m pytest && npm test
+```
 
 ## The record
 
