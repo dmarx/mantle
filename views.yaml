@@ -6,3 +6,10 @@ default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
   filters: [status]
+# Which of the record's status groups (luria.yaml, `fields.status.groups`)
+# each pill colour shows. luria gives no group name a meaning (LU-ADR-167),
+# so the mapping is this site's. A grouped value in neither is `other`;
+# with no `tones`, every pill is neutral (ADR-014).
+tones:
+  active: citable
+  pending: undecided

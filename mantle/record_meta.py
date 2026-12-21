@@ -13,9 +13,9 @@ luria.yaml, and writes what the export would need to carry for mantle to
 need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
 - `fields`: each vocabulary field, with `label`, `many`, `default`, and
-  `values` in declared order, each {value, label, blurb}, and for `status`
-  a `tone`: `active` (the scheme's in-force word), `pending` (luria's
-  undecided set) or `other`, so the page can colour by meaning, not by word;
+  `values` in declared order, each {value, label, blurb}, plus `groups`,
+  the record's groups the value is in, where the field declares any
+  (views.yaml's `tones` maps groups to the colours the page shows);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 Beside the schemes, `site` carries the record's own title (luria's
@@ -31,21 +31,22 @@ import json
 from pathlib import Path
 
 import fire
-from luria import adr_pending, config
+from luria import config
 
 
-def _values(vocab, tone=None) -> list[dict]:
+def _values(vocab, groups: dict[str, list[str]] | None = None) -> list[dict]:
     values = [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", "")}
               for k, m in (vocab.values_by_name or {}).items()]
-    return [{**v, "tone": tone(v["value"])} for v in values] if tone else values
+    if not groups:
+        return values
+    return [{**v, "groups": [g for g, words in groups.items() if v["value"] in words]} for v in values]
 
 
-def _tone(scheme):
-    """What a status value means, as luria decides it: in force is the scheme's
-    `active` word, pending is luria's undecided set for the scheme, and
-    everything else is neither. The page colours by tone, never by word."""
-    pending = adr_pending.undecided(scheme)
-    return lambda value: "active" if value == scheme.active else "pending" if value in pending else "other"
+def _groups(scheme, field: str) -> dict[str, list[str]]:
+    """The groups the record declares on a field, in declared order: a fact
+    about the record, not a meaning. luria gives no group name a meaning
+    (LU-ADR-167), so which group shows as which tone is views.yaml's to say."""
+    return {g.name: sorted(g.tags) for g in scheme.tag_groups or () if g.field == field}
 
 
 def _default(value) -> str | list[str] | None:
@@ -56,18 +57,14 @@ def _default(value) -> str | list[str] | None:
 
 
 def describe(root: Path) -> dict:
-    with config.rooted(Path(root).resolve()):  # undecided() reads the current project's `pending:`
-        return _describe(config.current())
-
-
-def _describe(cfg) -> dict:
+    cfg = config.load(Path(root))
     schemes = {}
     for prefix, s in cfg.schemes.items():
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
             "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "default": _default(v.default),
-                                 "values": _values(v, _tone(s) if v.field == "status" else None)}
+                                 "values": _values(v, _groups(s, v.field))}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),
                                 "blurb": f.blurb or "", "default": _default(f.default)} for f in s.plain_fields or ()},

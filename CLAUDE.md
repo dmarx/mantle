@@ -16,7 +16,8 @@ the doctrine lives one link away and the current command surface lives in
 that's wrong.
 
 - **Run `luria --help`** for what the CLI does today; every command takes
-  `--help`.
+  `--help` **straight after its name** (`luria link --help`). After any
+  other flag (`luria link --fix --help`) the command runs first.
 - [This project's docs](docs/README.md) — the generated views: the decision
   record, the principles, the devlog books, the status reports.
 - [Project memory: how a repo thinks](https://github.com/dmarx/luria/blob/main/docs/project-memory.md)

@@ -17,7 +17,7 @@ def test_schemes_carry_title_blurb_and_vocabularies() -> None:
     assert status["many"] is False
     values = [v["value"] for v in status["values"]]
     assert "Active" in values and "Superseded" in values
-    assert all(set(v) == {"value", "label", "blurb", "tone"} for v in status["values"])
+    assert all(set(v) == {"value", "label", "blurb", "groups"} for v in status["values"])
 
 
 def test_every_scheme_has_a_title_even_undeclared() -> None:
@@ -39,19 +39,19 @@ def test_references_chains_and_patterns_are_described() -> None:
     assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
 
 
-def test_status_values_carry_what_luria_says_they_mean() -> None:
-    """In force is the scheme's `active` word; pending is luria's undecided set; anything else is neither."""
+def test_status_values_carry_the_groups_the_record_declares_them_in() -> None:
+    """luria gives no status word a meaning (LU-ADR-167); the record groups them, and mantle reports the groups."""
     meta = describe(MANTLE)
-    tones = {v["value"]: v["tone"] for v in meta["schemes"]["ADR"]["fields"]["status"]["values"]}
-    assert tones == {"Active": "active", "Proposed": "pending", "Deferred": "pending",
-                     "Superseded": "other", "Rejected": "other"}
-    retro = {v["value"]: v["tone"] for v in meta["schemes"]["RETRO"]["fields"]["status"]["values"]}
-    assert retro["Accepted"] == "active"  # RETRO's `active` word, not ADR's
+    groups = {v["value"]: v["groups"] for v in meta["schemes"]["ADR"]["fields"]["status"]["values"]}
+    assert groups == {"Active": ["citable"], "Proposed": ["undecided"], "Deferred": ["undecided"],
+                      "Superseded": [], "Rejected": []}
+    retro = {v["value"]: v["groups"] for v in meta["schemes"]["RETRO"]["fields"]["status"]["values"]}
+    assert retro == {"Draft": ["undecided"], "Accepted": ["citable"], "Superseded": []}
 
 
-def test_only_status_values_carry_a_tone() -> None:
+def test_a_field_with_no_groups_carries_none() -> None:
     tags = describe(MANTLE)["schemes"]["ADR"]["fields"]["tags"]["values"]
-    assert tags and all("tone" not in v for v in tags)
+    assert tags and all("groups" not in v for v in tags)
 
 
 def test_the_site_title_is_the_records_own() -> None:
