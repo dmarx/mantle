@@ -18,13 +18,13 @@ import fire
 import numpy as np
 from loguru import logger
 
-from corpus import chunks, edges_of, load
-from encoder import StaticEncoder
+from mantle.search.corpus import chunks, edges_of, load
+from mantle.search.encoder import StaticEncoder
 from evaluate import MODELS, title_set
-from ivf import build, quantize_rows
-from layout import Tokens
-from rank import boost, doc_scores, graph, order
-from reference import encode
+from mantle.search.ivf import build, quantize_rows
+from mantle.search.layout import Tokens
+from mantle.search.rank import boost, doc_scores, graph, order
+from mantle.search.reference import encode
 
 ALPHAS = [0.0, 0.1, 0.2, 0.3, 0.5, 1.0]
 

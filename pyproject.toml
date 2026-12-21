@@ -1,0 +1,38 @@
+# pyproject.toml
+# mantle's build: a luria record's export into the Parquet and search
+# index the site reads (mantle/). The page itself is package.json's.
+[project]
+name = "mantle"
+version = "0.0.0"
+description = "Build a luria record into the data a static site queries in the browser."
+requires-python = ">=3.12"
+# Pinned to the versions the build was checked with, so a release
+# elsewhere does not change a site build.
+dependencies = [
+  "luria==2.2.0",
+  "duckdb==2.0.1",
+  "pyarrow==26.0.1",
+  "omegaconf==2.4.0",
+  "loguru==0.8.0",
+  "fire==0.7.1",
+  "numpy==2.5.5",
+  "tokenizers==0.23.3",
+  "safetensors==0.8.0",
+  "huggingface_hub==2.8.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+# experiments/static-search's harnesses: the baselines Blink8M was chosen
+# against, and the reference encoder test_encoder.py checks against.
+experiments = ["bm25s", "PyStemmer", "model2vec"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["mantle*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

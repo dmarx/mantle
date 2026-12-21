@@ -5,10 +5,10 @@
 // paraphrases against title and body. Prints MRR@10, R@1, R@10 next to
 // bm25s's, from ../out/metrics.json.
 //
-//   node evaluate-bm25.mjs        # after build_site.py (out/corpus.json, out/title-set.json)
+//   node evaluate-bm25.mjs        # after write_corpus.py (out/corpus.json, out/title-set.json)
 import { readFileSync } from "node:fs";
-import { build, queryTerms, score } from "./src/core/bm25.js";
-import { order } from "./src/core/rank.js";
+import { build, queryTerms, score } from "../../../src/core/bm25.js";
+import { order } from "../../../src/core/rank.js";
 
 const at = (p) => new URL(p, import.meta.url);
 const corpus = JSON.parse(readFileSync(at("../out/corpus.json")));

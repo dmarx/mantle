@@ -1,9 +1,0 @@
-# experiments/duckdb-views/requirements.txt
-# What the record site's data build needs (record_meta.py, make_data.py),
-# pinned to the versions it was checked with. The Pages workflow installs it.
-luria==2.2.0
-duckdb==2.0.1
-pyarrow==26.0.1
-omegaconf==2.4.0
-loguru==0.8.0
-fire==0.7.1
