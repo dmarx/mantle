@@ -37,3 +37,9 @@ def test_references_chains_and_patterns_are_described() -> None:
     assert set(meta) == {"schemes", "chains", "patterns"}
     refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
     assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
+
+
+def test_a_vocabulary_field_names_its_vocabulary_and_says_what_it_is() -> None:
+    meta = describe(MANTLE)
+    status = meta["schemes"]["ADR"]["fields"]["status"]
+    assert status["vocabulary"] and isinstance(status["blurb"], str)

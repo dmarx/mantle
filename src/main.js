@@ -1,6 +1,7 @@
 // src/main.js
 // The page: render the route in the hash, which is the list of views, a
-// page of one view (a scheme's documents, as views.yaml declares), one
+// page of one view (a scheme's documents, as views.yaml declares), a term
+// index or one of its terms (terms-page.js), one
 // document with its links both ways, or a search (#/search…). Lists and documents are queries over the record's
 // Parquet files, run by DuckDB, which starts the first time one is shown;
 // the list of views needs only the manifest.
@@ -14,6 +15,8 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
+import { docLink, el, named } from "./dom.js";
+import { renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
@@ -38,17 +41,6 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
-
-function el(tag, attrs = {}, text) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  if (text !== undefined && text !== null) node.textContent = String(text);
-  return node;
-}
-const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
-
-// A value's label, with the value itself when the label says something else.
-const named = (v) => (v.label.toLowerCase() === v.value.toLowerCase() ? v.label : `${v.label} (${v.value})`);
 
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
@@ -82,6 +74,7 @@ function renderViews(manifest) {
     nodes.push(el("h2", {}, "Lines and outlines"),
       el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
   }
+  nodes.push(...termIndexesSection(manifest));
   return { title: "Browse · mantle", nodes };
 }
 
@@ -154,6 +147,7 @@ async function renderList(db, state, manifest) {
       const v = r[c.name];
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
+      else if (c.name === "summary") td.innerHTML = v ? renderField(v, manifest.schemes) : ""; // safe HTML, as on a document's page
       else {
         td.textContent = v ?? "";
         const m = meaning.get(c.name)?.get(v);
@@ -206,11 +200,13 @@ async function renderDoc(db, { code }, manifest) {
   head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);
+  const indexed = new Set((manifest.terms ?? []).map((t) => t.field));
   const fields = el("dl");
   for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
     if (shown.has(k)) continue;
     const dd = el("dd");
-    dd.innerHTML = renderField(v, manifest.schemes);
+    if (indexed.has(k) && (Array.isArray(v) || (v !== null && typeof v !== "object"))) dd.append(termLinks(k, v));
+    else dd.innerHTML = renderField(v, manifest.schemes);
     fields.append(el("dt", {}, k), dd);
   }
   const sections = [];
@@ -402,11 +398,13 @@ async function render() {
     const route = parseRoute(location.hash, manifest);
     window.__mantle.route = route;
     if (route.kind === "views") page = renderViews(manifest);
+    else if (route.kind === "terms") page = renderTermIndex(route, manifest);
     else {
       status.textContent = timings.engine ? "" : "Loading the query engine…";
       const { db } = await engine();
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
-        : route.kind === "graph" ? await renderGraph(db, route, manifest) : await renderList(db, route, manifest);
+        : route.kind === "graph" ? await renderGraph(db, route, manifest)
+          : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
     }
   }
   if (mine !== generation) return; // a later route took over
