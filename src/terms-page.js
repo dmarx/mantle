@@ -3,7 +3,7 @@
 // what each means and how many documents carry it, and a term's page, those documents across schemes.
 import { docLink, el, named } from "./dom.js";
 import { renderField } from "./core/markdown.js";
-import { termHref, termIndexNamed, termQuery } from "./core/terms.js";
+import { termHref, termIndexNamed, termQuery, termsDefinedBy } from "./core/terms.js";
 
 /** A document's values of a term-indexed field, each a link to its term's page. */
 export function termLinks(field, value) {
@@ -89,7 +89,22 @@ export async function renderTerm(db, state, manifest) {
   const heading = el("h1", {}, term.label);
   if (term.label.toLowerCase() !== term.value.toLowerCase()) heading.append(" ", el("span", { class: "code" }, term.value));
   const up = el("p", {}, "A term of ");
-  up.append(el("a", { href: termHref({ field: index.field }) }, index.title), ".");
+  up.append(el("a", { href: termHref({ field: index.field }) }, index.title));
+  if (term.code) up.append(", defined by ", docLink(term.code)); // a sourced vocabulary's term is a document
+  up.append(".");
   return { title: `${term.label} · ${index.title} · mantle`,
     nodes: [heading, up, ...(term.blurb ? [el("p", { class: "blurb" }, term.blurb)] : []), nav, table] };
+}
+
+/** On a document that defines terms (a sourced vocabulary's), links to their pages: [] for any other. */
+export function definedTerms(manifest, code) {
+  const terms = termsDefinedBy(manifest, code);
+  if (!terms.length) return [];
+  const p = el("p", { class: "defines" }, "Defines ");
+  terms.forEach((t, i) => {
+    if (i) p.append(", ");
+    p.append(el("a", { href: termHref(t), "data-term": t.value }, `${t.label}`), ` in ${t.title}`);
+  });
+  p.append(".");
+  return [p];
 }

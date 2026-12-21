@@ -53,3 +53,9 @@ export function termQuery(state, manifest) {
     + ` WHERE ${ident("rank")} BETWEEN ${lo} AND ${hi} ORDER BY ${ident("rank")}`;
   return { files, sql, total: v.n, pages };
 }
+
+/** The terms a document defines, as a sourced vocabulary's term (LU-ADR-156), in every index that has it. */
+export function termsDefinedBy(manifest, code) {
+  return (manifest.terms ?? []).flatMap((t) => t.values.filter((v) => v.code === code)
+    .map((v) => ({ field: t.field, title: t.title, value: v.value, label: v.label })));
+}

@@ -14,7 +14,7 @@ TOPICS = {"label": "Topics", "vocabulary": "topics", "blurb": "What a document i
           "values": [{"value": "ethics", "label": "Ethics", "blurb": "right and wrong"},
                      {"value": "logic", "label": "Logic", "blurb": ""}]}
 ADR_TAGS = {"label": "Decision tags", "vocabulary": "adr-tags", "blurb": "What a decision is about.", "many": True,
-            "values": [{"value": "process", "label": "Process", "blurb": "how work is done"},
+            "values": [{"value": "process", "label": "Process", "blurb": "how work is done", "code": "TAG-001"},
                        {"value": "ethics", "label": "Ethics (again)", "blurb": "a second meaning"}]}
 META = {"schemes": {
     "CLAIM": {"title": "Claims", "blurb": "", "fields": {"tags": TOPICS}, "plain": {}},
@@ -83,6 +83,8 @@ def test_written_as_one_copy_ranked_by_term_then_scheme_then_number(tmp_path) ->
     assert [(v["value"], v["label"], v["n"], v["offset"]) for v in entry["values"]] == [
         ("ethics", "Ethics", 3, 0), ("logic", "Logic", 1, 3), ("process", "Process", 1, 4),
         ("gossip", "gossip", 1, 5)]
+    # A sourced vocabulary's term names the document that defines it (LU-ADR-156); a declared one doesn't.
+    assert [v.get("code") for v in entry["values"]] == [None, None, "TAG-001", None]
 
 
 def test_a_declared_term_no_document_carries_is_listed_with_none(tmp_path) -> None:

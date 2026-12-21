@@ -1,6 +1,6 @@
 // tests/terms.test.js
 import { describe, expect, it } from "vitest";
-import { parseTermRoute, termHref, termIndexNamed, termQuery } from "../src/core/terms.js";
+import { parseTermRoute, termHref, termIndexNamed, termQuery, termsDefinedBy } from "../src/core/terms.js";
 
 // What terms.py writes into manifest.json, shrunk: `tags` has 130 rows in
 // shards of 100 ranks: ethics at ranks 0..119, logic 120..129, and a
@@ -9,7 +9,7 @@ const TAGS = {
   field: "tags", title: "Topics", blurb: "What it is about.", n: 90, rows: 130, values: [
     { value: "ethics", label: "Ethics", blurb: "", n: 120, offset: 0 },
     { value: "logic", label: "Logic", blurb: "", n: 10, offset: 120 },
-    { value: "unused", label: "Unused", blurb: "", n: 0, offset: null }],
+    { value: "unused", label: "Unused", blurb: "", n: 0, offset: null, code: "TOPIC-9" }],
 };
 const manifest = { pageSize: 50, shardRows: 100, terms: [TAGS] };
 
@@ -66,5 +66,19 @@ describe("termQuery", () => {
   it("refuses a value the index doesn't have, and a page past the end", () => {
     expect(() => termQuery({ field: "tags", value: "nope", page: 1 }, manifest)).toThrow("Topics `nope` is not a term of this index");
     expect(() => termQuery({ field: "tags", value: "logic", page: 2 }, manifest)).toThrow("past the last page, 1");
+  });
+});
+
+describe("termsDefinedBy", () => {
+  it("finds the terms a document defines, in a sourced vocabulary", () => {
+    const also = { ...TAGS, field: "topics", title: "Topics again" };
+    expect(termsDefinedBy({ terms: [TAGS, also] }, "TOPIC-9")).toEqual([
+      { field: "tags", title: "Topics", value: "unused", label: "Unused" },
+      { field: "topics", title: "Topics again", value: "unused", label: "Unused" }]);
+  });
+
+  it("finds none for any other document, or a site with no indexes", () => {
+    expect(termsDefinedBy(manifest, "CLAIM-1")).toEqual([]);
+    expect(termsDefinedBy({}, "TOPIC-9")).toEqual([]);
   });
 });
