@@ -28,27 +28,32 @@ inputs:
 outputs:
   path:
     description: The built site, a directory to publish as it is.
-    value: ${{ github.action_path }}/site
+    value: ${{ steps.build.outputs.path }}
 runs:
   using: composite
   steps:
-    # hashFiles sees only the caller's workspace, so the key is computed here.
+    # Paths and the cache key come from the shell: `github.action_path` is
+    # empty in `outputs`, and hashFiles sees only the caller's workspace.
     - id: models
       shell: bash
-      run: echo "key=mantle-models-$(sha256sum "$GITHUB_ACTION_PATH/mantle/search/models.py" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      run: |
+        echo "dir=$GITHUB_ACTION_PATH/models" >> "$GITHUB_OUTPUT"
+        echo "key=mantle-models-$(sha256sum "$GITHUB_ACTION_PATH/mantle/search/models.py" | cut -c1-16)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v4
       with:
-        path: ${{ github.action_path }}/models
+        path: ${{ steps.models.outputs.dir }}
         key: ${{ steps.models.outputs.key }}
     - shell: bash
       working-directory: ${{ github.action_path }}
       run: |
         pip install -e .
         npm ci
-    - shell: bash
+    - id: build
+      shell: bash
       env:
         ROOT: ${{ inputs.root }}
         VIEWS: ${{ inputs.views }}
       run: |
         ROOT="$(cd "$ROOT" && pwd)"
         "$GITHUB_ACTION_PATH/scripts/build-site.sh" "$ROOT" "$ROOT/$VIEWS"
+        echo "path=$GITHUB_ACTION_PATH/site" >> "$GITHUB_OUTPUT"
