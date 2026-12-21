@@ -1,5 +1,5 @@
 # experiments/static-search/make_vectors.py
-"""Write web/tests/wordpiece-vectors.json: texts and the ids blink-8M's tokenizer gives them.
+"""Write ../../tests/wordpiece-vectors.json: texts and the ids blink-8M's tokenizer gives them.
 
     python make_vectors.py --db nuc.db
 
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import fire
 
-from corpus import chunks, load
-from encoder import StaticEncoder
+from mantle.search.corpus import chunks, load
+from mantle.search.encoder import StaticEncoder
 from evaluate import MODELS
 
 EDGES = [
@@ -33,7 +33,7 @@ EDGES = [
 ]
 
 
-def main(db: str, out: str = "web/tests/wordpiece-vectors.json", seed: int = 20261220) -> None:
+def main(db: str, out: str = "../../tests/wordpiece-vectors.json", seed: int = 20261220) -> None:
     enc = StaticEncoder.load(MODELS / "minishlab__blink-8M", drop_unk=False)
     docs = load(Path(db))
     rng = random.Random(seed)

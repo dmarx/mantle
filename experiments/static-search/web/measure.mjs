@@ -3,7 +3,7 @@
 // further queries in the same visit, and a warm revisit (disk cache kept).
 // Same emulated network as duckdb-views/measure.mjs.
 //
-//   node measure.mjs [runs]   # serves ../../duckdb-views/site locally (npm run build there)
+//   node measure.mjs [runs]   # serves the repository's site/ locally (npm run build there)
 //   LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs [runs]
 //
 // Bytes are every response's transfer size, as Chromium reports it
@@ -14,15 +14,15 @@ import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { serve } from "../../duckdb-views/serve.mjs";
+import { serve } from "../../../scripts/serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? "playwright");
 const RUNS = Number(process.argv[2] ?? 3);
 const NETWORK = { offline: false, latency: 40, downloadThroughput: 20e6 / 8, uploadThroughput: 5e6 / 8 };
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
-const queries = JSON.parse(readFileSync("../queries.json")).queries.map(([, q]) => q).slice(0, 11);
+const queries = JSON.parse(readFileSync(new URL("../queries.json", import.meta.url))).queries.map(([, q]) => q).slice(0, 11);
 const LIVE = process.env.LIVE;
-const server = LIVE ? null : serve(8133, new URL("../../duckdb-views/site", import.meta.url).pathname);
+const server = LIVE ? null : serve(8133, new URL("../../../site", import.meta.url).pathname);
 const base = LIVE ?? "http://localhost:8133/";
 const hash = (q) => `#/search?${new URLSearchParams({ q })}`;
 

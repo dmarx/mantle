@@ -86,6 +86,20 @@ The rules are [ADR-005](record/decisions.d/ADR-005.md); the steps are [SOP-002](
 - **Long or delegated work persists as it goes**: on its branch from the
   first step, pushed after each one, with its brief in the repository.
 
+## Where code goes
+
+The rule is [ADR-012](record/decisions.d/ADR-012.md); the layout is in [the README](README.md#layout).
+
+- **A feature is built in the main tree** (`src/`, `mantle/`, `scripts/`,
+  `tests/`) from its first commit, behind whatever the owner can see it
+  through. Code a feature needs never lives under `experiments/`.
+- **`experiments/` holds measurements**: a spike's README and `results/`,
+  and harnesses that compare alternatives or reproduce a measurement. A
+  harness imports the main tree; the main tree never imports
+  `experiments/`.
+- **A spike that answers yes is promoted in the same contribution** that
+  says so, not left for later.
+
 ## Retrospectives
 
 The process is [ADR-002](record/decisions.d/ADR-002.md), adopted from nucleation.

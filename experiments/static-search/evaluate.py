@@ -29,10 +29,9 @@ import numpy as np
 import Stemmer
 from loguru import logger
 
-from corpus import Doc, chunks, load
-from encoder import StaticEncoder
-
-MODELS = Path(__file__).parent / "models"
+from mantle.search.corpus import Doc, chunks, load
+from mantle.search.encoder import StaticEncoder
+from mantle.search.models import MODELS_DIR as MODELS
 
 
 @dataclass(frozen=True)

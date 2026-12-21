@@ -1,0 +1,292 @@
+# mantle/graph_sql.py
+"""luria's graph views — chains and pattern outlines — compiled to SQL that
+DuckDB runs on demand, in the browser or in Python (ADR-010).
+
+A view is a query and a layout. This module writes the query: one SQL
+statement per view, over three tables any DuckDB can be pointed at,
+
+    nodes(code, scheme, title, status, path)
+    edges(source, relation, target)
+    vals(code, field, position, value)
+
+returning rows a layout (`src/core/graph-layout.js`) turns into markdown,
+with no further reading of the record. What luria decides in Python —
+`chains.lines_of`, `views.Context.outline`, `pattern_rules` — is restated
+here as relational steps, and checked against luria's rendered pages
+(`check-graph.mjs`), not assumed equal.
+
+The input is `record-meta.json` (`record_meta.py`): each reference's
+converse, each chain's declaration, and each pattern's parse tree as
+luria's own parser produced it. Nothing here parses a pattern.
+
+- **A relation is read from either side** (`relations.edges`): a hop on
+  field `f` holds when the near document's `f` names the far one, or the
+  far one's declared converse names the near one. That is `held`, the one
+  CTE every view starts from.
+- **A pattern is a join**: a node is a row of `nodes` with its label as
+  scheme, a hop a `held` row, `WHERE NOT` a `NOT EXISTS` over the shared
+  nodes. A shape this does not compile is refused by name (`Refused`).
+- **A chain is recursion**: components by reachability, depth by longest
+  path to a root, each step under its deepest parent, and the outline order
+  as each step's path of `(depth, code)` keys from its root.
+"""
+
+from __future__ import annotations
+
+import json
+
+
+class Refused(ValueError):
+    """A view this compiler cannot write as SQL; the message says what."""
+
+
+def lit(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _in(values) -> str:
+    return "(" + ", ".join(lit(v) for v in values) + ")"
+
+
+def held_cte(meta: dict) -> str:
+    """Every relation read from either side, as `held(code, f, other)`, both ends documents of this record."""
+    pairs = sorted({(s, f, r["converse"], far) for s, spec in meta["schemes"].items()
+                    for f, r in spec.get("references", {}).items() if r["converse"]
+                    for far in r["schemes"] if far in meta["schemes"]})
+    rows = ", ".join(f"({lit(s)}, {lit(f)}, {lit(c)}, {lit(t)})" for s, f, c, t in pairs) or "(NULL, NULL, NULL, NULL)"
+    return f"""pairs(scheme, field, converse, far) AS (VALUES {rows}),
+held(code, f, other) AS (SELECT DISTINCT * FROM (
+  SELECT e.source, e.relation, e.target FROM edges e
+   JOIN nodes a ON a.code = e.source JOIN nodes b ON b.code = e.target
+  UNION ALL
+  SELECT e.target, p.field, e.source FROM edges e
+   JOIN nodes a ON a.code = e.target JOIN nodes b ON b.code = e.source
+   JOIN pairs p ON p.converse = e.relation AND p.scheme = a.scheme AND p.far = b.scheme))"""
+
+
+def _holds(alias: str, key: str, value: str) -> str:
+    if key == "status":
+        return f"{alias}.status = {lit(value)}"
+    return f"EXISTS (SELECT 1 FROM vals v WHERE v.code = {alias}.code AND v.field = {lit(key)} AND v.value = {lit(value)})"
+
+
+def _path_sql(path: dict, stem: str, outer: dict[str, str], where: str) -> tuple[list[str], list[str], dict[str, str]]:
+    """FROM items and conditions for one path. `outer` maps a variable bound outside this path to its alias."""
+    froms, conds, bound = [], [], dict(outer)
+    aliases = []
+    for i, node in enumerate(path["nodes"]):
+        if node["var"] and node["var"] in bound:
+            alias = bound[node["var"]]
+        else:
+            alias = f"{stem}{i}"
+            froms.append(f"nodes {alias}")
+            if node["label"]:
+                conds.append(f"{alias}.scheme = {lit(node['label'])}")
+            if node["var"]:
+                bound[node["var"]] = alias
+        conds += [_holds(alias, k, v) for k, v in node["props"]]
+        aliases.append(alias)
+    for i, hop in enumerate(path["hops"]):
+        if (hop["low"], hop["high"]) != (1, 1):
+            raise Refused(f"{where}: a variable-length hop is not compiled yet")
+        if "CITES" in hop["fields"]:
+            raise Refused(f"{where}: a CITES hop reads citations, which mantle does not load yet")
+        near, far = (aliases[i], aliases[i + 1]) if hop["right"] else (aliases[i + 1], aliases[i])
+        # A hop is a `held` row joined by equality, not a correlated EXISTS: DuckDB plans the equalities
+        # as hash joins, and the EXISTS form took 4 s natively and ran WASM out of memory on `argued_from`.
+        h = f"{stem}h{i}"
+        froms.append(f"held {h}")
+        conds += [f"{h}.code = {near}.code", f"{h}.other = {far}.code", f"{h}.f IN {_in(hop['fields'])}"]
+    return froms, conds, bound
+
+
+def match_sql(pattern: dict, name: str) -> tuple[str, list[str]]:
+    """Every match of a pattern, one row per distinct tuple of its named nodes, columns in pattern order.
+    The SELECT reads `held`, so it runs inside a WITH that defines it (`held_cte`)."""
+    if "refused" in pattern:
+        raise Refused(f"pattern `{name}`: {pattern['refused']}")
+    froms, conds, bound = _path_sql(pattern["path"], "n", {}, f"pattern `{name}`")
+    for k, neg in enumerate(pattern["negations"]):
+        nf, nc, _ = _path_sql(neg, f"x{k}_", bound, f"pattern `{name}`")
+        inner = f"SELECT 1{' FROM ' + ', '.join(nf) if nf else ''}{' WHERE ' + ' AND '.join(nc) if nc else ''}"
+        conds.append(f"NOT EXISTS ({inner})")
+    named = list(dict.fromkeys(n["var"] for n in pattern["path"]["nodes"] if n["var"]))
+    cols = ", ".join(f"{bound[v]}.code AS {v}" for v in named)
+    sql = f"SELECT DISTINCT {cols} FROM {', '.join(froms)}" + (f" WHERE {' AND '.join(conds)}" if conds else "")
+    return sql, named
+
+
+def facet_cte(meta: dict, fields: list[str], name: str = "facet") -> str:
+    """`name(code, text)`: each document's values along `fields`, in order, joined by ", " — a field's
+    declared default where the document writes none, and status from the document's own status."""
+    keys = ", ".join(f"({lit(f)}, {i})" for i, f in enumerate(fields)) or "(NULL, NULL)"
+    defaults = [(s, f, p, v) for s, spec in meta["schemes"].items()
+                for f, x in {**spec["fields"], **spec["plain"]}.items() if f in fields and x["default"] is not None
+                for p, v in enumerate(x["default"] if isinstance(x["default"], list) else [x["default"]])]
+    drows = ", ".join(f"({lit(s)}, {lit(f)}, {p}, {lit(v)})" for s, f, p, v in defaults) or "(NULL, NULL, NULL, NULL)"
+    return f"""{name}_keys(field, i) AS (VALUES {keys}),
+{name}_defaults(scheme, field, position, value) AS (VALUES {drows}),
+{name}_vals AS (
+  SELECT n.code, k.i, 0 AS position, n.status AS value FROM nodes n JOIN {name}_keys k ON k.field = 'status'
+   WHERE n.status <> ''
+  UNION ALL
+  SELECT v.code, k.i, v.position, v.value FROM vals v JOIN {name}_keys k ON k.field = v.field WHERE v.field <> 'status'
+  UNION ALL
+  SELECT n.code, k.i, d.position, d.value FROM nodes n JOIN {name}_defaults d ON d.scheme = n.scheme
+   JOIN {name}_keys k ON k.field = d.field
+   WHERE d.field <> 'status' AND NOT EXISTS (SELECT 1 FROM vals v WHERE v.code = n.code AND v.field = d.field)),
+{name}(code, text) AS (SELECT code, string_agg(value, ', ' ORDER BY i, position) FROM {name}_vals GROUP BY code)"""
+
+
+def _edge_rows(meta: dict, scheme: str, name: str) -> tuple[str, str]:
+    """A relation a chain walks, as `(code, parent, via)` SELECTs within `scheme`: a field, or a pattern by
+    its two ends with its named inner nodes (`via`, one row per node)."""
+    if name in meta["patterns"]:
+        sql, named = match_sql(meta["patterns"][name], name)
+        first, last, inner = named[0], named[-1], named[1:-1]
+        ends = (f"SELECT m.{first} AS code, m.{last} AS parent FROM ({sql}) m "
+                f"JOIN nodes a ON a.code = m.{first} JOIN nodes b ON b.code = m.{last} "
+                f"WHERE a.scheme = {lit(scheme)} AND b.scheme = {lit(scheme)}")
+        via = " UNION ALL ".join(f"SELECT m.{first} AS code, m.{last} AS parent, m.{v} AS via FROM ({sql}) m"
+                             for v in inner)
+        return ends, via
+    ends = (f"SELECT h.code, h.other AS parent FROM held h JOIN nodes a ON a.code = h.code "
+            f"JOIN nodes b ON b.code = h.other WHERE h.f = {lit(name)} AND a.scheme = {lit(scheme)} "
+            f"AND b.scheme = {lit(scheme)}")
+    return ends, ""
+
+
+def chain_sql(meta: dict, name: str) -> str:
+    """One row per member of every line of a chain, in page order:
+    `line, common, kind (spine|alongside), depth, code, title, path, facets, under, also, through, cycle`.
+
+    `cycle` marks a step no root reaches: a member of a succession that loops, which luria's lint reports
+    (`chains.rows`). Such a step renders after its line's reachable steps, as luria renders it, but at a
+    depth bounded by its line's size, where luria's is however many relaxation passes it ran — a depth that
+    means nothing either way, so the check names those lines rather than comparing them."""
+    chain = meta["chains"][name]
+    scheme = chain["scheme"]
+    spine, vias = [], []
+    for k, rel in enumerate(chain["relation"]):
+        ends, via = _edge_rows(meta, scheme, rel)
+        spine.append(f"SELECT code, parent, {lit(rel)} AS f, {k} AS k FROM ({ends})")
+        if via:
+            vias.append(via)
+    cross = (f"SELECT code, parent AS other FROM ({_edge_rows(meta, scheme, chain['sibling'])[0]})"
+             if chain["sibling"] else "SELECT NULL AS code, NULL AS other WHERE false")
+    through = " UNION ALL ".join(vias) if vias else "SELECT NULL AS code, NULL AS parent, NULL AS via WHERE false"
+    invariant = chain["invariant"]
+    common = (f"""common AS (
+  SELECT c.line, v.value FROM comp c JOIN vals v ON v.code = c.code AND v.field = {lit(invariant)}
+  GROUP BY c.line, v.value
+  HAVING count(DISTINCT c.code) = (SELECT count(*) FROM comp c2 WHERE c2.line = c.line)),
+commons AS (SELECT line, list(value ORDER BY value) AS common FROM common GROUP BY line),"""
+              if invariant else "commons AS (SELECT NULL AS line, []::VARCHAR[] AS common WHERE false),")
+    return f"""WITH RECURSIVE
+{held_cte(meta)},
+{facet_cte(meta, chain["facet_by"])},
+sp AS (SELECT DISTINCT * FROM ({' UNION ALL '.join(spine)})),
+cr AS ({cross}),
+via AS ({through}),
+nb(a, b) AS (SELECT DISTINCT * FROM (SELECT code, parent FROM sp UNION ALL SELECT parent, code FROM sp
+             UNION ALL SELECT code, other FROM cr UNION ALL SELECT other, code FROM cr)),
+lab(code, l) AS (SELECT a, min(least(a, b)) FROM nb GROUP BY a
+  UNION SELECT n.b, min(w.l) FROM lab w JOIN nb n ON n.a = w.code GROUP BY n.b),
+comp AS (SELECT code, min(l) AS line FROM lab GROUP BY code),
+size AS (SELECT line, count(*) AS n FROM comp GROUP BY line),
+up(code, anc, d, n) AS (
+  SELECT c.code, c.code, 0, z.n FROM comp c JOIN size z USING (line)
+  UNION SELECT u.code, s.parent, u.d + 1, u.n FROM up u JOIN sp s ON s.code = u.anc WHERE u.d < u.n),
+depth AS (SELECT code, max(d) AS depth FROM up GROUP BY code),
+parents AS (
+  SELECT s.code, s.parent, d.depth AS pd, list(s.f ORDER BY s.k) AS fields,
+         row_number() OVER (PARTITION BY s.code ORDER BY d.depth DESC, s.parent) AS r
+  FROM (SELECT DISTINCT code, parent, f, k FROM sp) s JOIN depth d ON d.code = s.parent
+  GROUP BY s.code, s.parent, d.depth),
+under AS (SELECT code, parent FROM parents WHERE r = 1),
+also AS (SELECT code, list({{'parent': parent, 'fields': fields}} ORDER BY parent) AS also
+         FROM parents WHERE r > 1 GROUP BY code),
+went AS (SELECT u.code, list(DISTINCT v.via ORDER BY v.via) AS through
+         FROM under u JOIN via v ON v.code = u.code AND v.parent = u.parent GROUP BY u.code),
+ord(code, key) AS (
+  SELECT c.code, [lpad(d.depth::VARCHAR, 6, '0') || c.code] FROM comp c JOIN depth d USING (code)
+   WHERE c.code NOT IN (SELECT code FROM under)
+  UNION ALL
+  SELECT u.code, list_append(o.key, lpad(d.depth::VARCHAR, 6, '0') || u.code)
+    FROM ord o JOIN under u ON u.parent = o.code JOIN depth d ON d.code = u.code),
+{common}
+onspine AS (SELECT DISTINCT code FROM (SELECT code FROM sp UNION ALL SELECT parent FROM sp)),
+steps AS (
+  SELECT c.line, coalesce(m.common, []::VARCHAR[]) AS common,
+         CASE WHEN o2.code IS NULL THEN 'alongside' ELSE 'spine' END AS kind,
+         d.depth, c.code, n.title, n.path, coalesce(f.text, '') AS facets, u.parent AS under,
+         coalesce(a.also, []) AS also, coalesce(w.through, []::VARCHAR[]) AS through, o.key,
+         o.key IS NULL AS cycle
+  FROM comp c JOIN depth d USING (code) JOIN nodes n USING (code)
+  LEFT JOIN ord o USING (code) LEFT JOIN under u USING (code) LEFT JOIN also a USING (code)
+  LEFT JOIN went w USING (code) LEFT JOIN facet f USING (code) LEFT JOIN commons m ON m.line = c.line
+  LEFT JOIN onspine o2 USING (code))
+SELECT line, common, kind, depth, code, title, path, facets, under, also, through, cycle FROM steps
+ORDER BY line, kind DESC, key IS NULL, key, depth, code"""
+
+
+def outline_sql(meta: dict, names: list[str]) -> tuple[str, list[str]]:
+    """A pattern page's outline: every distinct prefix of every match, merged by position across `names`,
+    in reading order (`views.Context.outline`), and one count query per pattern."""
+    facet_by = next((meta["patterns"][n]["facet_by"] for n in names), ["status"])
+    matches, prefixes, counts = [], [], []
+    for k, name in enumerate(names):
+        sql, named = match_sql(meta["patterns"][name], name)
+        matches.append(f"m{k} AS ({sql})")
+        prefixes += [f"SELECT [{', '.join(named[:j])}] AS key FROM m{k}" for j in range(1, len(named) + 1)]
+        counts.append(f"WITH RECURSIVE {held_cte(meta)}, m AS ({sql}) SELECT count(*) AS n FROM m")
+    sql = f"""WITH RECURSIVE
+{held_cte(meta)},
+{facet_cte(meta, facet_by)},
+{', '.join(matches)},
+pre AS (SELECT DISTINCT key FROM ({' UNION ALL '.join(prefixes)}))
+SELECT len(p.key) - 1 AS depth, n.code, n.title, n.path, coalesce(f.text, '') AS facets
+FROM pre p JOIN nodes n ON n.code = p.key[-1] LEFT JOIN facet f ON f.code = n.code
+ORDER BY p.key"""
+    return sql, counts
+
+
+def spine_prose(meta: dict, relations: list[str]) -> str:
+    """`chains._spine`: the spine relations named in prose, a pattern with its match."""
+    pats = meta["patterns"]
+    fields = [f"`{f}` (`{pats[f]['match']}`)" if f in pats else f"`{f}:`" for f in relations]
+    return " and ".join(fields) if len(fields) < 3 else ", ".join(fields[:-1]) + f" and {fields[-1]}"
+
+
+def relation_word(meta: dict, scheme: str, name: str) -> str:
+    """`chains._relation_word`: a reference's label, lowercased first, else the name with spaces."""
+    label = meta["schemes"][scheme].get("references", {}).get(name, {}).get("label", "").strip()
+    return label[0].lower() + label[1:] if label else name.replace("_", " ")
+
+
+def views(meta: dict) -> list[dict]:
+    """Every chain and every pattern page as a manifest entry: what the layout needs, and the SQL."""
+    out = []
+    for name, chain in meta["chains"].items():
+        out.append({"kind": "chain", "name": name, "title": chain["title"], "blurb": chain["blurb"],
+                    "output": chain["output"], "scheme": chain["scheme"], "invariant": chain["invariant"],
+                    "relation": chain["relation"], "spine": spine_prose(meta, chain["relation"]),
+                    "words": {r: relation_word(meta, chain["scheme"], r) for r in chain["relation"]},
+                    "sql": chain_sql(meta, name)})
+    pages: dict[str, list[str]] = {}
+    for name, p in meta["patterns"].items():
+        if p["output"] and p["layout"] == "outline":
+            pages.setdefault(p["output"], []).append(name)
+    for output, names in pages.items():
+        first = next((meta["patterns"][n] for n in names if meta["patterns"][n]["title"]), meta["patterns"][names[0]])
+        sql, counts = outline_sql(meta, names)
+        out.append({"kind": "outline", "name": names[0], "title": first["title"], "blurb": next(
+            (meta["patterns"][n]["blurb"] for n in names if meta["patterns"][n]["blurb"]), ""), "output": output,
+            "patterns": [{"name": n, "match": meta["patterns"][n]["match"]} for n in names],
+            "sql": sql, "counts": counts})
+    return out
+
+
+if __name__ == "__main__":
+    import sys
+    print(json.dumps(views(json.loads(open(sys.argv[1]).read())), indent=1))

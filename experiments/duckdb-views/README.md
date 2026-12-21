@@ -1,6 +1,14 @@
 <!-- experiments/duckdb-views/README.md -->
 # Spike: any record page, rendered in the browser by DuckDB-WASM over sharded Parquet
 
+> **Promoted.** What this spike built is mantle now: the page is `src/`,
+> the data build is the `mantle` package (`mantle/record_meta.py`,
+> `views.py`, `make_data.py`, `graph_sql.py`, `graph_data.py`), the build
+> and check scripts are in `scripts/`, the tests in `tests/`
+> (ADR-012). Names below without a directory are those files. What
+> stays here is what the spike measured: this README, `results/`,
+> `measure.mjs`, and nucleation's `views.yaml`.
+
 **Question.** Can every page of a record be rendered on demand in the
 browser, from a few data files on GitHub Pages, without rendering pages
 ahead of time, and with a bounded payload per page (ADR-001's R3)? The
@@ -20,10 +28,8 @@ at 1× and 10× the record.
   each declared sort and filter, linearly, but not with the number of
   pages.
 
-This pipeline also builds mantle's own record site (ADR-011): the Pages
-workflow on `main` runs it on this repository's record, with the views in
-the root `views.yaml` and the versions in `requirements.txt`, and
-publishes it at <https://dmarx.github.io/mantle/>.
+The same code builds mantle's own record site (ADR-011), published at
+<https://dmarx.github.io/mantle/> by `scripts/build-site.sh`.
 
 The nucleation copy was at <https://dmarx.github.io/mantle/duckdb-views/>,
 deployed from the `gh-pages` branch. A repository has one Pages site, so
@@ -49,8 +55,8 @@ Every page has a search bar, and `#/search` searches the record's bodies.
 The bar chooses the engine: **Blink8M**, by meaning (the blink-8M static
 model; the default), or **BM25**, by keyword. The search is
 static-search's (`../static-search`, whose README has the method, the
-quality and the costs); this site bundles its `web/src/search.js` and
-serves its indexes from `site/search/`.
+quality and the costs); the page bundles `src/search.js` and serves the
+indexes from `site/search/`.
 - A BM25 search fetches about 177 KB the first time, and never the Blink8M
   index. "Similar" and "Lift by links" are Blink8M's.
 - The Blink8M index (22 MB) downloads once per visit, the first time the
@@ -139,8 +145,8 @@ must render the markdown Node does. `results/graph-views.md` has the
 details, the cycle, and what the compiler had to learn.
 
 ```bash
-node check-graph.mjs --data site/data --record PATH/TO/nucleation
-node check-graph.mjs --data site/data --url https://dmarx.github.io/mantle/duckdb-views/
+node scripts/check-graph.mjs --data site/data --record PATH/TO/nucleation
+node scripts/check-graph.mjs --data site/data --url http://localhost:8000/
 ```
 
 ## How a page stays bounded
@@ -240,14 +246,14 @@ markdown-it adds about 44 KB gzipped to `app.js`, which is now 98 KB.
   profile, then the next page in the same visit, then a warm visit in the
   same profile.
 
+From the repository root, with `pip install -e .` and `npm ci`:
+
 ```
-python record_meta.py --root PATH/TO/nucleation --out record-meta.json   # needs luria
-python make_data.py --db nuc.db --meta record-meta.json                 # site/data/
-python make_data.py --db nuc.db --meta record-meta.json --out site/data10 --copies 10
-python -m pytest tests && npm install && npm test
-npm run build                                         # also copies ../static-search/web/data to site/search/
-SKIP_QUARTZ=1 node measure.mjs 3
-SKIP_QUARTZ=1 LIVE=https://dmarx.github.io/mantle/duckdb-views/ node measure.mjs 3
+python -m mantle.record_meta --root PATH/TO/nucleation --out build/record-meta.json
+python -m mantle.make_data --db nuc.db --meta build/record-meta.json --views experiments/duckdb-views/views.yaml
+python -m mantle.make_data --db nuc.db --meta build/record-meta.json --views experiments/duckdb-views/views.yaml --out site/data10 --copies 10
+npm run build
+SKIP_QUARTZ=1 node experiments/duckdb-views/measure.mjs 3
 ```
 
 ## Results, round 5: graph views (2026-12-20, median of 3, on Pages)
@@ -374,7 +380,7 @@ From `results/measure-sharded-live.json`; the local run
     record brings its own (`--views`; mantle's is the root `views.yaml`).
     A scheme with no documents yet is an empty view, with no shards.
 14. **A site built without the search index offers no search.**
-    `build.mjs` tells the page whether it copied one; without one the
+    `build.mjs` tells the page whether it found one; without one the
     search bar and the "Similar" links are hidden and `#/search` says why.
 
 ## Not covered

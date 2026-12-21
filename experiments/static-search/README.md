@@ -1,5 +1,17 @@
 # Static-embedding search over a luria record
 
+> **Promoted.** The search this spike chose is mantle's now: the index
+> build is `mantle/search/` (`index.py` was `build_site.py`, `models.py`
+> was `fetch_models.py`; `corpus.py`, `encoder.py`, `ivf.py`, `layout.py`,
+> `rank.py`, `reference.py`), the browser side is `src/search.js` and
+> `src/core/`, the BM25 build is `scripts/build-bm25.mjs`, the site check
+> is `scripts/check-search.mjs`, and the tests are in `tests/` (ADR-012).
+> Names below without a directory are those files. What stays here is
+> what the spike measured: this README, `results/`, the evaluation
+> harnesses (`evaluate*.py`, `make_vectors.py`, `web/evaluate-bm25.mjs`,
+> `web/measure.mjs`), the query set, and the expected answers on
+> nucleation (`expected.py`, `web/expected-bm25.mjs`).
+
 Can a static site search record *bodies*, not just titles? This spike
 measures retrieval quality, then runs the search in a browser page. It
 compares three static embedding models with BM25 on nucleation's record
@@ -13,23 +25,25 @@ confirms.
 
 ## Run
 
-    pip install -r requirements.txt
-    python fetch_models.py                 # ~285 MB into ./models, pinned revisions
-    python -m pytest -q                    # encoder.py vs model2vec; corpus cleaning
+From this directory, after `pip install -e "../..[test,experiments]"`:
+
+    python -m mantle.search.models         # ~285 MB into the root's models/, pinned revisions
+    python -m pytest -q ../..              # encoder.py vs model2vec; corpus cleaning; the rest
     python evaluate.py --db PATH/TO/export.db --out out
 
 For search in the site (see "In the browser" below):
 
     python evaluate_ivf.py --db PATH/TO/export.db    # cluster/probe sweep -> out/ivf.md
     python evaluate_graph.py --db PATH/TO/export.db  # the link lift -> out/graph.md
-    python build_site.py --db PATH/TO/export.db      # web/data/, out/expected.json, out/corpus.json
-    (cd web && node build-bm25.mjs)                  # keyword index into web/data/, out/expected-bm25.json
-    (cd web && node evaluate-bm25.mjs)               # BM25 quality against bm25s's
-    python make_vectors.py --db PATH/TO/export.db    # web/tests/wordpiece-vectors.json
-    cd web && npm install && npm test                # tokenizer and ranking
-    (cd ../../duckdb-views && npm run build)         # the site, with web/data as site/search/
-    node check.mjs                                   # the site agrees with reference.py and the BM25 build
-    node measure.mjs 3                               # results/measure-site-*.json
+    python -m mantle.search.index --db PATH/TO/export.db --out ../../site/search --corpus out/corpus.json
+    python write_corpus.py --db PATH/TO/export.db    # out/title-set.json (and out/corpus.json)
+    python expected.py --db PATH/TO/export.db        # out/expected.json, from reference.py
+    node web/expected-bm25.mjs                       # the BM25 index into site/search/, out/expected-bm25.json
+    node web/evaluate-bm25.mjs                       # BM25 quality against bm25s's
+    python make_vectors.py --db PATH/TO/export.db    # the root's tests/wordpiece-vectors.json
+    (cd ../.. && npm ci && npm test && npm run build)   # tokenizer and ranking; the site
+    node ../../scripts/check-search.mjs out/expected.json out/expected-bm25.json
+    node web/measure.mjs 3                           # web/results/measure-site-*.json
 
 `--db` is a `luria export` database. `out/` gets `metrics.json`,
 `ranks.json` and `report.md`, which lists each query's rank and the top three
@@ -131,11 +145,10 @@ model on one CPU thread. BM25 indexes them in 8 s.
 
 ## In the browser
 
-The search runs in the duckdb-views site, as its `#/search` route and a
-search bar on every page: <https://dmarx.github.io/mantle/duckdb-views/#/search>.
-This experiment owns the search code, the site imports it:
-- `web/src/search.js`: fetching and the search API;
-- `web/src/core/`: WordPiece, query vectors, ranking.
+The search runs in mantle's page, as its `#/search` route and a search
+bar on every page:
+- `src/search.js`: fetching and the search API;
+- `src/core/`: WordPiece, query vectors, ranking.
 
 It uses no DuckDB and no WASM: the search is a dot product, so plain JS
 over `fetch` is enough. A visit that only searches never starts the site's
@@ -199,11 +212,11 @@ The same exhaustive search, with the lift at several strengths:
   want.
 - So the lift is offered, not imposed.
 
-**Checked against the reference.** `build_site.py` writes the files
+**Checked against the reference.** `index.py` writes the files
 (format in `layout.py`). `reference.py` searches them the same way in numpy
-(`rank.py`), and writes 191 searches to `out/expected.json`: queries,
+(`rank.py`), and `expected.py` writes 191 of its searches to `out/expected.json`: queries,
 "similar to" documents, far pages, and each option alone and together.
-`check.mjs` runs them through the site and requires the same token ids,
+`scripts/check-search.mjs` runs them through the site and requires the same token ids,
 totals, result order, titles and scores (within 1e-9). It passes 191/191,
 locally and on Pages.
 
@@ -239,7 +252,7 @@ evaluation measured.
 
 ### The clustered alternative, measured and set aside
 
-`build_site.py --clusters 512 --nprobe 16` builds an inverted-file layout:
+`python -m mantle.search.index --clusters 512 --nprobe 16` builds an inverted-file layout:
 chunks grouped by k-means, and a query reads only the clusters whose
 centroids score best, one Range request each. `search.js` serves such a
 build as is (its `nprobe` option; the site searches as built). It was
@@ -310,9 +323,9 @@ The site's search bar has two engines: **Blink8M** (by meaning, the
 default, above) and **BM25** (by keyword), as `engine=bm25` in the route.
 Numbers are in `results/bm25.md`.
 
-- **One text pipeline, built in Node.** `web/src/core/bm25.js` turns text
+- **One text pipeline, built in Node.** `src/core/bm25.js` turns text
   into terms: runs of two or more Unicode letters or digits, lowercased,
-  stemmed by `porter2.js`. `web/build-bm25.mjs` builds the index with those
+  stemmed by `porter2.js`. `scripts/build-bm25.mjs` builds the index with those
   functions, so a document's terms and a query's come from the same code.
   Python only cleans the text (`write_corpus.py`, the cleaning `corpus.py`
   does for Blink8M), which a query never goes through.

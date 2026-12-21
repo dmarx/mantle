@@ -1,0 +1,10 @@
+# .gitignore
+# Built: `luria export` (build/), the site (site/), and the embedding model
+# the search index is built with (models/, fetched pinned by revision).
+build/
+site/
+models/
+node_modules/
+__pycache__/
+.pytest_cache/
+*.egg-info/

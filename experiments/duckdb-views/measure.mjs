@@ -20,7 +20,7 @@ import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { serve } from "./serve.mjs";
+import { serve } from "../../scripts/serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? "playwright");
 const RUNS = Number(process.argv[2] ?? 3);
@@ -125,7 +125,7 @@ if (LIVE) {
   for (const t of TARGETS) results.push(await target({ ...t, name: `${t.name}, on Pages`, url: `${LIVE}${t.hash}`, ready: spikeReady }));
 } else {
   const tally = { bytes: 0, responses: 0 };
-  const server = serve(8131, "site", { gzipWasm: true, tally });
+  const server = serve(8131, new URL("../../site", import.meta.url).pathname, { gzipWasm: true, tally });
   try {
     for (const t of TARGETS) results.push(await target({ ...t, url: `http://localhost:8131/${t.hash}`, ready: spikeReady, tally }));
   } finally {
