@@ -77,6 +77,14 @@ def family(con: duckdb.DuckDBPyConnection, name: str, queries: list[tuple[str, P
                 f"largest footer {max((f for _, f in sizes), default=0):,}")  # a scheme with no documents yet writes none
 
 
+def filter_value(value: str, n: int, offset: int, declared: dict) -> dict:
+    """A filter value as the manifest lists it: the record's label, meaning and
+    tone for it (a tone only where the record gives one), and where it starts."""
+    d = declared.get(value, {})
+    entry = {"value": value, "label": d.get("label", value), "blurb": d.get("blurb", ""), "n": n, "offset": offset}
+    return {**entry, "tone": d["tone"]} if "tone" in d else entry
+
+
 def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,
                shard_rows: int) -> dict:
     """A view's copies, one per sort and one per filter and sort, and its manifest entry."""
@@ -108,9 +116,8 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
         declared = {v["value"]: v for v in f.values}
         counts = con.execute(f"""SELECT {ident(f.field)}, count(*), sum(count(*)) OVER (ORDER BY {group(f.field)}) - count(*)
             FROM vrows WHERE {ident(f.field)} IS NOT NULL GROUP BY 1 ORDER BY {group(f.field)}""").fetchall()
-        filters.append({"field": f.field, "label": f.label, "values": [
-            {"value": v, "label": declared.get(v, {}).get("label", v), "blurb": declared.get(v, {}).get("blurb", ""),
-             "n": c, "offset": o} for v, c, o in counts]})
+        filters.append({"field": f.field, "label": f.label,
+                        "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
             "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
             "sorts": view.sorts, "filters": filters}
@@ -168,7 +175,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     entries = [write_view(con, v, target, many, page_size, shard_rows)
                for v in resolve(OmegaConf.to_container(OmegaConf.load(views)), record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
-    manifest = {"pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
+    manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "graphs": graph_data.write(con, record, target)}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
