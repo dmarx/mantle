@@ -155,8 +155,12 @@ async function renderList(db, state, manifest) {
       else {
         const m = meaning.get(c.name)?.get(v);
         if (meaning.has(c.name) && v) td.append(el("span", { class: "pill", "data-value": v }, v));
-        else if (typeof v === "string" && v.length > 120) td.append(el("span", { class: "clamp" }, v));
-        else td.textContent = v ?? "";
+        else if (v !== null && v !== undefined) {
+          // The same inline markdown a document's fields get; renderField's output is safe HTML.
+          const cell = el("span", typeof v === "string" && v.length > 120 ? { class: "clamp" } : {});
+          cell.innerHTML = renderField(v, manifest.schemes);
+          td.append(cell);
+        }
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
       row.append(td);

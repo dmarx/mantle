@@ -76,6 +76,15 @@ describe("comments", () => {
 });
 
 describe("renderField", () => {
+  it("leaves no markdown syntax in a summary as a list shows it", () => {
+    // ADR-005's summary, which the list showed as raw text before it rendered fields.
+    const html = renderField("Proposed. Each unit ([NU-ADR-071](https://github.com/dmarx/nucleation/blob/main/record/decisions.d/ADR-071.md)) "
+      + "goes in `record/procedures.d/`, **squash-merged**.", SCHEMES);
+    expect(html).toContain('<a href="https://github.com/dmarx/nucleation/blob/main/record/decisions.d/ADR-071.md" rel="noopener" target="_blank">NU-ADR-071</a>');
+    expect(html).not.toContain("#/doc/ADR-071");
+    expect(html).toContain("<code>record/procedures.d/</code>");
+    expect(html).not.toMatch(/\]\(|`|\*\*/);
+  });
   it("renders a string field as inline markdown, codes linked, no paragraph", () => {
     expect(renderField("rests on [ADR-1](ADR-1.md) and LIT-2", SCHEMES)).toBe(
       'rests on <a href="#/doc/ADR-1" data-doc="ADR-1">ADR-1</a> and <a href="#/doc/LIT-2" data-doc="LIT-2">LIT-2</a>');
