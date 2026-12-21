@@ -357,6 +357,11 @@ From `results/measure-sharded-live.json`; the local run
 11. **A correlated `EXISTS` per pattern hop** ran the engine out of memory;
     the same hop as a join on equalities takes milliseconds. So did
     `x IN (…) OR x IN (…)`, which took 54 s until it became a join.
+12. **DuckDB-WASM forgets a URL-registered file it failed to open.** A
+    later query naming it finds nothing ("No files found that match the
+    pattern"), and neither message says the server answered 404. A failed
+    query drops its files to register them afresh, and asks the server what
+    it answered (`src/core/fetch-failure.js`).
 
 ## Not covered
 
