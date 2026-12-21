@@ -6,10 +6,16 @@ default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
   filters: [status]
-# Which of the record's status groups (luria.yaml, `fields.status.groups`)
-# each pill colour shows. luria gives no group name a meaning (LU-ADR-167),
-# so the mapping is this site's. A grouped value in neither is `other`;
-# with no `tones`, every pill is neutral (ADR-014).
-tones:
-  active: citable
-  pending: undecided
+# Optional: which fields' values show as pills, and how (ADR-016). Each field
+# lists rules, first match wins: `group` (a status group from luria.yaml) or
+# `values` (the values themselves), a `color` (any CSS colour), and an
+# optional `label` to show in place of the value. A value no rule matches is
+# a plain pill; a field not listed here, or no `pills` at all, is plain text.
+pills:
+  status:
+    - group: citable
+      color: "#3b7d3a"
+    - group: undecided
+      color: "#b07d1a"
+    - values: [Superseded, Rejected]
+      color: "#8a8478"
