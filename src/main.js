@@ -52,20 +52,18 @@ const named = (v) => (v.label.toLowerCase() === v.value.toLowerCase() ? v.label 
 
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
-  const table = el("table", { class: "views" });
-  table.append(el("thead"), el("tbody"));
-  const head = el("tr");
-  for (const h of ["View", "Code", "Documents", "What it is"]) head.append(el("th", { scope: "col" }, h));
-  table.tHead.append(head);
+  const cards = el("ul", { class: "kinds" });
   for (const v of manifest.views) {
-    const tr = el("tr", { "data-view": v.name });
-    const name = el("td");
-    name.append(el("a", { href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title));
-    tr.append(name, el("td", {}, v.scheme), el("td", { class: "n" }, v.n), el("td", {}, v.blurb));
-    table.tBodies[0].append(tr);
+    const li = el("li", { "data-view": v.name, title: v.blurb });
+    if (!v.n) li.classList.add("empty");
+    const head = el("div", { class: "head" });
+    head.append(el("a", { class: "title", href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title),
+      el("span", { class: "count", "aria-label": `${v.n} documents` }, v.n));
+    li.append(head, el("span", { class: "scheme" }, v.scheme), el("p", { class: "about" }, v.blurb));
+    cards.append(li);
   }
   const nodes = [el("h1", {}, "Browse"),
-    el("p", {}, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), table];
+    el("p", { class: "blurb" }, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), cards];
   if (manifest.graphs?.length) {
     const lines = el("table", { class: "views" });
     lines.append(el("thead"), el("tbody"));
@@ -155,8 +153,10 @@ async function renderList(db, state, manifest) {
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
       else {
-        td.textContent = v ?? "";
         const m = meaning.get(c.name)?.get(v);
+        if (meaning.has(c.name) && v) td.append(el("span", { class: "pill", "data-value": v }, v));
+        else if (typeof v === "string" && v.length > 120) td.append(el("span", { class: "clamp" }, v));
+        else td.textContent = v ?? "";
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
       row.append(td);
@@ -181,8 +181,9 @@ async function renderList(db, state, manifest) {
   heading.append(" ", el("span", { class: "code" }, view.scheme));
   const label = el("label", {}, "Show ");
   label.append(filter);
-  const nodes = [heading, el("p", { class: "blurb" }, view.blurb), ...(view.filters.length ? [label] : []),
-    ...(legend.childElementCount > 1 ? [legend] : []), nav, table];
+  const toolbar = el("div", { class: "toolbar" });
+  toolbar.append(...(view.filters.length ? [label] : []), ...(legend.childElementCount > 1 ? [legend] : []));
+  const nodes = [heading, el("p", { class: "blurb" }, view.blurb), toolbar, nav, table];
   return { title: `${view.title} · mantle`, nodes };
 }
 
@@ -198,15 +199,15 @@ async function renderDoc(db, { code }, manifest) {
   const [[doc], links] = await Promise.all([
     db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest))]);
   if (!doc) throw new Error(`no document has code \`${code}\``);
-  const head = el("header");
+  const head = el("header", { class: "doc-head" });
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
-  const line = el("p", {}, `${doc.code} · `);
+  const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    ` · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`);
+    " / ", el("span", { class: "code" }, doc.code), el("span", { class: "pill" }, doc.status), ...(doc.date ? [el("span", {}, doc.date)] : []));
   head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);
-  const fields = el("dl");
+  const fields = el("dl", { class: "facts" });
   for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
     if (shown.has(k)) continue;
     const dd = el("dd");
@@ -220,20 +221,34 @@ async function renderDoc(db, { code }, manifest) {
     sec.append(el("h2", {}, `${heading} (${mine.length})`));
     const ul = el("ul");
     for (const l of mine) {
-      const li = el("li", {}, `${l.relation}: `);
-      li.append(docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
+      const li = el("li");
+      li.append(el("span", { class: "rel" }, l.relation), docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
       ul.append(li);
     }
-    sec.append(ul);
+    sec.append(mine.length ? ul : el("p", { class: "none" }, d === "out" ? "No typed links from here" : "Nothing links here"));
     sections.push(sec);
   }
   const text = body(doc.body, manifest.schemes);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
-  const related = el("p", { class: "related" });
-  if (SEARCH_INDEX) related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
-    el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code, near: doc.code }) }, "Similar among its links"));
-  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, title, related, fields, text, ...sections] };
+  const related = el("section", { class: "related" });
+  if (SEARCH_INDEX) {
+    const ul = el("ul");
+    for (const [label, opts] of [["Similar documents", { like: doc.code }], ["Similar among its links", { like: doc.code, near: doc.code }]]) {
+      const li = el("li");
+      li.append(el("a", { href: searchHref(parseSearch("#/search"), opts) }, label));
+      ul.append(li);
+    }
+    related.append(el("h2", {}, "Explore"), ul);
+  }
+  head.append(title);
+  const article = el("article");
+  article.append(...(fields.childElementCount ? [fields] : []), text);
+  const aside = el("aside");
+  aside.append(...sections, ...(SEARCH_INDEX ? [related] : []));
+  const grid = el("div", { class: "doc" });
+  grid.append(article, aside);
+  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, grid] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.
@@ -349,7 +364,7 @@ async function renderSearch(state) {
   const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
   for (const [code, title, score] of r.results) {
     const li = el("li");
-    li.append(docLink(code, `${code} ${title}`), " ", el("span", { class: "score" }, score.toFixed(3)), " ",
+    li.append(el("span", { class: "code muted" }, code), docLink(code, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
       el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
     list.append(li);
   }
