@@ -33,7 +33,7 @@
     #search label { font-size: .85rem; white-space: nowrap; }
     #busy { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); display: flex; gap: .4rem;
       align-items: center; font-size: .8rem; opacity: .8; pointer-events: none; white-space: nowrap; }
-    #busy[hidden], #search label[hidden] { display: none; }
+    #busy[hidden], #search[hidden], #search label[hidden] { display: none; }
     .spinner { width: 1rem; height: 1rem; border: 2px solid #8886; border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

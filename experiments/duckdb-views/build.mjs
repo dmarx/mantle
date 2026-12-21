@@ -7,21 +7,23 @@ import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
+// The semantic search's index (static-search's build_site.py writes it) is
+// served from site/search/. A site built without it (the record site, until
+// its index is built in CI) is told so, and offers no search (DP-015).
+const SEARCH = "../static-search/web/data";
+const searchIndex = existsSync(SEARCH);
 mkdirSync("site", { recursive: true });
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site",
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
 copyFileSync("index.html", "site/index.html");
 
-// The semantic search's index (static-search's build_site.py writes it) is
-// served from site/search/. Without it, the search route says so.
-const SEARCH = "../static-search/web/data";
-if (existsSync(SEARCH)) cpSync(SEARCH, "site/search", { recursive: true });
-else console.warn(`no ${SEARCH}: run static-search's build_site.py for the search index`);
+if (searchIndex) cpSync(SEARCH, "site/search", { recursive: true });
+else console.warn(`no ${SEARCH}: building without search; run static-search's build_site.py for its index`);
 
 // The Parquet extension, served from this site so a page names no third
 // party (R8). DuckDB asks for <repository>/<version>/<platform>/…; the

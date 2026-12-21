@@ -74,7 +74,7 @@ def family(con: duckdb.DuckDBPyConnection, name: str, queries: list[tuple[str, P
            row_group: int, stats: list[str]) -> None:
     sizes = [write(con, q, p, row_group, stats) for q, p in queries]
     logger.info(f"{name}: {len(sizes)} files, {sum(s for s, _ in sizes):,} bytes, "
-                f"largest footer {max(f for _, f in sizes):,}")
+                f"largest footer {max((f for _, f in sizes), default=0):,}")  # a scheme with no documents yet writes none
 
 
 def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,

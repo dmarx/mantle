@@ -1,26 +1,21 @@
-# Publish the record as a browsable site on GitHub Pages (LU-ADR-042).
+# Publish the record as a browsable site on GitHub Pages, built by mantle
+# (ADR-011) rather than by luria's Quartz action (LU-ADR-042).
 #
-# `luria site` stages every page the record publishes — the decisions, the
-# principles document, the devlog books, the reports — with paths preserved,
-# so the relative links `luria link --fix` already wrote keep resolving. The
-# composite action builds that vault with a pinned Quartz, which gives the
-# citations a graph and backlinks without anyone maintaining either.
+# The site is experiments/duckdb-views: a static page that runs each list and
+# document as a query, in the browser, over Parquet built from the record.
+# `luria export` writes the record as a database; record_meta.py reads what
+# the configuration says each scheme is; make_data.py writes the Parquet the
+# views in views.yaml (at the root) read; build.mjs bundles the page. The
+# search index is not built here yet, so the site says it has none.
 #
-# The site is built from the committed views, so it builds after the job
-# that commits them: `workflow_run` fires when the Docs workflow completes on
-# the default branch, by which time its generation job has pushed the
-# regenerated views, and the checkout is the head of the default branch. A
-# pull request builds nothing — a branch carries no views of its own
-# (LU-ADR-068). If you rename the Docs workflow, rename it here too.
+# The site is built from the committed record, so it builds after the job
+# that commits the regenerated views: `workflow_run` fires when the Docs
+# workflow completes on the default branch, and the checkout is the head of
+# the default branch. A pull request builds nothing. If you rename the Docs
+# workflow, rename it here too.
 #
-# Before the first deploy succeeds, set Settings → Pages → Source to
-# "GitHub Actions". That is a repository setting; no file in the repository
-# can turn it on, and until it is on the `deploy` job fails with "Pages is
-# not enabled" while `build` stays green.
-#
-# Delete this file if you would rather not publish. Nothing else depends on
-# it — `luria site` is a build step, and the record it reads is the record
-# every other command reads.
+# Settings → Pages → Source must be "GitHub Actions"; no file in the
+# repository can turn that on.
 name: Pages
 
 on:
@@ -47,12 +42,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - id: site
-        # Pin a released tag once you depend on this in anger.
-        uses: dmarx/luria/actions/site@main
+      - name: Install the data build
+        run: pip install -r experiments/duckdb-views/requirements.txt
+      - name: Export the record
+        run: luria export -o build/record.sqlite
+      - name: Write the site's data
+        working-directory: experiments/duckdb-views
+        run: |
+          python record_meta.py --root ../.. --out ../../build/record-meta.json
+          python make_data.py --db ../../build/record.sqlite --meta ../../build/record-meta.json \
+            --views ../../views.yaml --out site/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: experiments/duckdb-views/package-lock.json
+      - name: Build the page
+        working-directory: experiments/duckdb-views
+        run: |
+          npm ci
+          node build.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ steps.site.outputs.path }}
+          path: experiments/duckdb-views/site
 
   # Separate from the build because it is the only job that needs to write.
   deploy:

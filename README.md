@@ -14,7 +14,9 @@ has to satisfy: [ADR-001](record/decisions.d/ADR-001.md).
 the spikes the design rests on: `duckdb-views` renders a record's lists,
 documents and graph views in the browser with DuckDB-WASM, and
 `static-search` searches its bodies by meaning (Blink8M) and by keyword
-(BM25). Each README there says what it answered and what it cost.
+(BM25). Each README there says what it answered and what it cost. This
+record's own site on Pages is built by `duckdb-views`, not by Quartz
+([ADR-011](record/decisions.d/ADR-011.md)).
 
 ## The record
 
