@@ -65,7 +65,9 @@ function rewriteLinks(md) {
   md.renderer.rules.link_open = (tokens, i, _opts, env) => {
     const href = tokens[i].attrGet("href") ?? "";
     (env.closes ??= []);
-    const code = href.startsWith("#/doc/") ? href.slice(6) : href.match(CODE_FILE)?.[1];
+    // Only a relative path is a document of this record: an absolute URL to a file
+    // named like a code (another record's ADR-071.md) is that record's, not ours.
+    const code = href.startsWith("#/doc/") ? href.slice(6) : EXTERNAL.test(href) ? null : href.match(CODE_FILE)?.[1];
     if (code) {
       env.closes.push("</a>");
       return `<a href="#/doc/${esc(code)}" data-doc="${esc(code)}">`;
