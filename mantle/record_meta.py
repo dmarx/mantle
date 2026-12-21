@@ -39,20 +39,6 @@ def _values(vocab) -> list[dict]:
             for k, m in (vocab.values_by_name or {}).items()]
 
 
-def _about(vocab, schemes) -> tuple[str, str]:
-    """A vocabulary's label and blurb: its own, else the scheme it is sourced from.
-
-    A sourced vocabulary is described by its scheme, so `source: TAG` alone is the
-    whole entry; luria 2.2.0 leaves its label and blurb empty rather than reading them
-    off the scheme, so mantle does (ADR-016) until it runs a luria that does
-    (dmarx/luria#468).
-    """
-    source = schemes.get(vocab.source or "")
-    label = vocab.label or (source.title if source else "") or vocab.field
-    blurb = vocab.blurb or (source.blurb if source else "") or ""
-    return label, " ".join(blurb.split())
-
-
 def _default(value) -> str | list[str] | None:
     """A default as the export writes values: text, or a list of text for a many-valued field."""
     if value is None:
@@ -67,8 +53,9 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
-            "fields": {v.field: {"label": _about(v, cfg.schemes)[0], "vocabulary": v.name or "",
-                                 "blurb": _about(v, cfg.schemes)[1], "many": bool(v.many), "default": _default(v.default),
+            # A sourced vocabulary's label and blurb are its scheme's, unless it declares its own (LU-ADR-156).
+            "fields": {v.field: {"label": v.label or v.field, "vocabulary": v.name or "",
+                                 "blurb": " ".join((v.blurb or "").split()), "many": bool(v.many), "default": _default(v.default),
                                  "values": _values(v)}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),

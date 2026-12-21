@@ -28,9 +28,7 @@ vocabularies:
     source: TAG
   review-statuses:
     label: Retrospective and postmortem statuses
-    blurb: Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced
-      by a fuller review of the same change or period (the decision adopting nucleation's retrospective
-      process).
+    blurb: Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced by a fuller review of the same change or period (the decision adopting nucleation's retrospective process).
     terms:
       Draft:
         label: Draft
@@ -55,9 +53,7 @@ journals:
     output: docs/devlog
     granularity: month
     title: Development log
-    blurb: Notes taken during the work, including the ones for the next retrospective (RETRO), tagged
-      `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how
-      they were found out. Each retrospective reads the `retro` entries filed since the last.
+    blurb: Notes taken during the work, including the ones for the next retrospective (RETRO), tagged `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how they were found out. Each retrospective reads the `retro` entries filed since the last.
 code:
   globs: []
   historical:
@@ -71,13 +67,21 @@ schemes:
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
     output: docs/decisions
-    active: Active
     render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: adr-tags
         many: true
@@ -97,8 +101,7 @@ schemes:
           - Active
       reviewed_by:
         label: Reviewed by
-        blurb: the retrospectives and postmortems that review how this decision has worked, derived
-          from their `reviews`, computed for every reader and never stored
+        blurb: the retrospectives and postmortems that review how this decision has worked, derived from their `reviews`, computed for every reader and never stored
         scheme: [RETRO, POSTMORTEM]
         required: false
         many: true
@@ -106,8 +109,7 @@ schemes:
         derived: true
       prompted_by:
         label: Prompted by
-        blurb: the retrospectives and postmortems whose recommendations this decision carries out,
-          derived from their `prompted`, computed for every reader and never stored
+        blurb: the retrospectives and postmortems whose recommendations this decision carries out, derived from their `prompted`, computed for every reader and never stored
         scheme: [RETRO, POSTMORTEM]
         required: false
         many: true
@@ -115,8 +117,7 @@ schemes:
         derived: true
       procedures:
         label: Procedures
-        blurb: the standard operating procedures that carry out this decision's rules step by step,
-          derived from their `implements`, computed for every reader and never stored
+        blurb: the standard operating procedures that carry out this decision's rules step by step, derived from their `implements`, computed for every reader and never stored
         scheme: SOP
         required: false
         many: true
@@ -128,14 +129,22 @@ schemes:
       A standing value that decisions cite by number, stated as a claim
       someone could disagree with. Read as one page.
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         many: true
         required: true
@@ -163,13 +172,21 @@ schemes:
       only when the process itself is replaced.
     dir: record/procedures.d
     output: docs/procedures
-    active: Active
     render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       tags:
         vocabulary: adr-tags
         many: true
@@ -206,11 +223,20 @@ schemes:
       (the adr-tags vocabulary is read off these documents, LU-ADR-156).
     dir: record/tags.d
     output: docs/tags
-    active: Active
     render: index
     fields:
       status:
         vocabulary: statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
       slug:
         label: Slug
         blurb: the tag's value, as documents spell it in their `tags`
@@ -228,7 +254,6 @@ schemes:
       account is a POSTMORTEM.
     dir: record/retrospectives.d
     output: docs/retrospectives
-    active: Accepted
     render: index
     references:
       reviews:
@@ -258,6 +283,11 @@ schemes:
     fields:
       status:
         vocabulary: review-statuses
+        groups:
+          citable:
+            tags:
+            - Accepted
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
       tags:
         vocabulary: adr-tags
         many: true
@@ -270,12 +300,10 @@ schemes:
         required: false
       discussions:
         label: Discussions
-        blurb: where the retrospective was asked for or held, as URLs (a session, an issue, a pull
-          request thread)
+        blurb: where the retrospective was asked for or held, as URLs (a session, an issue, a pull request thread)
         many: true
         required: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
   POSTMORTEM:
     title: Postmortems
@@ -288,7 +316,6 @@ schemes:
       RETRO.
     dir: record/postmortems.d
     output: docs/postmortems
-    active: Accepted
     render: index
     references:
       reviews:
@@ -318,6 +345,11 @@ schemes:
     fields:
       status:
         vocabulary: review-statuses
+        groups:
+          citable:
+            tags:
+            - Accepted
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
       tags:
         vocabulary: adr-tags
         many: true
@@ -330,12 +362,10 @@ schemes:
         required: true
       discussions:
         label: Discussions
-        blurb: where the review was asked for or held, as URLs (a session, an issue, a pull request
-          thread)
+        blurb: where the review was asked for or held, as URLs (a session, an issue, a pull request thread)
         many: true
         required: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
 remotes:
   LU:
@@ -368,3 +398,13 @@ remotes:
 lint:
   fail_on:
   - workflow-temp-codes
+roles:
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|TAG|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file
+pending: undecided
