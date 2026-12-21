@@ -1,8 +1,12 @@
 # views.yaml
-# The record site's list views (experiments/duckdb-views/views.py says what
-# each key means). Every scheme gets `default`; add an entry under `schemes`
-# to give one its own columns, sorts or filters. Read by the Pages workflow.
+# The record site's views (mantle/views.py and mantle/terms.py say what
+# each key means). Every scheme gets a list view from `default`; add an
+# entry under `schemes` to give one its own columns, sorts or filters.
+# `terms` names the many-valued vocabulary fields that get a term index: a
+# page per value, listing every document that carries it. Read by the
+# Pages workflow.
 default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
   filters: [status]
+terms: [tags]

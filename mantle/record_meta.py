@@ -12,8 +12,9 @@ This reads them with luria's own loader, not a second reading of
 luria.yaml, and writes what the export would need to carry for mantle to
 need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
-- `fields`: each vocabulary field, with `label`, `many`, `default`, and
-  `values` in declared order, each {value, label, blurb};
+- `fields`: each vocabulary field, with `label`, `vocabulary` (its name),
+  `blurb`, `many`, `default`, and `values` in declared order, each
+  {value, label, blurb};
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 A `default` is the value a document has when it doesn't write the field
@@ -49,7 +50,8 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
-            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "default": _default(v.default),
+            "fields": {v.field: {"label": v.label or v.field, "vocabulary": v.name or "",
+                                 "blurb": " ".join((v.blurb or "").split()), "many": bool(v.many), "default": _default(v.default),
                                  "values": _values(v)}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),

@@ -58,7 +58,7 @@ jobs:
         env:
           SITE: ${{ steps.mantle.outputs.path }}
         run: |
-          for f in index.html app.js data/manifest.json search/manifest.json search/bm25.json; do
+          for f in index.html app.js data/manifest.json data/terms.tags.0.parquet search/manifest.json search/bm25.json; do
             test -s "$SITE/$f" || { echo "missing: $f"; exit 1; }
           done
           echo "built: $(du -sh "$SITE" | cut -f1)"
