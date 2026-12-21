@@ -25,8 +25,10 @@ where the record declares chains or patterns, and search by meaning
   and `make_data.py` turn a `luria export` into the Parquet the lists
   and documents read; `graph_sql.py` and `graph_data.py` the graph views
   ([ADR-010](record/decisions.d/ADR-010.md)); `search/` the search index.
-- `scripts/`: `build-site.sh` builds this record's site, as the Pages
-  workflow does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
+- `action.yml`: the GitHub Action that builds a record's site, used by
+  this repository's Pages workflow and by any record's.
+- `scripts/`: `build-site.sh` builds a record's site (this one by
+  default), as the action does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
   the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
   built site against Node and the Python reference.
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
@@ -54,6 +56,17 @@ node scripts/serve.mjs 8000 site
 
 ```bash
 python -m pytest && npm test
+```
+
+## Publishing another record
+
+A luria record builds its site with the action, after checking itself out
+and setting up Python 3.12 and Node 22, and publishes
+`steps.mantle.outputs.path` (action.yml has the whole example). Its list
+views go in its own `views.yaml`. Locally, from this repository:
+
+```bash
+scripts/build-site.sh PATH/TO/RECORD
 ```
 
 ## The record

@@ -4,6 +4,7 @@
 # tests compare against blink-8M, so it is fetched (and cached by its
 # pinned revision); the other models the search spike compared are not,
 # and their cases are reported as skipped (`-rs`), never passed silently.
+# A second job runs the site action (action.yml) on this record.
 name: Test
 
 on:
@@ -37,3 +38,27 @@ jobs:
       - run: npm ci
       - run: python -m pytest -rs
       - run: npm test
+
+  # The site action (action.yml), run on this record as a record that uses
+  # it would run it: a pull request that breaks the build is red here, not
+  # first on main's Pages run.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - id: mantle
+        uses: ./
+      - name: The site has the page, the data and the search index
+        env:
+          SITE: ${{ steps.mantle.outputs.path }}
+        run: |
+          for f in index.html app.js data/manifest.json search/manifest.json search/bm25.json; do
+            test -s "$SITE/$f" || { echo "missing: $f"; exit 1; }
+          done
+          echo "built: $(du -sh "$SITE" | cut -f1)"
