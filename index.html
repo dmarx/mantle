@@ -161,6 +161,18 @@
     <p id="status"></p>
     <div id="content"></div>
   </main>
-  <script type="module" src="./app.js"></script>
+  <script>
+    // DP-007: when the page's own script can't load, or throws before it can say
+    // anything, say so here, since app.js isn't running to say it.
+    function shellFailed(reason) {
+      const main = document.querySelector("main");
+      if (main.dataset.renderState !== "loading") return; // app.js got far enough to report for itself
+      main.dataset.renderState = "error";
+      main.dataset.reason = reason;
+      document.querySelector("#status").textContent = `This page couldn't start: ${reason}.`;
+    }
+    addEventListener("error", (e) => shellFailed(e.message || "a script failed"));
+  </script>
+  <script type="module" src="./app.js" onerror="shellFailed('app.js did not load; this site may be serving files that were never built')"></script>
 </body>
 </html>
