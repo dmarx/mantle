@@ -51,11 +51,11 @@ vocabularies:
   statuses:
     Active: {}
   topics:
-    label: Topics
-    blurb: what an entry is about
     source: TOPIC
 schemes:
   TOPIC:
+    title: Topics
+    blurb: what an entry is about
     dir: record/topics.d
     output: docs/topics
     render: index
@@ -89,6 +89,15 @@ def test_a_sourced_vocabulary_names_the_document_defining_each_term(tmp_path) ->
         {"value": "endosymbiosis", "label": "Endosymbiosis", "blurb": "", "code": "TOPIC-002"}]
 
 
+def test_a_sourced_vocabulary_is_described_by_its_scheme(tmp_path) -> None:
+    # The scheme is the vocabulary's one description: a `label` or `blurb` beside
+    # `source` would be a second account of the same set, free to drift from it.
+    (tmp_path / "luria.yaml").write_text(SOURCED, encoding="utf-8")
+    _doc(tmp_path / "record/topics.d/TOPIC-001.md", "title: Ecology\nslug: ecology\n")
+    tags = describe(tmp_path)["schemes"]["NOTE"]["fields"]["tags"]
+    assert (tags["label"], tags["blurb"]) == ("Topics", "what an entry is about")
+
+
 def test_a_declared_term_names_no_document() -> None:
     status = describe(MANTLE)["schemes"]["ADR"]["fields"]["status"]
     assert all("code" not in v for v in status["values"])
@@ -97,3 +106,5 @@ def test_a_declared_term_names_no_document() -> None:
 def test_mantles_decision_tags_are_sourced_from_its_tag_documents() -> None:
     tags = describe(MANTLE)["schemes"]["ADR"]["fields"]["tags"]
     assert tags["values"] and all(v["code"].startswith("TAG-") for v in tags["values"])
+    assert tags["label"] == describe(MANTLE)["schemes"]["TAG"]["title"]
+    assert tags["blurb"] == describe(MANTLE)["schemes"]["TAG"]["blurb"]
