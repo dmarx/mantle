@@ -10,6 +10,7 @@ reviews:
 - ADR-011
 - ADR-004
 prompted:
+- ADR-004
 - ADR-015
 pull_requests:
 - https://github.com/dmarx/mantle/pull/26
@@ -24,8 +25,8 @@ summary: >-
   published the unbuilt page, which sat at a blank loading. Causes: two
   publishers, nothing checking the published site, a UI instruction without
   the control or the wrong value, and a page that couldn't report its own
-  failure. [ADR-015](../decisions.d/ADR-015.md) and dmarx/mantle#27 address three; [RETRO-001](../retrospectives.d/RETRO-001.md) recommends
-  revising [ADR-004](../decisions.d/ADR-004.md) for the fourth.
+  failure. [ADR-015](../decisions.d/ADR-015.md) and dmarx/mantle#27 address three; [ADR-004](../decisions.d/ADR-004.md) v2, from
+  [RETRO-001](../retrospectives.d/RETRO-001.md)'s recommendation, addresses the fourth.
 ---
 
 # POSTMORTEM-001: The record site served the wrong thing for 4 h 29 min, twice over, with every run green
@@ -101,7 +102,7 @@ and workflow runs.
 - **Cause 3 is [RETRO-001](../retrospectives.d/RETRO-001.md)'s first recommendation:** revise [ADR-004](../decisions.d/ADR-004.md) so that a
   fix for the owner to make in a UI names the control, the value, and the
   wrong value, and its result is checked once the owner says it's done.
-  It isn't filed yet. That is the owner's decision.
+  Filed at the owner's request as ADR-004 v2 ("When the owner acts").
 - **Still open:** tag `gh-pages` as `archive/gh-pages-spikes`, then delete
   the branch (owner). And what started the 02:22:37 deployment is unknown.
   The `verify` job would catch a recurrence only at the next deploy. A

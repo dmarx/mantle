@@ -62,6 +62,9 @@ The rules are [ADR-004](record/decisions.d/ADR-004.md); the reasons are there to
 - **A go-ahead covers the whole message it answers**, and adopts the lean
   you stated. **When a hold the owner set lifts, take the step** in that
   turn.
+- **When the owner has to act** (a setting, a command you can't run), name
+  the place, the control, the value, and the wrong value beside it, and
+  check the result once they say it's done.
 - **Report from ground truth.** PR and CI state, test results, sizes, times
   and site behaviour are fetched right before you state them. Durations come
   from timestamps, with their unit.

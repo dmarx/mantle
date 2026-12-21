@@ -10,6 +10,8 @@ reviews:
 - ADR-004
 - ADR-005
 - ADR-013
+prompted:
+- ADR-004
 pull_requests:
 - https://github.com/dmarx/mantle/pull/21
 - https://github.com/dmarx/mantle/pull/22
@@ -122,8 +124,8 @@ back to the owner, after the owner had approved both.
 
 ## Recommendations
 
-For the owner to decide. None is filed as a decision yet, so `prompted` is
-empty.
+For the owner to decide. The first was filed as ADR-004 v2, which
+`prompted` names. The others aren't filed.
 
 1. **Name the control, the value, and the wrong value** when a fix is the
    owner's to make in a UI, and check the result once they say it's done.
