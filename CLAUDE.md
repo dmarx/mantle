@@ -91,14 +91,18 @@ The rules are [ADR-005](record/decisions.d/ADR-005.md); the steps are [SOP-002](
 Practice how you play: [DP-015](docs/design-principles.md#dp-15) is the principle, [ADR-012](record/decisions.d/ADR-012.md) and [ADR-013](record/decisions.d/ADR-013.md)
 the decisions. The layout is in [the README](README.md#layout).
 
-- **An experiment is a branch, not a directory.** Build it in `src/`,
-  `mantle/`, `scripts/` and `tests/`, at the paths, with the build and the
-  tests, that the feature would have, behind whatever lets the owner see
-  it. The open pull request is the experiment; merging adopts it; closing
-  rejects it. Never make a directory to hold an experiment.
-- **Its answer goes in the record**, in the decision or devlog entry filed
-  with the pull request. Keep a harness and its results only if they will
-  be rerun; where they go is [ADR-013](record/decisions.d/ADR-013.md)'s question, still proposed.
+- **A feature experiment is a branch, built where the feature will
+  live**: in `src/`, `mantle/`, `scripts/` and `tests/`, with the build and
+  the tests it would have, behind whatever lets the owner see it. The open
+  pull request is the experiment; merging adopts it; closing rejects it.
+  Adopting a feature should be a merge, never a move. Never develop a
+  feature in a directory of its own.
+- **`experiments/` is for measurements**, not features: results a decision
+  cites, and harnesses that compare alternatives or measure the product,
+  kept if they will be rerun. They import the main tree; the main tree
+  never imports them.
+- **An experiment's answer goes in the record**, in the decision or devlog
+  entry filed with the pull request that settles it.
 
 ## Retrospectives
 
