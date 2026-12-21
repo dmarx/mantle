@@ -1,9 +1,10 @@
 // src/terms-page.js
 // A term index's two pages (core/terms.js has their routes and queries): the index, a field's terms with
-// what each means and how many documents carry it, and a term's page, those documents across schemes.
+// what each means and how many documents carry it, and a term's page: its definition (a sourced term's
+// document, or a declared term's blurb), then the documents carrying it, across schemes.
 import { docLink, el, named } from "./dom.js";
-import { renderField } from "./core/markdown.js";
-import { termHref, termIndexNamed, termQuery, termsDefinedBy } from "./core/terms.js";
+import { renderField, renderMarkdown } from "./core/markdown.js";
+import { definitionQuery, termHref, termIndexNamed, termQuery, termsDefinedBy, withoutTitle } from "./core/terms.js";
 
 /** A document's values of a term-indexed field, each a link to its term's page. */
 export function termLinks(field, value) {
@@ -61,7 +62,8 @@ export async function renderTerm(db, state, manifest) {
   const index = termIndexNamed(manifest, state.field);
   const query = termQuery(state, manifest);
   const { total, pages } = query;
-  const rows = total ? await db.rows(query) : [];
+  const definition = definitionQuery(state, manifest);
+  const [rows, [defining] = []] = await Promise.all([total ? db.rows(query) : [], definition ? db.rows(definition) : []]);
   const term = index.values.find((v) => v.value === state.value);
   const kinds = kindOf(manifest);
 
@@ -92,8 +94,16 @@ export async function renderTerm(db, state, manifest) {
   up.append(el("a", { href: termHref({ field: index.field }) }, index.title));
   if (term.code) up.append(", defined by ", docLink(term.code)); // a sourced vocabulary's term is a document
   up.append(".");
-  return { title: `${term.label} · ${index.title} · mantle`,
-    nodes: [heading, up, ...(term.blurb ? [el("p", { class: "blurb" }, term.blurb)] : []), nav, table] };
+  // The definition first: a sourced term's document, its body as its page renders it (safe HTML); a declared
+  // term's blurb. Then the documents filed under it.
+  const meaning = [];
+  if (defining) {
+    const body = el("div", { class: "body definition" });
+    body.innerHTML = renderMarkdown(withoutTitle(defining.body), manifest.schemes);
+    meaning.push(body);
+  } else if (term.blurb) meaning.push(el("p", { class: "blurb" }, term.blurb));
+  const listed = el("h2", {}, `Filed under ${term.label}`);
+  return { title: `${term.label} · ${index.title} · mantle`, nodes: [heading, up, ...meaning, listed, nav, table] };
 }
 
 /** On a document that defines terms (a sourced vocabulary's), links to their pages: [] for any other. */

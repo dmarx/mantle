@@ -1,6 +1,6 @@
 // tests/terms.test.js
 import { describe, expect, it } from "vitest";
-import { parseTermRoute, termHref, termIndexNamed, termQuery, termsDefinedBy } from "../src/core/terms.js";
+import { definitionQuery, parseTermRoute, termHref, termIndexNamed, termQuery, termsDefinedBy, withoutTitle } from "../src/core/terms.js";
 
 // What terms.py writes into manifest.json, shrunk: `tags` has 130 rows in
 // shards of 100 ranks: ethics at ranks 0..119, logic 120..129, and a
@@ -11,7 +11,7 @@ const TAGS = {
     { value: "logic", label: "Logic", blurb: "", n: 10, offset: 120 },
     { value: "unused", label: "Unused", blurb: "", n: 0, offset: null, code: "TOPIC-9" }],
 };
-const manifest = { pageSize: 50, shardRows: 100, terms: [TAGS] };
+const manifest = { pageSize: 50, shardRows: 100, documentShards: 4, terms: [TAGS] };
 
 describe("parseTermRoute", () => {
   it("reads an index and a term's page", () => {
@@ -80,5 +80,29 @@ describe("termsDefinedBy", () => {
   it("finds none for any other document, or a site with no indexes", () => {
     expect(termsDefinedBy(manifest, "CLAIM-1")).toEqual([]);
     expect(termsDefinedBy({}, "TOPIC-9")).toEqual([]);
+  });
+});
+
+describe("definitionQuery", () => {
+  it("reads the document defining a sourced term, from its shard", () => {
+    const q = definitionQuery({ field: "tags", value: "unused" }, manifest);
+    expect(q.files).toHaveLength(1);
+    expect(q.files[0]).toMatch(/^documents\.[0-3]\.parquet$/);
+    expect(q.sql).toContain("'TOPIC-9'");
+  });
+
+  it("is null for a declared term, which its blurb defines", () => {
+    expect(definitionQuery({ field: "tags", value: "ethics" }, manifest)).toBeNull();
+  });
+});
+
+describe("withoutTitle", () => {
+  it("drops a body's opening top heading, which the term's page has already", () => {
+    expect(withoutTitle("\n# TAG-004: Architecture\n\nHow mantle is built.\n")).toBe("How mantle is built.\n");
+  });
+
+  it("leaves a body that opens otherwise", () => {
+    expect(withoutTitle("How it is built.\n\n# Later\n")).toBe("How it is built.\n\n# Later\n");
+    expect(withoutTitle("## A section\n")).toBe("## A section\n");
   });
 });
