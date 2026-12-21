@@ -6,6 +6,10 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [21 Dec 00:55 — Practice how you play: the experiments directory was a cost I made for myself](2026-12.md#practice-how-you-play-the-experiments-directory-was-a-cost-i-made-for-myself)
+- [21 Dec 00:45 — Promoted out of experiments/: mantle's code is the main tree, and the record site has search](2026-12.md#promoted-out-of-experiments-mantles-code-is-the-main-tree-and-the-record-site-has-search)
+- [21 Dec 00:30 — The record site is built by mantle: first run of duckdb-views on a second record](2026-12.md#the-record-site-is-built-by-mantle-first-run-of-duckdb-views-on-a-second-record)
+- [21 Dec 00:15 — A 404 read as "No files found": the page now says what the server answered](2026-12.md#a-404-read-as-no-files-found-the-page-now-says-what-the-server-answered)
 - [20 Dec 23:59 — Graph views compile to SQL and reproduce luria's pages; ADR-010 proposes views as a query and a layout](2026-12.md#graph-views-compile-to-sql-and-reproduce-lurias-pages-adr-010-proposes-views-as-a-query-and-a-layout)
 - [20 Dec 23:59 — Every scheme browses, from a views config resolved against the record](2026-12.md#every-scheme-browses-from-a-views-config-resolved-against-the-record)
 - [20 Dec 23:58 — Keyword search (BM25) beside Blink8M, built in Node with the code that queries it](2026-12.md#keyword-search-bm25-beside-blink8m-built-in-node-with-the-code-that-queries-it)
@@ -21,9 +25,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-15 entries across 2 books, newest first.
+19 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 12 | 2026-12-20 | 2026-12-20 |
+| [2026-12](2026-12.md) | 16 | 2026-12-20 | 2026-12-21 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |

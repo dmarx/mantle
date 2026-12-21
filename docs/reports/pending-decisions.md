@@ -13,16 +13,16 @@
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
-| 2026-11-26 | Proposed | [ADR-001](../../record/decisions.d/ADR-001.md) | 21 | mantle publishes a markdown tree described by a manifest, rendered in the visitor's browser |
+| 2026-11-26 | Proposed | [ADR-001](../../record/decisions.d/ADR-001.md) | 23 | mantle publishes a markdown tree described by a manifest, rendered in the visitor's browser |
 | 2026-11-26 | Proposed | [ADR-002](../../record/decisions.d/ADR-002.md) | 8 | mantle adopts nucleation's retrospective process |
 | 2026-11-26 | Proposed | [ADR-005](../../record/decisions.d/ADR-005.md) | 5 | Work is a logical unit per pull request, squash-merged into a session pull request whose commits are the review |
+| 2026-11-26 | Proposed | [ADR-007](../../record/decisions.d/ADR-007.md) | 3 | Logic lives in framework-free modules with unit tests; browser tests wait on declared render state; time and bytes are measured differently |
 | 2026-11-26 | Proposed | [ADR-004](../../record/decisions.d/ADR-004.md) | 2 | How the assistant works with the owner: stop on what is hard to undo, report from ground truth, think out loud |
 | 2026-11-26 | Proposed | [ADR-003](../../record/decisions.d/ADR-003.md) | 1 | Step-by-step processes are SOPs: a scheme of their own, implementing the decisions that hold their rules |
-| 2026-11-26 | Proposed | [ADR-007](../../record/decisions.d/ADR-007.md) | 1 | Logic lives in framework-free modules with unit tests; browser tests wait on declared render state; time and bytes are measured differently |
 | 2026-11-26 | Proposed | [ADR-006](../../record/decisions.d/ADR-006.md) | 0 | CI job bodies are make targets the workflows call; docs-only changes skip code jobs; artifacts are kept only as long as they are useful |
 | 2026-11-26 | Proposed | [ADR-008](../../record/decisions.d/ADR-008.md) | 0 | A render crash leaves a way out, optional engines load behind a probe, and fetching is honest about why it failed |
 | 2026-11-26 | Proposed | [ADR-009](../../record/decisions.d/ADR-009.md) | 0 | The renderer ships as a custom element with sanitized markdown, accessibility rules are fixed from the start, and the shell says what version it is |
-| 2026-12-20 | Proposed | [ADR-010](../../record/decisions.d/ADR-010.md) | 0 | A view is a query and a layout: mantle runs the query on demand in the browser, and the same query and layout write the committed pages |
+| 2026-12-20 | Proposed | [ADR-010](../../record/decisions.d/ADR-010.md) | 3 | A view is a query and a layout: mantle runs the query on demand in the browser, and the same query and layout write the committed pages |
 
 ## SOPs
 
@@ -35,4 +35,4 @@
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (4): [ADR-006](../../record/decisions.d/ADR-006.md), [ADR-008](../../record/decisions.d/ADR-008.md), [ADR-009](../../record/decisions.d/ADR-009.md), [ADR-010](../../record/decisions.d/ADR-010.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (3): [ADR-006](../../record/decisions.d/ADR-006.md), [ADR-008](../../record/decisions.d/ADR-008.md), [ADR-009](../../record/decisions.d/ADR-009.md) — these are the cheapest to close, since nothing depends on the answer.
