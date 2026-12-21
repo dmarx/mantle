@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, shardOf, toneOf } from "../src/core/view.js";
+import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -158,12 +158,16 @@ describe("graph routes", () => {
 });
 
 describe("presentation the producer declares", () => {
-  const view = { filters: [{ field: "status", values: [{ value: "Active", tone: "active" }, { value: "Odd" }] }] };
-  it("finds a value's tone in its view's filters, and none where the record gave none", () => {
-    expect(toneOf(view, "status", "Active")).toBe("active");
-    expect(toneOf(view, "status", "Odd")).toBeUndefined();
-    expect(toneOf(view, "status", "Missing")).toBeUndefined();
-    expect(toneOf(undefined, "status", "Active")).toBeUndefined();
+  const view = { pills: { status: { Active: { color: "green" }, Superseded: { color: "#888", label: "Retired" } } } };
+  it("shows a configured field's value as a pill, with the site's word and colour where a rule gave them", () => {
+    expect(pillOf(view, "status", "Active")).toEqual({ text: "Active", color: "green" });
+    expect(pillOf(view, "status", "Superseded")).toEqual({ text: "Retired", color: "#888", value: "Superseded" });
+    expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // configured field, no rule: a plain pill
+  });
+  it("shows no pill for a field the site didn't configure, or a missing value", () => {
+    expect(pillOf(view, "tags", "record")).toBeNull();
+    expect(pillOf(view, "status", null)).toBeNull();
+    expect(pillOf(undefined, "status", "Active")).toBeNull();
   });
   it("titles a page with the record's site name, and mantle's when it declares none", () => {
     expect(pageTitle("Browse", { site: { title: "nucleation" } })).toBe("Browse · nucleation");

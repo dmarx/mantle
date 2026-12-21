@@ -148,10 +148,15 @@ export function linksQuery(code, manifest) {
   };
 }
 
-// What the producer says a value means, as a tone the page colours by
-// (active, pending, other); undefined when it says nothing (DP-011).
-export function toneOf(view, field, value) {
-  return view?.filters?.find((f) => f.field === field)?.values.find((v) => v.value === value)?.tone;
+// A value as a pill, as the site's views.yaml configures it (ADR-016): null when the
+// field isn't configured, else the word to show and the colour, where a rule gave them.
+// mantle gives no value a colour of its own. `value` is kept when a label replaces it.
+export function pillOf(view, field, value) {
+  const styles = view?.pills?.[field];
+  if (!styles || value === null || value === undefined || value === "") return null;
+  const style = styles[value] ?? {};
+  return { text: style.label ?? String(value), ...(style.color ? { color: style.color } : {}),
+    ...(style.label && style.label !== value ? { value: String(value) } : {}) };
 }
 
 // The record's own name for the site (luria's site.title), or mantle's.

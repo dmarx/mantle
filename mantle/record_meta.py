@@ -15,7 +15,7 @@ need nothing else (ADR-001). Each scheme gets:
 - `fields`: each vocabulary field, with `label`, `many`, `default`, and
   `values` in declared order, each {value, label, blurb}, plus `groups`,
   the record's groups the value is in, where the field declares any
-  (views.yaml's `tones` maps groups to the colours the page shows);
+  (views.yaml's `pills` can match a group, ADR-016);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 Beside the schemes, `site` carries the record's own title (luria's
@@ -45,7 +45,7 @@ def _values(vocab, groups: dict[str, list[str]] | None = None) -> list[dict]:
 def _groups(scheme, field: str) -> dict[str, list[str]]:
     """The groups the record declares on a field, in declared order: a fact
     about the record, not a meaning. luria gives no group name a meaning
-    (LU-ADR-167), so which group shows as which tone is views.yaml's to say."""
+    (LU-ADR-167), and neither does mantle: a pill rule in views.yaml may match one."""
     return {g.name: sorted(g.tags) for g in scheme.tag_groups or () if g.field == field}
 
 

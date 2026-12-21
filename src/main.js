@@ -14,7 +14,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, siteTitle, toneOf, viewNamed } from "./core/view.js";
+import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -43,6 +43,15 @@ function el(tag, attrs = {}, text) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+// A value as the pill the site configured (ADR-016), or null when it configured none.
+// The colour goes in through setProperty, so a views.yaml value can only ever be a CSS value.
+function pillNode(view, field, value) {
+  const pill = pillOf(view, field, value);
+  if (!pill) return null;
+  const node = el("span", { class: "pill", "data-value": String(value), ...(pill.value ? { title: pill.value } : {}) }, pill.text);
+  if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
   return node;
 }
 const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
@@ -112,6 +121,7 @@ async function renderList(db, state, manifest) {
   const query = listQuery(state, manifest);
   const { total, pages } = query;
   const rows = total ? await db.rows(query) : [];
+  // The record's own label and blurb for a filterable value, shown as the cell's tooltip.
   const meaning = new Map(view.filters.map((f) => [f.field, new Map(f.values.map((v) => [v.value, v]))]));
 
   // One filter at a time: each is its own ranked copy.
@@ -153,14 +163,15 @@ async function renderList(db, state, manifest) {
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
       else {
-        const m = meaning.get(c.name)?.get(v);
-        if (meaning.has(c.name) && v) td.append(el("span", { class: "pill", "data-value": v, ...(m?.tone ? { "data-tone": m.tone } : {}) }, v));
+        const pill = pillNode(view, c.name, v);
+        if (pill) td.append(pill);
         else if (v !== null && v !== undefined) {
           // The same inline markdown a document's fields get; renderField's output is safe HTML.
           const cell = el("span", typeof v === "string" && v.length > 120 ? { class: "clamp" } : {});
           cell.innerHTML = renderField(v, manifest.schemes);
           td.append(cell);
         }
+        const m = meaning.get(c.name)?.get(v);
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
       row.append(td);
@@ -207,7 +218,7 @@ async function renderDoc(db, { code }, manifest) {
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
   const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    " / ", el("span", { class: "code" }, doc.code), el("span", { class: "pill", ...(toneOf(kind, "status", doc.status) ? { "data-tone": toneOf(kind, "status", doc.status) } : {}) }, doc.status), ...(doc.date ? [el("span", {}, doc.date)] : []));
+    " / ", el("span", { class: "code" }, doc.code), pillNode(kind, "status", doc.status) ?? el("span", {}, doc.status ?? ""), ...(doc.date ? [el("span", {}, doc.date)] : []));
   head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);

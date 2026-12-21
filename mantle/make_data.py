@@ -45,6 +45,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
+from mantle.pills import resolve_pills
 from mantle.views import View, ident, literal, resolve, sort_key
 
 
@@ -77,37 +78,15 @@ def family(con: duckdb.DuckDBPyConnection, name: str, queries: list[tuple[str, P
                 f"largest footer {max((f for _, f in sizes), default=0):,}")  # a scheme with no documents yet writes none
 
 
-TONES = ("active", "pending")  # anything grouped but in neither shows as `other` (ADR-014)
-
-
-def tones_of(config: dict, record: dict) -> dict[str, str]:
-    """views.yaml's `tones`: which of the record's status groups each tone shows.
-    A tone or a group the record doesn't have is refused by name, not ignored (DP-007)."""
-    tones = dict(config.get("tones") or {})
-    groups = {g for s in record["schemes"].values() for f in s["fields"].values()
-              for v in f["values"] for g in v.get("groups", ())}
-    for tone, group in tones.items():
-        if tone not in TONES:
-            raise ValueError(f"views.yaml: tone `{tone}` is not one the page shows ({', '.join(TONES)})")
-        if group not in groups:
-            raise ValueError(f"views.yaml: tones.{tone} names `{group}`, but the record declares no status group "
-                             f"by that name ({', '.join(sorted(groups)) or 'none'})")
-    return tones
-
-
-def filter_value(value: str, n: int, offset: int, declared: dict, tones: dict[str, str] | None = None) -> dict:
-    """A filter value as the manifest lists it: the record's label and meaning,
-    where it starts, and, where its field has groups and views.yaml maps them,
-    a tone: the first mapped group it is in, else `other`."""
+def filter_value(value: str, n: int, offset: int, declared: dict) -> dict:
+    """A filter value as the manifest lists it: the record's label and meaning
+    for it, and where it starts."""
     d = declared.get(value, {})
-    entry = {"value": value, "label": d.get("label", value), "blurb": d.get("blurb", ""), "n": n, "offset": offset}
-    if not tones or "groups" not in d:
-        return entry
-    return {**entry, "tone": next((t for t, g in tones.items() if g in d["groups"]), "other")}
+    return {"value": value, "label": d.get("label", value), "blurb": d.get("blurb", ""), "n": n, "offset": offset}
 
 
 def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,
-               shard_rows: int, tones: dict[str, str] | None = None) -> dict:
+               shard_rows: int, pills: dict[str, dict] | None = None) -> dict:
     """A view's copies, one per sort and one per filter and sort, and its manifest entry."""
     names = list(dict.fromkeys([c.name for c in view.columns] + view.sorts + [f.field for f in view.filters]))
     fields = [n for n in names if n not in ("number", "code", "title", "status", "date")]
@@ -138,10 +117,10 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
         counts = con.execute(f"""SELECT {ident(f.field)}, count(*), sum(count(*)) OVER (ORDER BY {group(f.field)}) - count(*)
             FROM vrows WHERE {ident(f.field)} IS NOT NULL GROUP BY 1 ORDER BY {group(f.field)}""").fetchall()
         filters.append({"field": f.field, "label": f.label,
-                        "values": [filter_value(v, c, o, declared, tones) for v, c, o in counts]})
+                        "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
             "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
-            "sorts": view.sorts, "filters": filters}
+            "sorts": view.sorts, "filters": filters, "pills": pills or {}}
 
 
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
@@ -194,8 +173,8 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     for sc, spec in record["schemes"].items():
         many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
     spec = OmegaConf.to_container(OmegaConf.load(views))
-    tones = tones_of(spec, record)
-    entries = [write_view(con, v, target, many, page_size, shard_rows, tones)
+    pills = resolve_pills(spec, record)  # refused by name before any view is written
+    entries = [write_view(con, v, target, many, page_size, shard_rows, pills.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
