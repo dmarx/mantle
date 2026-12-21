@@ -168,6 +168,21 @@ export function pillsOf(view, field, value) {
   return (Array.isArray(value) ? value : [value]).map((v) => pillOf(view, field, v)).filter(Boolean);
 }
 
+// The document page's layout (ADR-017): the fields the site binds to the header line, in
+// its order, and the facts, every other field the document carries but those it hides.
+// Only the document's identity (title, number, code) is the page's own; every field
+// name here comes from views.yaml.
+const IDENTITY = new Set(["title", "number", "code"]);
+export function docLayout(view, frontmatter) {
+  const header = view?.document?.header ?? [];
+  const hidden = new Set([...IDENTITY, ...header, ...(view?.document?.hide ?? [])]);
+  return {
+    header: header.filter((k) => frontmatter[k] !== undefined && frontmatter[k] !== null && frontmatter[k] !== "")
+      .map((k) => [k, frontmatter[k]]),
+    facts: Object.entries(frontmatter).filter(([k]) => !hidden.has(k)),
+  };
+}
+
 // The record's own name for the site (luria's site.title), or mantle's.
 export const siteTitle = (manifest) => manifest?.site?.title || "mantle";
 export const pageTitle = (title, manifest) => `${title} · ${siteTitle(manifest)}`;

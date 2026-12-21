@@ -6,6 +6,12 @@ default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
   filters: [status]
+  # The document page (ADR-017): `header` is the fields its header line
+  # shows after the code, one value each; `hide` the fields its facts leave
+  # out. The facts show every other field. A scheme may override either.
+  document:
+    header: [status, date]
+    hide: [version]
 # Optional: how a field's values look, wherever a list or a document shows
 # the field (ADR-016). `display` is `pill` or `text`; a field not listed
 # here, or no `fields` at all, is text. A pill field may give `colors`,

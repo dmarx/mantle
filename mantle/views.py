@@ -21,6 +21,13 @@ scheme's view, and reported through `dropped`: the default is a
 suggestion to every scheme, not a claim about each. A vocabulary
 field sorts in the record's declared order; an integer field as a number;
 anything else as text. Ties go to the lower number, nulls last.
+
+- `document`: the document page's layout (ADR-017), merged key by key
+  like the rest. `header` is the fields its header line shows, after the
+  code; each must take one value. `hide` is the fields its facts leave out.
+  The facts show every other field the document carries. Names follow the
+  same rules as `columns`. With no `document`, the header shows nothing
+  and the facts hide nothing: the page names no field beyond code and title.
 """
 
 from __future__ import annotations
@@ -57,6 +64,8 @@ class View:
     vocab: dict[str, list[str]] = field(default_factory=dict)  # field -> declared values, for sorting
     integers: frozenset[str] = frozenset()
     defaults: dict[str, str] = field(default_factory=dict)  # single-valued field -> its value when unwritten
+    header: list[str] = field(default_factory=list)  # the document page's header line, after the code
+    hide: list[str] = field(default_factory=list)  # fields the document page's facts leave out
 
 
 def _label(name: str, scheme: dict) -> str:
@@ -64,6 +73,38 @@ def _label(name: str, scheme: dict) -> str:
         return BUILTIN[name]
     plain = scheme["plain"].get(name, {})
     return plain.get("label") or name.replace("_", " ").capitalize()
+
+
+LAYOUT_KEYS = ("header", "hide")
+
+
+def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -> dict[str, list[str]]:
+    """The scheme's document layout: `default`'s, with its own entry's keys replacing them."""
+    for doc in (default, own):
+        if doc is not None and not isinstance(doc, dict):
+            raise ValueError(f"{prefix}: `document` maps `header` and `hide` to lists of fields")
+        if stray := sorted(set(doc or {}) - set(LAYOUT_KEYS)):
+            raise ValueError(f"{prefix}: `{stray[0]}` is not a document layout key ({', '.join(LAYOUT_KEYS)})")
+    out = {}
+    for key, noun in (("header", "header field"), ("hide", "hidden field")):
+        mine = key in (own or {})
+        names = (own if mine else default or {}).get(key) or []
+        if not isinstance(names, list):
+            raise ValueError(f"{prefix}: document.{key} must be a list of fields")
+        if not mine:
+            for name in [n for n in names if n not in known]:
+                dropped(f"{prefix}: default {noun} `{name}` left out: no document of the scheme carries it")
+            names = [n for n in names if n in known]
+        for name in names:
+            if name not in known:
+                raise ValueError(f"{prefix}: {noun} `{name}` is neither a document field, nor one the "
+                                 f"scheme declares, nor one its documents carry")
+            declared = scheme["fields"].get(name) or scheme["plain"].get(name) or {}
+            if key == "header" and declared.get("many"):
+                raise ValueError(f"{prefix}: header field `{name}` takes many values; the header shows one "
+                                 f"value per field, so a list field belongs in the facts")
+        out[key] = list(names)
+    return out
 
 
 def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lambda message: None) -> list[View]:
@@ -87,6 +128,7 @@ def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lamb
                 if name not in known:
                     raise ValueError(f"{prefix}: {kind[:-1]} `{name}` is neither a document field, nor one the "
                                      f"scheme declares, nor one its documents carry")
+        layout = _layout(prefix, config["default"].get("document"), own.get("document"), known, scheme, dropped)
         filters = []
         for name in spec.get("filters") or []:
             vocab = scheme["fields"].get(name)
@@ -104,7 +146,8 @@ def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lamb
                                  if not x["many"] and x["values"]},
                           integers=frozenset(f for f, x in scheme["plain"].items() if x.get("type") == "integer"),
                           defaults={f: x["default"] for f, x in {**scheme["fields"], **scheme["plain"]}.items()
-                                    if isinstance(x.get("default"), str)}))
+                                    if isinstance(x.get("default"), str)},
+                          **layout))
     return views
 
 

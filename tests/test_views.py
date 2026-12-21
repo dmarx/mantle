@@ -80,3 +80,41 @@ def test_a_default_the_scheme_lacks_is_left_out_but_its_own_entry_is_held_to_it(
 def test_a_declared_default_is_the_value_of_a_document_that_omits_the_field() -> None:
     lead = next(v for v in resolve(CONFIG, META, PRESENT) if v.name == "LEAD")
     assert lead.defaults == {"priority": "50"}
+
+
+# The document page's layout (ADR-017): which fields a scheme's header line shows, and
+# which its facts leave out. The page names no field of its own beyond code and title.
+LAYOUT = {**CONFIG, "default": {**CONFIG["default"], "document": {"header": ["status", "date"], "hide": ["summary"]}},
+          "schemes": {**CONFIG["schemes"], "LIT": {**CONFIG["schemes"]["LIT"], "document": {"header": ["status", "published"]}}}}
+
+
+def test_a_scheme_overrides_its_document_layout_key_by_key() -> None:
+    views = {v.name: v for v in resolve(LAYOUT, META, PRESENT)}
+    assert (views["LIT"].header, views["LIT"].hide) == (["status", "published"], ["summary"])
+    assert (views["LEAD"].header, views["LEAD"].hide) == (["status", "date"], ["summary"])
+
+
+def test_with_no_document_layout_the_header_shows_nothing_and_the_facts_hide_nothing() -> None:
+    lit = next(v for v in resolve(CONFIG, META, PRESENT) if v.name == "LIT")
+    assert (lit.header, lit.hide) == ([], [])
+
+
+def test_a_default_header_field_a_scheme_lacks_is_left_out_and_reported() -> None:
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"header": ["status", "published"]}}}
+    left = []
+    views = {v.name: v for v in resolve(config, META, PRESENT, dropped=left.append)}
+    assert views["LEAD"].header == ["status"]
+    assert left == ["LEAD: default header field `published` left out: no document of the scheme carries it"]
+
+
+@pytest.mark.parametrize("document, message", [
+    ({"header": ["tags"]}, "LIT: header field `tags` takes many values; the header shows one value per field"),
+    ({"header": ["nonesuch"]}, "LIT: header field `nonesuch` is neither a document field"),
+    ({"hide": ["nonesuch"]}, "LIT: hidden field `nonesuch` is neither a document field"),
+    ({"header": "status"}, r"LIT: document.header must be a list of fields"),
+    ({"aside": ["status"]}, r"LIT: `aside` is not a document layout key \(header, hide\)"),
+    (["status"], r"LIT: `document` maps `header` and `hide` to lists of fields"),
+])
+def test_a_document_layout_is_refused_by_name(document, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        resolve({**CONFIG, "schemes": {"LIT": {"document": document}}}, META, PRESENT)

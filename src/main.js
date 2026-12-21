@@ -14,7 +14,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
+import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -221,13 +221,20 @@ async function renderDoc(db, { code }, manifest) {
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
   const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    " / ", el("span", { class: "code" }, doc.code), ...(pillNodes(kind, "status", doc.status) ?? [el("span", {}, doc.status ?? "")]), ...(doc.date ? [el("span", {}, doc.date)] : []));
+    " / ", el("span", { class: "code" }, doc.code));
+  // Which fields go where is the site's views.yaml (ADR-017); how they look, its `fields`
+  // (ADR-016). renderField's output is safe HTML.
+  const layout = docLayout(kind, JSON.parse(doc.frontmatter));
+  for (const [k, v] of layout.header) {
+    const span = el("span", { "data-field": k, title: k });
+    const pills = pillNodes(kind, k, v);
+    if (pills) span.append(...pills);
+    else span.innerHTML = renderField(v, manifest.schemes);
+    line.append(span);
+  }
   head.append(line);
-  // The header already says these; renderField's output is safe HTML.
-  const shown = new Set(["title", "number", "status", "date", "version"]);
   const fields = el("dl", { class: "facts" });
-  for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
-    if (shown.has(k)) continue;
+  for (const [k, v] of layout.facts) {
     const dd = el("dd");
     const pills = pillNodes(kind, k, v);
     if (pills) dd.append(...pills);

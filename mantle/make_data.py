@@ -23,7 +23,8 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `manifest.json`: page size, shard sizes, the schemes (a body links their
   bare codes), and each view: title, blurb, columns, sorts, and filters
-  with their values' labels and meanings, from the record (record-meta.json).
+  with their values' labels and meanings, from the record (record-meta.json),
+  how its fields look (`display`) and its document page's layout (`document`).
 
 Ties break by number, ascending, and nulls sort last, so a descending page
 is exactly the ascending ranks read backwards.
@@ -120,7 +121,8 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
                         "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
             "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
-            "sorts": view.sorts, "filters": filters, "display": display or {}}
+            "sorts": view.sorts, "filters": filters, "display": display or {},
+            "document": {"header": view.header, "hide": view.hide}}
 
 
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
