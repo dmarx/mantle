@@ -4,6 +4,7 @@
 // so DuckDB reads it with HTTP range requests: the footer, then only the
 // row groups its statistics pick.
 import * as duckdb from "@duckdb/duckdb-wasm";
+import { explain } from "./core/fetch-failure.js";
 
 function probe() {
   if (typeof WebAssembly !== "object") throw new Error("this browser has no WebAssembly, which the query engine needs");
@@ -34,7 +35,22 @@ export async function connect(dataURL) {
         await db.registerFileURL(file, new URL(file, dataURL).href, duckdb.DuckDBDataProtocol.HTTP, direct);
         registered.add(file);
       }
-      return (await conn.query(sql)).toArray().map((r) => r.toJSON());
+      try {
+        return (await conn.query(sql)).toArray().map((r) => r.toJSON());
+      } catch (error) {
+        // DuckDB forgets a file it failed to open, so a later query naming it would find nothing at all
+        // ("No files found that match the pattern"). Drop and forget them, to register them afresh.
+        for (const file of files) {
+          if (!registered.delete(file)) continue;
+          await db.dropFile(file).catch(() => {});
+        }
+        const checked = await Promise.all(files.map(async (file) => {
+          const url = new URL(file, dataURL).href;
+          const status = await fetch(url, { method: "HEAD", cache: "no-store" }).then((r) => r.status, () => null);
+          return { file, url, status };
+        }));
+        throw explain(error, checked);
+      }
     },
   };
 }
