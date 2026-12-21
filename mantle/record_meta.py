@@ -14,7 +14,8 @@ need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
 - `fields`: each vocabulary field, with `label`, `vocabulary` (its name),
   `blurb`, `many`, `default`, and `values` in declared order, each
-  {value, label, blurb};
+  {value, label, blurb}, and `code`, the document defining it, when the
+  vocabulary is sourced from a scheme (LU-ADR-156);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 A `default` is the value a document has when it doesn't write the field
@@ -32,7 +33,9 @@ from luria import config
 
 
 def _values(vocab) -> list[dict]:
-    return [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", "")}
+    # A sourced vocabulary's term carries the document that defines it (LU-ADR-156).
+    return [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", ""),
+             **({"code": m["code"]} if (m or {}).get("code") else {})}
             for k, m in (vocab.values_by_name or {}).items()]
 
 

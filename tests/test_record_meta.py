@@ -43,3 +43,57 @@ def test_a_vocabulary_field_names_its_vocabulary_and_says_what_it_is() -> None:
     meta = describe(MANTLE)
     status = meta["schemes"]["ADR"]["fields"]["status"]
     assert status["vocabulary"] and isinstance(status["blurb"], str)
+
+
+SOURCED = """\
+issue_url: https://example.test/issues/{n}
+vocabularies:
+  statuses:
+    Active: {}
+  topics:
+    label: Topics
+    blurb: what an entry is about
+    source: TOPIC
+schemes:
+  TOPIC:
+    dir: record/topics.d
+    output: docs/topics
+    render: index
+    fields:
+      status: {vocabulary: statuses}
+      slug: {unique: true}
+  NOTE:
+    dir: record/notes.d
+    output: docs/notes
+    render: index
+    fields:
+      status: {vocabulary: statuses}
+      tags: {vocabulary: topics, many: true}
+"""
+
+
+def _doc(path: Path, front: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"---\nstatus: Active\nversion: 1\n{front}date: '2026-01-01'\n---\n\nBody.\n", encoding="utf-8")
+
+
+def test_a_sourced_vocabulary_names_the_document_defining_each_term(tmp_path) -> None:
+    # LU-ADR-156: a vocabulary's terms read off a scheme's documents, one per document.
+    (tmp_path / "luria.yaml").write_text(SOURCED, encoding="utf-8")
+    _doc(tmp_path / "record/topics.d/TOPIC-001.md", "title: Ecology\nslug: ecology\nsummary: organisms and places\n")
+    _doc(tmp_path / "record/topics.d/TOPIC-002.md", "title: Endosymbiosis\nslug: endosymbiosis\n")
+    _doc(tmp_path / "record/notes.d/NOTE-001.md", "title: A note\ntags:\n- ecology\n")
+    tags = describe(tmp_path)["schemes"]["NOTE"]["fields"]["tags"]
+    assert tags["values"] == [
+        {"value": "ecology", "label": "Ecology", "blurb": "organisms and places", "code": "TOPIC-001"},
+        {"value": "endosymbiosis", "label": "Endosymbiosis", "blurb": "", "code": "TOPIC-002"}]
+
+
+def test_a_declared_term_names_no_document() -> None:
+    status = describe(MANTLE)["schemes"]["ADR"]["fields"]["status"]
+    assert all("code" not in v for v in status["values"])
+
+
+def test_mantles_decision_tags_are_sourced_from_its_tag_documents() -> None:
+    tags = describe(MANTLE)["schemes"]["ADR"]["fields"]["tags"]
+    assert tags["values"] and all(v["code"].startswith("TAG-") for v in tags["values"])

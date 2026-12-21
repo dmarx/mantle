@@ -23,6 +23,10 @@ manifest gives each value its count and first rank, so a term's page is a
 rank range, as a filtered list page is. A declared value no document
 carries is listed with none, so the index shows what the vocabulary
 offers as well as what is used.
+
+A vocabulary sourced from a scheme (LU-ADR-156) has a document per
+term: the term keeps its `code`, so its page and the document's link to
+each other.
 """
 
 from __future__ import annotations
@@ -99,7 +103,8 @@ def write_terms(con: duckdb.DuckDBPyConnection, index: TermIndex, schemes: list[
         "SELECT value, count(*), min(rank) FROM tranked GROUP BY value ORDER BY min(rank)").fetchall()}
     meaning = {v["value"]: v for v in index.values}
     values = [{"value": v, "label": meaning.get(v, {}).get("label") or v, "blurb": meaning.get(v, {}).get("blurb", ""),
-               "n": used.get(v, (0, None))[0], "offset": used.get(v, (0, None))[1]}
+               "n": used.get(v, (0, None))[0], "offset": used.get(v, (0, None))[1],
+               **({"code": meaning[v]["code"]} if meaning.get(v, {}).get("code") else {})}
               for v in [*declared, *(u for u in used if u not in meaning)]]
     con.execute("DROP TABLE tranked")
     con.unregister("term_order")

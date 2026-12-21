@@ -16,7 +16,7 @@ import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-r
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { docLink, el, named } from "./dom.js";
-import { renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
+import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
@@ -229,7 +229,7 @@ async function renderDoc(db, { code }, manifest) {
   const related = el("p", { class: "related" });
   if (SEARCH_INDEX) related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
     el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code, near: doc.code }) }, "Similar among its links"));
-  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, title, related, fields, text, ...sections] };
+  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, title, related, ...definedTerms(manifest, doc.code), fields, text, ...sections] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.

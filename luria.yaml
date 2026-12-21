@@ -20,22 +20,13 @@ vocabularies:
       blurb: no longer in force because something replaced it; the successor is named in the field, not the prose
     Rejected:
       blurb: no longer in force and nothing replaced it — kept because a rejection is worth being able to point at
+  # The tags decisions, procedures and reviews are filed under. Sourced
+  # (LU-ADR-156): each term is a TAG document, which says what the tag
+  # covers, so a tag has a page, a history and links of its own (ADR-016).
   adr-tags:
-    record:
-      label: The record
-      blurb: what the four layers hold, and the rules between them
-    mechanism:
-      label: Mechanism
-      blurb: collectors, generators, the lint, the directive vocabulary
-    process:
-      label: Process
-      blurb: how the machinery is adopted, run, and reported on
-    architecture:
-      label: Architecture
-      blurb: how mantle is built — the shell, the manifest, the data it reads
-    product:
-      label: Product
-      blurb: what a visitor and a publishing project get, and what they are spared
+    label: Tags
+    blurb: What a decision, procedure or review is about. Each tag is a TAG document.
+    source: TAG
   review-statuses:
     label: Retrospective and postmortem statuses
     blurb: Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced
@@ -208,6 +199,24 @@ schemes:
         forbidden_when:
           status:
           - Active
+  TAG:
+    title: Tags
+    blurb: >-
+      One per tag that decisions, procedures and reviews are filed under: what the tag covers.
+      Its slug is the tag's value; its title and summary are the tag's label and meaning
+      (the adr-tags vocabulary is read off these documents, LU-ADR-156).
+    dir: record/tags.d
+    output: docs/tags
+    active: Active
+    render: index
+    fields:
+      status:
+        vocabulary: statuses
+      slug:
+        label: Slug
+        blurb: the tag's value, as documents spell it in their `tags`
+        required: true
+        unique: true
   RETRO:
     title: Retrospectives
     blurb: >-
