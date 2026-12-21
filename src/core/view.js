@@ -147,3 +147,13 @@ export function linksQuery(code, manifest) {
       + ` WHERE ${ident("doc")} = ${literal(code)} ORDER BY ${ident("dir")} DESC, ${ident("relation")}, ${ident("other")}`,
   };
 }
+
+// What the producer says a value means, as a tone the page colours by
+// (active, pending, other); undefined when it says nothing (DP-011).
+export function toneOf(view, field, value) {
+  return view?.filters?.find((f) => f.field === field)?.values.find((v) => v.value === value)?.tone;
+}
+
+// The record's own name for the site (luria's site.title), or mantle's.
+export const siteTitle = (manifest) => manifest?.site?.title || "mantle";
+export const pageTitle = (title, manifest) => `${title} · ${siteTitle(manifest)}`;

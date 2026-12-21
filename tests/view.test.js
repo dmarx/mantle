@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docQuery, fnv1a, linksQuery, listHref, listQuery, parseRoute, shardOf } from "../src/core/view.js";
+import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, shardOf, toneOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -154,5 +154,20 @@ describe("graph routes", () => {
       (t) => `CREATE TABLE IF NOT EXISTS ${t} AS SELECT * FROM 'graph.${t}.parquet'`));
     expect(q.rows.sql).toBe("SELECT 2");
     expect(q.counts.map((c) => c.sql)).toEqual(["SELECT 3"]);
+  });
+});
+
+describe("presentation the producer declares", () => {
+  const view = { filters: [{ field: "status", values: [{ value: "Active", tone: "active" }, { value: "Odd" }] }] };
+  it("finds a value's tone in its view's filters, and none where the record gave none", () => {
+    expect(toneOf(view, "status", "Active")).toBe("active");
+    expect(toneOf(view, "status", "Odd")).toBeUndefined();
+    expect(toneOf(view, "status", "Missing")).toBeUndefined();
+    expect(toneOf(undefined, "status", "Active")).toBeUndefined();
+  });
+  it("titles a page with the record's site name, and mantle's when it declares none", () => {
+    expect(pageTitle("Browse", { site: { title: "nucleation" } })).toBe("Browse · nucleation");
+    expect(pageTitle("Browse", {})).toBe("Browse · mantle");
+    expect(pageTitle("Browse", null)).toBe("Browse · mantle");
   });
 });

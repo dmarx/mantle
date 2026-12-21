@@ -14,7 +14,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
+import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, siteTitle, toneOf, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -80,7 +80,7 @@ function renderViews(manifest) {
     nodes.push(el("h2", {}, "Lines and outlines"),
       el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
   }
-  return { title: "Browse · mantle", nodes };
+  return { title: "Browse", nodes };
 }
 
 // A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
@@ -104,7 +104,7 @@ async function renderGraph(db, { name }, manifest) {
   const how = el("details", { class: "how" });
   how.append(el("summary", {}, `${rows.length} rows from one query, run in your browser in ${ms} ms — the SQL`),
     el("pre", {}, [view.sql, ...(view.counts ?? [])].join(";\n\n")));
-  return { title: `${view.title} · mantle`, nodes: [article, how] };
+  return { title: view.title, nodes: [article, how] };
 }
 
 async function renderList(db, state, manifest) {
@@ -154,7 +154,7 @@ async function renderList(db, state, manifest) {
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
       else {
         const m = meaning.get(c.name)?.get(v);
-        if (meaning.has(c.name) && v) td.append(el("span", { class: "pill", "data-value": v }, v));
+        if (meaning.has(c.name) && v) td.append(el("span", { class: "pill", "data-value": v, ...(m?.tone ? { "data-tone": m.tone } : {}) }, v));
         else if (v !== null && v !== undefined) {
           // The same inline markdown a document's fields get; renderField's output is safe HTML.
           const cell = el("span", typeof v === "string" && v.length > 120 ? { class: "clamp" } : {});
@@ -188,7 +188,7 @@ async function renderList(db, state, manifest) {
   const toolbar = el("div", { class: "toolbar" });
   toolbar.append(...(view.filters.length ? [label] : []), ...(legend.childElementCount > 1 ? [legend] : []));
   const nodes = [heading, el("p", { class: "blurb" }, view.blurb), toolbar, nav, table];
-  return { title: `${view.title} · mantle`, nodes };
+  return { title: view.title, nodes };
 }
 
 // The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
@@ -207,7 +207,7 @@ async function renderDoc(db, { code }, manifest) {
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
   const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    " / ", el("span", { class: "code" }, doc.code), el("span", { class: "pill" }, doc.status), ...(doc.date ? [el("span", {}, doc.date)] : []));
+    " / ", el("span", { class: "code" }, doc.code), el("span", { class: "pill", ...(toneOf(kind, "status", doc.status) ? { "data-tone": toneOf(kind, "status", doc.status) } : {}) }, doc.status), ...(doc.date ? [el("span", {}, doc.date)] : []));
   head.append(line);
   // The header already says these; renderField's output is safe HTML.
   const shown = new Set(["title", "number", "status", "date", "version"]);
@@ -252,7 +252,7 @@ async function renderDoc(db, { code }, manifest) {
   aside.append(...sections, ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
   grid.append(article, aside);
-  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, grid] };
+  return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.
@@ -323,7 +323,7 @@ const option = (value, text, selected) => {
 
 async function renderSearch(state) {
   if (!SEARCH_INDEX) {
-    return { title: "Search · mantle", nodes: [el("h1", {}, "Search"),
+    return { title: "Search", nodes: [el("h1", {}, "Search"),
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   const keyword = state.engine === "bm25";
@@ -360,7 +360,7 @@ async function renderSearch(state) {
     const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
       : keyword ? "Type a query above: BM25 ranks the documents that contain its words (stemmed, so attach finds attached)."
         : "Type a query above: Blink8M matches it by meaning against every section of the record.";
-    return { title: "Search · mantle", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
+    return { title: "Search", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
   }
   const r = await s.search(searchOptions(state));
   const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
@@ -384,7 +384,7 @@ async function renderSearch(state) {
   const why = whyText ? [el("p", {}, whyText)] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]} · mantle`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -428,6 +428,7 @@ async function render() {
         : route.kind === "graph" ? await renderGraph(db, route, manifest) : await renderList(db, route, manifest);
     }
   }
+  const site = await manifestOf().catch(() => null); // a search page renders without it
   if (mine !== generation) return; // a later route took over
   const route = window.__mantle.route;
   nearHere.hidden = route.kind !== "doc";
@@ -435,7 +436,8 @@ async function render() {
     nearHere.dataset.code = route.code;
     nearHere.querySelector("span").textContent = route.code;
   } else nearHere.querySelector("input").checked = false;
-  document.title = page.title;
+  document.title = pageTitle(page.title, site);
+  document.querySelector("#bar .brand").textContent = siteTitle(site);
   content.replaceChildren(...page.nodes);
   status.textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
