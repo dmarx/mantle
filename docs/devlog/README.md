@@ -6,6 +6,11 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [21 Dec 18:46 — Pills keyed by aesthetic: I had folded where a value shows into how it looks](2026-12.md#pills-keyed-by-aesthetic-i-had-folded-where-a-value-shows-into-how-it-looks)
+- [21 Dec 18:22 — Configurable, but in the publisher's words: the tone vocabulary](2026-12.md#configurable-but-in-the-publishers-words-the-tone-vocabulary)
+- [21 Dec 08:57 — luria's --help ran the command twice in one day: the trap was in CLAUDE.md's wording](2026-12.md#lurias---help-ran-the-command-twice-in-one-day-the-trap-was-in-claudemds-wording)
+- [21 Dec 07:00 — A one-line instruction for a settings page let the site break a second time](2026-12.md#a-one-line-instruction-for-a-settings-page-let-the-site-break-a-second-time)
+- [21 Dec 06:34 — A design proposal for the site, and the deployment it found](2026-12.md#a-design-proposal-for-the-site-and-the-deployment-it-found)
 - [21 Dec 00:55 — Practice how you play: the experiments directory was a cost I made for myself](2026-12.md#practice-how-you-play-the-experiments-directory-was-a-cost-i-made-for-myself)
 - [21 Dec 00:45 — Promoted out of experiments/: mantle's code is the main tree, and the record site has search](2026-12.md#promoted-out-of-experiments-mantles-code-is-the-main-tree-and-the-record-site-has-search)
 - [21 Dec 00:30 — The record site is built by mantle: first run of duckdb-views on a second record](2026-12.md#the-record-site-is-built-by-mantle-first-run-of-duckdb-views-on-a-second-record)
@@ -25,9 +30,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-19 entries across 2 books, newest first.
+24 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 16 | 2026-12-20 | 2026-12-21 |
+| [2026-12](2026-12.md) | 21 | 2026-12-20 | 2026-12-21 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |

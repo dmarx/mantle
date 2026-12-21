@@ -14,13 +14,13 @@ meanings, see [Luria's configuration reference](https://github.com/dmarx/luria/b
 
 A code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.
 
-| a code looks like | filed in | rendered to | in force when status is |
-|---|---|---|---|
-| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages | `Active` |
-| `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) | `Active` |
-| `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` + tag pages | `Active` |
-| `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` + tag pages | `Accepted` |
-| `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` + tag pages | `Accepted` |
+| a code looks like | filed in | rendered to |
+|---|---|---|
+| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages |
+| `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
+| `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` + tag pages |
+| `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` + tag pages |
+| `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` + tag pages |
 
 ## What each family is
 
@@ -58,12 +58,16 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `procedures` — optional, one or more `SOP` codes when present (luria.yaml: schemes.ADR.references.procedures) — *the standard operating procedures that carry out this decision's rules step by step, derived from their `implements`, computed for every reader and never stored*
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'adr-tags': values)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
+- `citable` — any of `Active` (luria.yaml: schemes.ADR.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`DP`**
 
 - `superseded_by` — required when `status` is `Superseded`, one or more `DP` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.DP.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DP.fields.status; vocabulary 'statuses': values)
 - `tags` — required (luria.yaml: schemes.DP.fields.tags)
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
+- `citable` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`SOP`**
 
@@ -72,6 +76,8 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SOP.fields.status; vocabulary 'statuses': values)
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.SOP.fields.tags; vocabulary 'adr-tags': values)
 - `when` — required (luria.yaml: schemes.SOP.fields.when) — *the occasion that calls for this procedure, in one sentence*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.SOP.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
+- `citable` — any of `Active` (luria.yaml: schemes.SOP.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`RETRO`**
 
@@ -82,6 +88,8 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.RETRO.fields.tags; vocabulary 'adr-tags': values)
 - `pull_requests` — optional (luria.yaml: schemes.RETRO.fields.pull_requests) — *the pull requests of the change or stretch of work reviewed, as URLs*
 - `discussions` — optional (luria.yaml: schemes.RETRO.fields.discussions) — *where the retrospective was asked for or held, as URLs (a session, an issue, a pull request thread)*
+- `undecided` — any of `Draft` (luria.yaml: schemes.RETRO.fields.status.groups.undecided) — *written and not yet accepted — what the pending report selects*
+- `citable` — any of `Accepted` (luria.yaml: schemes.RETRO.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 **`POSTMORTEM`**
 
@@ -92,6 +100,8 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.POSTMORTEM.fields.tags; vocabulary 'adr-tags': values)
 - `pull_requests` — required (luria.yaml: schemes.POSTMORTEM.fields.pull_requests) — *the pull requests that carried the reviewed change, as URLs*
 - `discussions` — optional (luria.yaml: schemes.POSTMORTEM.fields.discussions) — *where the review was asked for or held, as URLs (a session, an issue, a pull request thread)*
+- `undecided` — any of `Draft` (luria.yaml: schemes.POSTMORTEM.fields.status.groups.undecided) — *written and not yet accepted — what the pending report selects*
+- `citable` — any of `Accepted` (luria.yaml: schemes.POSTMORTEM.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
 ## Journals
 
@@ -142,6 +152,9 @@ Everything not listed here is at Luria's default.
 | key | this project | Luria's default |
 |---|---|---|
 | `issue_url` | `https://github.com/dmarx/mantle/issues/{n}` | *empty* |
+| `patterns.retired-citations` | *3 keys set* | *unset* |
+| `roles.scanned` | *2 keys set* | *unset* |
+| `pending` | `undecided` | *empty* |
 | `lint.fail_on` | `workflow-temp-codes` | *empty* |
 | `vocabularies.statuses` | *5 keys set* | *unset* |
 | `vocabularies.adr-tags` | *5 keys set* | *unset* |

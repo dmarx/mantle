@@ -39,7 +39,7 @@ Let each contribution own a file nobody else writes, and *generate* the shared
 artifact from those. When the shared file's content is derivable, generate it
 outright — then there is no collection step to forget.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-2"></a>
 
@@ -54,7 +54,7 @@ list in a costume); or, if a hand list must remain, **choose its failure
 polarity** and say so in a comment. Fail-stale — the miss ships as silently
 wrong behavior — is never acceptable, and is the naive default.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-3"></a>
 
@@ -65,7 +65,7 @@ prose is followed probabilistically. Norms that matter get walked up the ladder
 *prose → convention → mechanism → guarantee*. When you find yourself repeating a
 correction, that is the signal to walk the norm up a rung.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-4"></a>
 
@@ -76,7 +76,7 @@ catches, before anyone relies on it. **Provisioned is not working.** Even a
 fail-safe guard needs firing once, or it silently never delivers the benefit it
 exists for. Say so in the record when you fire one.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-5"></a>
 
@@ -87,7 +87,7 @@ legitimate as **bootloaders** — pointers to the shared record — never as
 knowledge stores. The test: *would a new human hire need this?* Then it belongs
 in the shared docs.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-6"></a>
 
@@ -120,7 +120,7 @@ Two rules keep it from becoming license to sprawl:
   noise, or worse as a mistake. One line in the commit message turns it into a
   gift.
 
-*v1 · origin: Seeded from Luria. Replace this note with your own first instance*
+*v1 · **Active** · origin: Seeded from Luria. Replace this note with your own first instance*
 
 <a id="dp-7"></a>
 
@@ -149,7 +149,7 @@ The expensive corollary: every *partial* result needs saying too. A search
 over a sharded index that failed to load one shard says which results may
 be missing. It doesn't present the rest as complete.
 
-*v1 · origin: Adopted from [LU-DP-001](https://github.com/dmarx/luria/blob/main/docs/design-principles.md#dp-1) and [SG-DP-001](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-1), where it is in force in both projects; here it is [ADR-001](../record/decisions.d/ADR-001.md)'s R7 before there is code to apply it to*
+*v1 · **Active** · origin: Adopted from [LU-DP-001](https://github.com/dmarx/luria/blob/main/docs/design-principles.md#dp-1) and [SG-DP-001](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-1), where it is in force in both projects; here it is [ADR-001](../record/decisions.d/ADR-001.md)'s R7 before there is code to apply it to*
 
 <a id="dp-8"></a>
 
@@ -176,7 +176,7 @@ Applied here:
 The corollary: when a second consumer needs a slightly different behaviour,
 add a parameter to the one implementation. Don't fork it.
 
-*v1 · origin: Adopted from [LU-DP-004](https://github.com/dmarx/luria/blob/main/docs/design-principles.md#dp-4) and [SG-DP-010](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-10). mantle's [ADR-001](../record/decisions.d/ADR-001.md) R5 (one renderer) is this principle applied to markdown*
+*v1 · **Active** · origin: Adopted from [LU-DP-004](https://github.com/dmarx/luria/blob/main/docs/design-principles.md#dp-4) and [SG-DP-010](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-10). mantle's [ADR-001](../record/decisions.d/ADR-001.md) R5 (one renderer) is this principle applied to markdown*
 
 <a id="dp-9"></a>
 
@@ -208,7 +208,7 @@ Applied here:
 The reviewer's question is not "is this number right?" but **"what would
 make this number different?"**
 
-*v1 · origin: Adopted from [SG-DP-022](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-22), which caught wrong conclusions four times in strata-g, twice after they had been reported as findings. mantle's requirements are budgets checked against measurements ([ADR-001](../record/decisions.d/ADR-001.md) R1-R3, R6)*
+*v1 · **Active** · origin: Adopted from [SG-DP-022](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-22), which caught wrong conclusions four times in strata-g, twice after they had been reported as findings. mantle's requirements are budgets checked against measurements ([ADR-001](../record/decisions.d/ADR-001.md) R1-R3, R6)*
 
 <a id="dp-10"></a>
 
@@ -235,7 +235,7 @@ The corollary: the invariant guard usually covers more than the bug did,
 and it can be failing somewhere else on the day it lands. That is it doing
 its job. Fix or list those cases; don't narrow the guard.
 
-*v1 · origin: Adopted from [SG-DP-024](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-24), the companion to [SG-DP-022](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-22) there*
+*v1 · **Active** · origin: Adopted from [SG-DP-024](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-24), the companion to [SG-DP-022](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-22) there*
 
 <a id="dp-11"></a>
 
@@ -262,7 +262,7 @@ Applied here:
 The corollary: don't build an abstraction ahead of its second consumer.
 Write the concrete case, and generalise when the second one arrives.
 
-*v1 · origin: Adopted from [SG-DP-021](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-21). mantle's README and [ADR-001](../record/decisions.d/ADR-001.md) promise it is usable without luria. That promise is exactly this kind of claim*
+*v1 · **Active** · origin: Adopted from [SG-DP-021](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-21). mantle's README and [ADR-001](../record/decisions.d/ADR-001.md) promise it is usable without luria. That promise is exactly this kind of claim*
 
 <a id="dp-12"></a>
 
@@ -288,7 +288,7 @@ The corollary: a seam is cheap to keep but not free. Put one only where a
 change is planned or has happened twice. A seam in front of everything is
 indirection.
 
-*v1 · origin: Adopted from [SG-DP-012](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-12). mantle's [ADR-001](../record/decisions.d/ADR-001.md) already plans three successive data sources for the same reads: deployed bytes, raw.githubusercontent.com, and later a LadybugDB export*
+*v1 · **Active** · origin: Adopted from [SG-DP-012](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-12). mantle's [ADR-001](../record/decisions.d/ADR-001.md) already plans three successive data sources for the same reads: deployed bytes, raw.githubusercontent.com, and later a LadybugDB export*
 
 <a id="dp-13"></a>
 
@@ -312,7 +312,7 @@ Applied here:
 - **A test selects by identity** (a data attribute, a page code), never by
   visible text, so a copy edit can't break it.
 
-*v1 · origin: Adopted from [SG-DP-006](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-6). mantle's [ADR-001](../record/decisions.d/ADR-001.md) R4 (stable URLs) and its cross-repository manifest contract are both identity in this sense*
+*v1 · **Active** · origin: Adopted from [SG-DP-006](https://github.com/dmarx/strata-g/blob/main/docs/design-principles.md#dp-6). mantle's [ADR-001](../record/decisions.d/ADR-001.md) R4 (stable URLs) and its cross-repository manifest contract are both identity in this sense*
 
 <a id="dp-14"></a>
 
@@ -334,7 +334,7 @@ Applied here:
 - A manifest schema change is applied to the fixtures and one real producer
   before the others are asked to follow.
 
-*v1 · origin: Adopted from [NU-DP-007](https://github.com/dmarx/nucleation/blob/main/docs/design-principles.md#dp-7). mantle's first real use is moving existing Luria records off Quartz, and those records range from about 400 documents (luria's) to about 13,400 (nucleation's)*
+*v1 · **Active** · origin: Adopted from [NU-DP-007](https://github.com/dmarx/nucleation/blob/main/docs/design-principles.md#dp-7). mantle's first real use is moving existing Luria records off Quartz, and those records range from about 400 documents (luria's) to about 13,400 (nucleation's)*
 
 <a id="dp-15"></a>
 
@@ -385,4 +385,4 @@ Applied here:
   harnesses, and new ones that will be rerun. Feature code doesn't go
   there ([ADR-013](../record/decisions.d/ADR-013.md)).
 
-*v1 · origin: The owner, on 2026-12-21, after promoting mantle's spikes out of `experiments/` took a 93-file move: segregating experiments in the source tree is unnecessary when branches already segregate them, and it complicates integration. "Practice how you play." And then: nothing against a folder named `experiments/`, which can stay for measurements; the issue is developing features in a way that adds an integration step later, when they could have been experimented with already integrated*
+*v1 · **Active** · origin: The owner, on 2026-12-21, after promoting mantle's spikes out of `experiments/` took a 93-file move: segregating experiments in the source tree is unnecessary when branches already segregate them, and it complicates integration. "Practice how you play." And then: nothing against a folder named `experiments/`, which can stay for measurements; the issue is developing features in a way that adds an integration step later, when they could have been experimented with already integrated*
