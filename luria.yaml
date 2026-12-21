@@ -2,10 +2,10 @@ vocabularies:
   # The words this record's documents may use, and what each means.
   #
   # A DEFAULT, not a law: rename these, drop the ones you do not want,
-  # add your own. Every check reads this. The one rule is that a
-  # scheme's `active` word has to appear here — it is how everything
-  # decides what is in force, so a vocabulary without it means no
-  # document ever is.
+  # add your own. No word means anything to luria by itself (LU-ADR-167):
+  # each scheme's `status` field says which words are `citable` (in
+  # force, what the retired-citations pattern reads) and which are
+  # `undecided` (what `pending:` selects), as groups of these words.
   #
   # Named once and referenced by every scheme that uses it, so two
   # schemes sharing a vocabulary cannot drift apart (ADR-tmp8hp25).
@@ -81,13 +81,22 @@ schemes:
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
     output: docs/decisions
-    active: Active
     render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check
+              read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -138,14 +147,23 @@ schemes:
       A standing value that decisions cite by number, stated as a claim
       someone could disagree with. Read as one page.
     dir: record/principles.d
-    active: Active
     render: document
     output: docs/design-principles.md
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check
+              read from `active` and `also_citable`
       tags:
         many: true
         required: true
@@ -173,13 +191,22 @@ schemes:
       only when the process itself is replaced.
     dir: record/procedures.d
     output: docs/procedures
-    active: Active
     render: index
     successor: superseded_by
-    retires_on: Superseded
     fields:
       status:
         vocabulary: statuses
+        groups:
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on — what the built-in citation check
+              read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -220,7 +247,6 @@ schemes:
       account is a POSTMORTEM.
     dir: record/retrospectives.d
     output: docs/retrospectives
-    active: Accepted
     render: index
     references:
       reviews:
@@ -250,6 +276,16 @@ schemes:
     fields:
       status:
         vocabulary: review-statuses
+        groups:
+          undecided:
+            tags:
+            - Draft
+            blurb: written and not yet accepted — what the pending report selects
+          citable:
+            tags:
+            - Accepted
+            blurb: the statuses a citation may lean on — what the built-in citation check
+              read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -267,7 +303,6 @@ schemes:
         many: true
         required: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
   POSTMORTEM:
     title: Postmortems
@@ -280,7 +315,6 @@ schemes:
       RETRO.
     dir: record/postmortems.d
     output: docs/postmortems
-    active: Accepted
     render: index
     references:
       reviews:
@@ -310,6 +344,16 @@ schemes:
     fields:
       status:
         vocabulary: review-statuses
+        groups:
+          undecided:
+            tags:
+            - Draft
+            blurb: written and not yet accepted — what the pending report selects
+          citable:
+            tags:
+            - Accepted
+            blurb: the statuses a citation may lean on — what the built-in citation check
+              read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -327,7 +371,6 @@ schemes:
         many: true
         required: false
     axis: tags
-    retires_on: Superseded
     successor: superseded_by
 remotes:
   LU:
@@ -360,3 +403,14 @@ remotes:
 lint:
   fail_on:
   - workflow-temp-codes
+pending: undecided
+roles:
+  scanned:
+    scanned: true
+    blurb: every file the reference scan reads, as the built-in citation check did
+patterns:
+  retired-citations:
+    match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
+    report: true
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the
+      built-in check, as it was

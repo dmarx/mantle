@@ -14,7 +14,13 @@
 # code). If you rename the Docs workflow, rename it here too.
 #
 # Settings → Pages → Source must be "GitHub Actions"; no file in the
-# repository can turn that on.
+# repository can turn that on. "Deploy from a branch" publishes the
+# repository's unbuilt files instead, and a second publisher (a gh-pages
+# branch) overwrites this one (ADR-015).
+#
+# A deploy isn't done until the site it published renders: `verify` opens
+# the deployed URL in Chromium (scripts/check-site.mjs) and fails the run
+# if any page it opens doesn't render (ADR-015).
 name: Pages
 
 on:
@@ -68,6 +74,28 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  # The site as a visitor gets it. Retried twice, 30 s apart, because the
+  # CDN can still serve the previous deploy for a moment.
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - env:
+          URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          for attempt in 1 2 3; do
+            node scripts/check-site.mjs --url "$URL" && exit 0
+            [ "$attempt" = 3 ] || sleep 30
+          done
+          exit 1

@@ -147,3 +147,42 @@ export function linksQuery(code, manifest) {
       + ` WHERE ${ident("doc")} = ${literal(code)} ORDER BY ${ident("dir")} DESC, ${ident("relation")}, ${ident("other")}`,
   };
 }
+
+// How a field's values look, as the site's views.yaml configures it (ADR-016): null
+// unless the field displays as pills, else the word to show and its colour. A value no
+// rule coloured takes a palette colour picked by the value alone, so a value added later
+// needs no configuration and never moves another's colour. mantle gives none a meaning.
+// `value` is kept when a label replaces it.
+export function pillOf(view, field, value) {
+  const how = view?.display?.[field];
+  if (how?.as !== "pill" || value === null || value === undefined || value === "") return null;
+  const v = String(value);
+  const style = how.values?.[v] ?? {};
+  const color = style.color ?? (how.palette?.length ? how.palette[fnv1a(v) % how.palette.length] : undefined);
+  return { text: style.label ?? v, ...(color ? { color } : {}), ...(style.label && style.label !== v ? { value: v } : {}) };
+}
+
+// pillOf for each value of a field that may hold several: null when the field isn't pills.
+export function pillsOf(view, field, value) {
+  if (view?.display?.[field]?.as !== "pill") return null;
+  return (Array.isArray(value) ? value : [value]).map((v) => pillOf(view, field, v)).filter(Boolean);
+}
+
+// The document page's layout (ADR-017): the fields the site binds to the header line, in
+// its order, and the facts, every other field the document carries but those it hides.
+// Only the document's identity (title, number, code) is the page's own; every field
+// name here comes from views.yaml.
+const IDENTITY = new Set(["title", "number", "code"]);
+export function docLayout(view, frontmatter) {
+  const header = view?.document?.header ?? [];
+  const hidden = new Set([...IDENTITY, ...header, ...(view?.document?.hide ?? [])]);
+  return {
+    header: header.filter((k) => frontmatter[k] !== undefined && frontmatter[k] !== null && frontmatter[k] !== "")
+      .map((k) => [k, frontmatter[k]]),
+    facts: Object.entries(frontmatter).filter(([k]) => !hidden.has(k)),
+  };
+}
+
+// The record's own name for the site (luria's site.title), or mantle's.
+export const siteTitle = (manifest) => manifest?.site?.title || "mantle";
+export const pageTitle = (title, manifest) => `${title} · ${siteTitle(manifest)}`;

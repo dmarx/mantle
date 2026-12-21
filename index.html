@@ -6,57 +6,152 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>mantle</title>
   <style>
-    :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif; }
-    body { margin: 0 auto; max-width: 72rem; padding: 1rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border-bottom: 1px solid #8884; padding: .35rem .5rem; text-align: left; vertical-align: top; }
-    .views td:last-child, td:nth-child(3) { max-width: 40rem; }
-    .n { text-align: right; }
-    td.code { white-space: nowrap; }
-    h1 .code { font-size: .9rem; font-weight: 400; opacity: .7; }
-    .blurb { max-width: 48rem; }
-    .legend { margin: .5rem 0; font-size: .9rem; } .legend h3 { font-size: .95rem; margin: .5rem 0 .25rem; }
-    nav { margin: .75rem 0; display: flex; gap: 1rem; align-items: center; }
-    .body { max-width: 48rem; }
-    .body table { width: auto; }
-    .body pre { overflow-x: auto; }
-    .how pre { max-height: 24rem; overflow: auto; font-size: .8rem; background: #f6f6f6; padding: .5rem; }
-    .graph li { margin: .1rem 0; }
-    .unpublished { text-decoration: underline dotted; cursor: help; }
-    dt { font-weight: 600; } dd { margin: 0 0 .4rem 1rem; }
-    #bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding-bottom: .75rem; border-bottom: 1px solid #8884; margin-bottom: 1rem; }
-    #bar nav { margin: 0; }
-    #search { display: flex; flex: 1; gap: .5rem; align-items: center; min-width: 18rem; }
-    #search .field { flex: 1; position: relative; display: flex; }
-    #search input[name=q] { flex: 1; box-sizing: border-box; font: inherit; padding: .35rem .5rem; }
+    /* Tokens: one place for colour, type and space, so light and dark are the same design. */
+    :root {
+      color-scheme: light dark;
+      --paper: #fbfaf6; --panel: #f3f1ea; --rule: #e2ded3; --ink: #1f1d18; --muted: #6b665b;
+      --link: #1d5b74; --link-hover: #0f3f52; --accent: #a4462a; --focus: #2f7fa3;
+      --tag-bg: #ece8dd; --tag-ink: #4a453b;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --serif: "Iowan Old Style", "Palatino Linotype", Charter, "Bitstream Charter", Georgia, serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --measure: 42rem; --radius: 6px;
+      font: 15px/1.55 var(--sans); color: var(--ink); background: var(--paper);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --paper: #16150f; --panel: #1f1d17; --rule: #34312a; --ink: #e9e5da; --muted: #a09a8c;
+        --link: #8cc6da; --link-hover: #b8e0ee; --accent: #e08a68; --focus: #8cc6da; --tag-bg: #2c2a23; --tag-ink: #cfc9bb; }
+    }
+    body { margin: 0 auto; max-width: 72rem; padding: 0 1.25rem 4rem; background: var(--paper); }
+    a { color: var(--link); text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: .15em; }
+    a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+    h1, h2, h3 { line-height: 1.2; letter-spacing: -.01em; }
+    h1 { font: 600 2rem/1.2 var(--serif); margin: 1.5rem 0 .75rem; }
+    h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+    code, pre, kbd, .code, td.code { font-family: var(--mono); font-size: .88em; }
+    :not(pre) > code { background: var(--tag-bg); padding: .05em .3em; border-radius: 3px; }
+    input, select, button { font: inherit; color: inherit; }
+    select, input[type=search], button {
+      background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); padding: .3rem .55rem; }
+    button { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; }
+    button:hover { background: var(--link-hover); border-color: var(--link-hover); }
+    .muted, .score, .more, .cost { color: var(--muted); font-size: .85rem; }
+
+    /* Header: the name, the two places to go, and the search. */
+    #bar { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--paper) 92%, transparent);
+      backdrop-filter: blur(6px); display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center;
+      padding: .75rem 0; border-bottom: 1px solid var(--rule); }
+    #bar .brand { font: 600 1.2rem var(--serif); color: var(--ink); text-decoration: none; letter-spacing: .01em; }
+    #bar .brand::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .4em;
+      border-radius: 50%; background: var(--accent); vertical-align: .05em; }
+    #bar nav { margin: 0; display: flex; gap: 1rem; }
+    #bar nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
+    #bar nav a:hover, #bar nav a[aria-current=page] { color: var(--ink); }
+    #search { display: flex; flex: 1; gap: .5rem; align-items: center; min-width: min(100%, 20rem); flex-wrap: wrap; }
+    #search .field { flex: 1 1 14rem; position: relative; display: flex; }
+    #search input[name=q] { flex: 1; box-sizing: border-box; padding: .45rem .75rem; background: var(--panel); }
+    #search select[name=engine] { font-size: .85rem; color: var(--muted); }
     #search.busy input[name=q] { padding-right: 9.5rem; }
-    #search label { font-size: .85rem; white-space: nowrap; }
+    #search label { font-size: .85rem; white-space: nowrap; color: var(--muted); }
     #busy { position: absolute; right: .5rem; top: 50%; transform: translateY(-50%); display: flex; gap: .4rem;
-      align-items: center; font-size: .8rem; opacity: .8; pointer-events: none; white-space: nowrap; }
+      align-items: center; font-size: .8rem; color: var(--muted); pointer-events: none; white-space: nowrap; }
     #busy[hidden], #search[hidden], #search label[hidden] { display: none; }
-    .spinner { width: 1rem; height: 1rem; border: 2px solid #8886; border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+    .spinner { width: 1rem; height: 1rem; border: 2px solid var(--rule); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+    /* Tables: lists of documents. */
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { border-bottom: 1px solid var(--rule); padding: .55rem .6rem; text-align: left; vertical-align: top; }
+    th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+    th a { color: inherit; text-decoration: none; } th[aria-sort=ascending] a::after { content: " ↑"; } th[aria-sort=descending] a::after { content: " ↓"; }
+    tbody tr:hover { background: var(--panel); }
+    td.code { white-space: nowrap; }
+    tbody td a { text-decoration: none; } tbody td a:hover { text-decoration: underline; }
+    td.code a { color: var(--muted); text-decoration: none; }
+    .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); max-width: 40rem; }
+    .pill { display: inline-block; white-space: nowrap; font-size: .78rem; font-weight: 500; padding: .1rem .55rem;
+      border-radius: 1rem; background: var(--tag-bg); color: var(--tag-ink); }
+    /* A pill's colour is whatever the site's views.yaml gives it (ADR-016); the page only
+       derives a tint and a readable ink from it, in light and dark alike. */
+    .pill + .pill { margin-inline-start: .3rem; }
+    .pill.colored { background: color-mix(in srgb, var(--pill) 20%, transparent);
+      color: color-mix(in srgb, var(--pill) 65%, var(--ink)); }
+    .n { text-align: right; font-variant-numeric: tabular-nums; }
+    h1 .code { font: 400 .9rem var(--mono); color: var(--muted); margin-left: .25rem; }
+    .blurb { max-width: var(--measure); color: var(--muted); }
+    #pages, nav.pages { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; font-size: .9rem; color: var(--muted); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin: 1rem 0; font-size: .9rem; }
+    .legend { font-size: .9rem; } .legend summary { cursor: pointer; color: var(--muted); }
+    .legend h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .75rem 0 .25rem; }
+
+    /* Browse: one card per kind of document. */
+    .kinds { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+    .kinds li { border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.1rem; background: var(--panel); display: flex; flex-direction: column; gap: .35rem; position: relative; }
+    .kinds li:hover { border-color: var(--muted); }
+    .kinds .head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+    .kinds .title { font: 600 1.15rem var(--serif); color: var(--ink); text-decoration: none; }
+    .kinds .title::after { content: ""; position: absolute; inset: 0; } /* the whole card is the link */
+    .kinds .count { font: 600 1.5rem var(--serif); font-variant-numeric: tabular-nums; }
+    .kinds .scheme { font: .8rem var(--mono); color: var(--muted); }
+    .kinds .about { font-size: .9rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+    .kinds li.empty { background: transparent; border-style: dashed; } .kinds li.empty .count { color: var(--muted); }
+
+    /* A document: the text in a reading column, its facts and links beside it. */
+    .doc-head .crumbs { font-size: .85rem; color: var(--muted); margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .doc-head .crumbs .code { color: var(--accent); font-weight: 600; }
+    .doc-head h1 { font-size: 2.1rem; max-width: 46rem; margin-top: .5rem; }
+    .doc-head h1 a { color: inherit; text-decoration: none; }
+    .doc { display: grid; gap: 1rem 3rem; grid-template-columns: minmax(0, var(--measure)) minmax(14rem, 1fr); align-items: start; }
+    .doc aside { position: sticky; top: 5rem; font-size: .9rem; display: flex; flex-direction: column; gap: 1.25rem; }
+    .doc aside h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .4rem; }
+    .doc aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .45rem; }
+    .doc aside .rel { display: block; font-size: .75rem; color: var(--muted); }
+    .doc aside .none { color: var(--muted); font-style: italic; margin: 0; }
+    @media (max-width: 56rem) { .doc { grid-template-columns: minmax(0, 1fr); } .doc aside { position: static; border-top: 1px solid var(--rule); padding-top: 1rem; } }
+    .facts { margin: 0 0 1.5rem; padding: .9rem 1.1rem; background: var(--panel); border-radius: var(--radius); border-left: 3px solid var(--accent); font-size: .92rem; }
+    .facts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+    .facts dd { margin: 0 0 .6rem; } .facts dd:last-child { margin-bottom: 0; }
+    .body { font: 1.0625rem/1.65 var(--serif); max-width: var(--measure); }
+    .body h2, .body h3 { font-family: var(--sans); }
+    .body h2 { font-size: 1.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
+    .body table { width: auto; font-family: var(--sans); font-size: .9rem; }
+    .body pre { overflow-x: auto; background: var(--panel); padding: .75rem 1rem; border-radius: var(--radius); font-size: .85rem; }
+    .body li { margin: .25rem 0; }
+    .body blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--rule); color: var(--muted); }
+    .how pre { max-height: 24rem; overflow: auto; font-size: .8rem; background: var(--panel); padding: .5rem; }
+    .graph li { margin: .1rem 0; }
+    .unpublished { text-decoration: underline dotted; cursor: help; }
+
+    /* Search results. */
     .options { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
-    .chip { border: 1px solid #8886; border-radius: 1rem; padding: .1rem .6rem; }
+    .chip { border: 1px solid var(--rule); border-radius: 1rem; padding: .1rem .6rem; }
     .chip a[aria-label=Remove] { text-decoration: none; }
-    ol.results li { margin: .35rem 0; }
-    .score, .more, .cost { font-size: .85rem; opacity: .75; }
+    ol.results { padding-left: 0; list-style: none; }
+    ol.results li { padding: .6rem 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
+    ol.results li > a[data-doc] { font: 500 1.05rem var(--serif); text-decoration: none; }
+    ol.results li > a[data-doc]:hover { text-decoration: underline; }
+    ol.results .more { margin-left: auto; opacity: 0; } ol.results li:hover .more, ol.results .more:focus { opacity: 1; }
+    ol.results .code { min-width: 5.5em; }
     .related { font-size: .9rem; }
+    @media (max-width: 40rem) { #bar { position: static; } h1 { font-size: 1.6rem; } .doc-head h1 { font-size: 1.7rem; } }
+    #status:empty { display: none; }
   </style>
 </head>
 <body>
   <header id="bar">
+    <a class="brand" href="#/list">mantle</a>
     <nav><a href="#/search">Search</a><a href="#/list" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
     <form id="search" role="search">
-      <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword">
-        <option value="blink8m">Blink8M</option>
-        <option value="bm25">BM25</option>
-      </select>
       <span class="field">
         <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">
         <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
       </span>
+      <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword">
+        <option value="blink8m">by meaning</option>
+        <option value="bm25">by keyword</option>
+      </select>
       <label id="near-here" hidden><input type="checkbox"> within 2 links of <span></span></label>
       <button>Search</button>
     </form>
@@ -65,6 +160,18 @@
     <p id="status"></p>
     <div id="content"></div>
   </main>
-  <script type="module" src="./app.js"></script>
+  <script>
+    // DP-007: when the page's own script can't load, or throws before it can say
+    // anything, say so here, since app.js isn't running to say it.
+    function shellFailed(reason) {
+      const main = document.querySelector("main");
+      if (main.dataset.renderState !== "loading") return; // app.js got far enough to report for itself
+      main.dataset.renderState = "error";
+      main.dataset.reason = reason;
+      document.querySelector("#status").textContent = `This page couldn't start: ${reason}.`;
+    }
+    addEventListener("error", (e) => shellFailed(e.message || "a script failed"));
+  </script>
+  <script type="module" src="./app.js" onerror="shellFailed('app.js did not load; this site may be serving files that were never built')"></script>
 </body>
 </html>

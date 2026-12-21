@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docQuery, fnv1a, linksQuery, listHref, listQuery, parseRoute, shardOf } from "../src/core/view.js";
+import { docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -154,5 +154,59 @@ describe("graph routes", () => {
       (t) => `CREATE TABLE IF NOT EXISTS ${t} AS SELECT * FROM 'graph.${t}.parquet'`));
     expect(q.rows.sql).toBe("SELECT 2");
     expect(q.counts.map((c) => c.sql)).toEqual(["SELECT 3"]);
+  });
+});
+
+describe("presentation the producer declares", () => {
+  const palette = ["#111", "#222", "#333"];
+  const view = { display: {
+    status: { as: "pill", values: { Active: { color: "green" }, Superseded: { color: "#888", label: "Retired" } } },
+    tags: { as: "pill", palette, values: { record: { label: "Record" } } },
+    when: { as: "text" } } };
+  it("shows a pill field's value with the site's word and colour where a rule gave them", () => {
+    expect(pillOf(view, "status", "Active")).toEqual({ text: "Active", color: "green" });
+    expect(pillOf(view, "status", "Superseded")).toEqual({ text: "Retired", color: "#888", value: "Superseded" });
+    expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // no rule, no palette: a plain pill
+  });
+  it("colours a value no rule coloured from the palette, by the value alone, so new values need no config", () => {
+    const pick = (v) => palette[fnv1a(v) % palette.length];
+    expect(pillOf(view, "tags", "someday-new")).toEqual({ text: "someday-new", color: pick("someday-new") });
+    expect(pillOf(view, "tags", "record")).toEqual({ text: "Record", color: pick("record"), value: "record" });
+  });
+  it("gives one pill per value of a list, and none for an empty one", () => {
+    expect(pillsOf(view, "tags", ["a", "b"]).map((p) => p.text)).toEqual(["a", "b"]);
+    expect(pillsOf(view, "status", "Active")).toEqual([{ text: "Active", color: "green" }]);
+    expect(pillsOf(view, "tags", [])).toEqual([]);
+  });
+  it("shows no pill for a text field, a field the site didn't list, or a missing value", () => {
+    expect(pillOf(view, "when", "always")).toBeNull();
+    expect(pillsOf(view, "when", "always")).toBeNull();
+    expect(pillOf(view, "title", "x")).toBeNull();
+    expect(pillOf(view, "status", null)).toBeNull();
+    expect(pillOf(undefined, "status", "Active")).toBeNull();
+  });
+  it("titles a page with the record's site name, and mantle's when it declares none", () => {
+    expect(pageTitle("Browse", { site: { title: "nucleation" } })).toBe("Browse · nucleation");
+    expect(pageTitle("Browse", {})).toBe("Browse · mantle");
+    expect(pageTitle("Browse", null)).toBe("Browse · mantle");
+  });
+});
+
+describe("the document page's layout, as the site's views.yaml binds it (ADR-017)", () => {
+  const fm = { title: "T", number: 7, status: "Active", date: "2026-01-01", published: "2017", version: 2,
+    tags: ["a", "b"], summary: "S", history: [{ version: 1 }] };
+  it("puts the bound fields in the header in their order, and every other field but code and title in the facts", () => {
+    const view = { document: { header: ["published", "status"], hide: ["version", "history"] } };
+    expect(docLayout(view, fm)).toEqual({
+      header: [["published", "2017"], ["status", "Active"]],
+      facts: [["date", "2026-01-01"], ["tags", ["a", "b"]], ["summary", "S"]] });
+  });
+  it("leaves out a header field the document doesn't carry", () => {
+    expect(docLayout({ document: { header: ["consensus", "status"] } }, fm).header).toEqual([["status", "Active"]]);
+  });
+  it("names no field of its own: with no layout the header is empty and the facts hold everything but identity", () => {
+    const { header, facts } = docLayout(undefined, fm);
+    expect(header).toEqual([]);
+    expect(facts.map(([k]) => k)).toEqual(["status", "date", "published", "version", "tags", "summary", "history"]);
   });
 });

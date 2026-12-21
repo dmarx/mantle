@@ -6,3 +6,33 @@ default:
   columns: [code, title, summary, status]
   sorts: [number, title, status]
   filters: [status]
+  # The document page (ADR-017): `header` is the fields its header line
+  # shows after the code, one value each; `hide` the fields its facts leave
+  # out. The facts show every other field. A scheme may override either.
+  document:
+    header: [status, date]
+    hide: [version]
+# Optional: how a field's values look, wherever a list or a document shows
+# the field (ADR-016). `display` is `pill` or `text`; a field not listed
+# here, or no `fields` at all, is text. A pill field may give `colors`,
+# rules where the first match wins: `group` (a group declared on the field
+# in luria.yaml) or `values`, with a `color` (any CSS colour), a `label`
+# (the word shown instead), or both. It may also name a `palette`: a value
+# no rule colours takes a colour picked by the value itself, so a new value
+# needs no change here. Two values may share a palette colour.
+fields:
+  status:
+    display: pill
+    colors:
+      - group: citable
+        color: "#3b7d3a"
+      - group: undecided
+        color: "#b07d1a"
+      - values: [Superseded, Rejected]
+        color: "#8a8478"
+  tags:
+    display: pill
+    palette: categorical
+# The site's own palettes, by name; mantle ships none.
+palettes:
+  categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]

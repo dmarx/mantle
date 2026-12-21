@@ -12,10 +12,14 @@ This reads them with luria's own loader, not a second reading of
 luria.yaml, and writes what the export would need to carry for mantle to
 need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
-- `fields`: each vocabulary field, with `label`, `many`, `default`, and
-  `values` in declared order, each {value, label, blurb};
+- `fields`: each vocabulary field, with `label`, `many`, `closed`, `default`, and
+  `values` in declared order, each {value, label, blurb}, plus `groups`,
+  the record's groups the value is in, where the field declares any
+  (views.yaml's `fields` can colour a group, ADR-016);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
+Beside the schemes, `site` carries the record's own title (luria's
+`site.title`, the repository's name when undeclared).
 A `default` is the value a document has when it doesn't write the field
 (LEAD's `priority` is 50 unset). The export holds only what is written, so
 without it a view would rank unset values last, not where luria puts them.
@@ -30,9 +34,19 @@ import fire
 from luria import config
 
 
-def _values(vocab) -> list[dict]:
-    return [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", "")}
-            for k, m in (vocab.values_by_name or {}).items()]
+def _values(vocab, groups: dict[str, list[str]] | None = None) -> list[dict]:
+    values = [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", "")}
+              for k, m in (vocab.values_by_name or {}).items()]
+    if not groups:
+        return values
+    return [{**v, "groups": [g for g, words in groups.items() if v["value"] in words]} for v in values]
+
+
+def _groups(scheme, field: str) -> dict[str, list[str]]:
+    """The groups the record declares on a field, in declared order: a fact
+    about the record, not a meaning. luria gives no group name a meaning
+    (LU-ADR-167), and neither does mantle: a pill rule in views.yaml may match one."""
+    return {g.name: sorted(g.tags) for g in scheme.tag_groups or () if g.field == field}
 
 
 def _default(value) -> str | list[str] | None:
@@ -49,8 +63,9 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
-            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "default": _default(v.default),
-                                 "values": _values(v)}
+            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "closed": v.closed is not False,
+                                 "default": _default(v.default),
+                                 "values": _values(v, _groups(s, v.field))}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),
                                 "blurb": f.blurb or "", "default": _default(f.default)} for f in s.plain_fields or ()},
@@ -59,7 +74,7 @@ def describe(root: Path) -> dict:
             r.field: {"label": " ".join((r.label or "").split()), "schemes": list(r.scheme or ()),
                       "converse": r.converse or ""}
             for r in s.references or ()}
-    return {"schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg)}
+    return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg)}
 
 
 def _chains(cfg) -> dict:

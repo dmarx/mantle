@@ -16,7 +16,8 @@ the doctrine lives one link away and the current command surface lives in
 that's wrong.
 
 - **Run `luria --help`** for what the CLI does today; every command takes
-  `--help`.
+  `--help` **straight after its name** (`luria link --help`). After any
+  other flag (`luria link --fix --help`) the command runs first.
 - [This project's docs](docs/README.md) — the generated views: the decision
   record, the principles, the devlog books, the status reports.
 - [Project memory: how a repo thinks](https://github.com/dmarx/luria/blob/main/docs/project-memory.md)
@@ -62,6 +63,9 @@ The rules are [ADR-004](record/decisions.d/ADR-004.md); the reasons are there to
 - **A go-ahead covers the whole message it answers**, and adopts the lean
   you stated. **When a hold the owner set lifts, take the step** in that
   turn.
+- **When the owner has to act** (a setting, a command you can't run), name
+  the place, the control, the value, and the wrong value beside it, and
+  check the result once they say it's done.
 - **Report from ground truth.** PR and CI state, test results, sizes, times
   and site behaviour are fetched right before you state them. Durations come
   from timestamps, with their unit.
@@ -124,9 +128,10 @@ The process is [ADR-002](record/decisions.d/ADR-002.md), adopted from nucleation
 - **When a batch closes, check the triggers** and say which are met:
   - a RETRO for a contract change that has been used, five or more pull
     requests in a session, a release, or a site moving onto mantle;
-  - a POSTMORTEM for a decision revised soon after landing, or a process
-    incident (CI red twice on one cause, a revert, a broken release or site,
-    a standing rule broken or nearly broken).
+  - a POSTMORTEM only for harm that got past review: a broken release or
+    published site, or a revert on the default branch. A decision revised
+    soon after landing, repeated CI failures or a near-miss is a `retro`
+    note, not a POSTMORTEM.
 
   The owner decides whether to write it; never file one unasked. The steps
   are [SOP-001](record/procedures.d/SOP-001.md).

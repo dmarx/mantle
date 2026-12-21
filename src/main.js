@@ -14,7 +14,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "./core/view.js";
+import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -45,6 +45,18 @@ function el(tag, attrs = {}, text) {
   if (text !== undefined && text !== null) node.textContent = String(text);
   return node;
 }
+// A field's values as the pills the site configured (ADR-016), or null when the field
+// isn't pills. The colour goes in through setProperty, so a views.yaml value can only
+// ever be a CSS value.
+function pillNodes(view, field, value) {
+  const pills = pillsOf(view, field, value);
+  if (!pills) return null;
+  return pills.map((pill) => {
+    const node = el("span", { class: "pill", "data-value": pill.value ?? pill.text, ...(pill.value ? { title: pill.value } : {}) }, pill.text);
+    if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
+    return node;
+  });
+}
 const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
 
 // A value's label, with the value itself when the label says something else.
@@ -52,20 +64,18 @@ const named = (v) => (v.label.toLowerCase() === v.value.toLowerCase() ? v.label 
 
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
-  const table = el("table", { class: "views" });
-  table.append(el("thead"), el("tbody"));
-  const head = el("tr");
-  for (const h of ["View", "Code", "Documents", "What it is"]) head.append(el("th", { scope: "col" }, h));
-  table.tHead.append(head);
+  const cards = el("ul", { class: "kinds" });
   for (const v of manifest.views) {
-    const tr = el("tr", { "data-view": v.name });
-    const name = el("td");
-    name.append(el("a", { href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title));
-    tr.append(name, el("td", {}, v.scheme), el("td", { class: "n" }, v.n), el("td", {}, v.blurb));
-    table.tBodies[0].append(tr);
+    const li = el("li", { "data-view": v.name, title: v.blurb });
+    if (!v.n) li.classList.add("empty");
+    const head = el("div", { class: "head" });
+    head.append(el("a", { class: "title", href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title),
+      el("span", { class: "count", "aria-label": `${v.n} documents` }, v.n));
+    li.append(head, el("span", { class: "scheme" }, v.scheme), el("p", { class: "about" }, v.blurb));
+    cards.append(li);
   }
   const nodes = [el("h1", {}, "Browse"),
-    el("p", {}, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), table];
+    el("p", { class: "blurb" }, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), cards];
   if (manifest.graphs?.length) {
     const lines = el("table", { class: "views" });
     lines.append(el("thead"), el("tbody"));
@@ -82,7 +92,7 @@ function renderViews(manifest) {
     nodes.push(el("h2", {}, "Lines and outlines"),
       el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
   }
-  return { title: "Browse · mantle", nodes };
+  return { title: "Browse", nodes };
 }
 
 // A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
@@ -106,7 +116,7 @@ async function renderGraph(db, { name }, manifest) {
   const how = el("details", { class: "how" });
   how.append(el("summary", {}, `${rows.length} rows from one query, run in your browser in ${ms} ms — the SQL`),
     el("pre", {}, [view.sql, ...(view.counts ?? [])].join(";\n\n")));
-  return { title: `${view.title} · mantle`, nodes: [article, how] };
+  return { title: view.title, nodes: [article, how] };
 }
 
 async function renderList(db, state, manifest) {
@@ -114,6 +124,7 @@ async function renderList(db, state, manifest) {
   const query = listQuery(state, manifest);
   const { total, pages } = query;
   const rows = total ? await db.rows(query) : [];
+  // The record's own label and blurb for a filterable value, shown as the cell's tooltip.
   const meaning = new Map(view.filters.map((f) => [f.field, new Map(f.values.map((v) => [v.value, v]))]));
 
   // One filter at a time: each is its own ranked copy.
@@ -155,7 +166,14 @@ async function renderList(db, state, manifest) {
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
       else {
-        td.textContent = v ?? "";
+        const pills = pillNodes(view, c.name, v);
+        if (pills) td.append(...pills);
+        else if (v !== null && v !== undefined) {
+          // The same inline markdown a document's fields get; renderField's output is safe HTML.
+          const cell = el("span", typeof v === "string" && v.length > 120 ? { class: "clamp" } : {});
+          cell.innerHTML = renderField(v, manifest.schemes);
+          td.append(cell);
+        }
         const m = meaning.get(c.name)?.get(v);
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
@@ -181,9 +199,10 @@ async function renderList(db, state, manifest) {
   heading.append(" ", el("span", { class: "code" }, view.scheme));
   const label = el("label", {}, "Show ");
   label.append(filter);
-  const nodes = [heading, el("p", { class: "blurb" }, view.blurb), ...(view.filters.length ? [label] : []),
-    ...(legend.childElementCount > 1 ? [legend] : []), nav, table];
-  return { title: `${view.title} · mantle`, nodes };
+  const toolbar = el("div", { class: "toolbar" });
+  toolbar.append(...(view.filters.length ? [label] : []), ...(legend.childElementCount > 1 ? [legend] : []));
+  const nodes = [heading, el("p", { class: "blurb" }, view.blurb), toolbar, nav, table];
+  return { title: view.title, nodes };
 }
 
 // The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
@@ -198,19 +217,28 @@ async function renderDoc(db, { code }, manifest) {
   const [[doc], links] = await Promise.all([
     db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest))]);
   if (!doc) throw new Error(`no document has code \`${code}\``);
-  const head = el("header");
+  const head = el("header", { class: "doc-head" });
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
-  const line = el("p", {}, `${doc.code} · `);
+  const line = el("p", { class: "crumbs" });
   line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    ` · ${doc.status}${doc.date ? ` · ${doc.date}` : ""}`);
+    " / ", el("span", { class: "code" }, doc.code));
+  // Which fields go where is the site's views.yaml (ADR-017); how they look, its `fields`
+  // (ADR-016). renderField's output is safe HTML.
+  const layout = docLayout(kind, JSON.parse(doc.frontmatter));
+  for (const [k, v] of layout.header) {
+    const span = el("span", { "data-field": k, title: k });
+    const pills = pillNodes(kind, k, v);
+    if (pills) span.append(...pills);
+    else span.innerHTML = renderField(v, manifest.schemes);
+    line.append(span);
+  }
   head.append(line);
-  // The header already says these; renderField's output is safe HTML.
-  const shown = new Set(["title", "number", "status", "date", "version"]);
-  const fields = el("dl");
-  for (const [k, v] of Object.entries(JSON.parse(doc.frontmatter))) {
-    if (shown.has(k)) continue;
+  const fields = el("dl", { class: "facts" });
+  for (const [k, v] of layout.facts) {
     const dd = el("dd");
-    dd.innerHTML = renderField(v, manifest.schemes);
+    const pills = pillNodes(kind, k, v);
+    if (pills) dd.append(...pills);
+    else dd.innerHTML = renderField(v, manifest.schemes);
     fields.append(el("dt", {}, k), dd);
   }
   const sections = [];
@@ -220,20 +248,34 @@ async function renderDoc(db, { code }, manifest) {
     sec.append(el("h2", {}, `${heading} (${mine.length})`));
     const ul = el("ul");
     for (const l of mine) {
-      const li = el("li", {}, `${l.relation}: `);
-      li.append(docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
+      const li = el("li");
+      li.append(el("span", { class: "rel" }, l.relation), docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
       ul.append(li);
     }
-    sec.append(ul);
+    sec.append(mine.length ? ul : el("p", { class: "none" }, d === "out" ? "No typed links from here" : "Nothing links here"));
     sections.push(sec);
   }
   const text = body(doc.body, manifest.schemes);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
-  const related = el("p", { class: "related" });
-  if (SEARCH_INDEX) related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
-    el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code, near: doc.code }) }, "Similar among its links"));
-  return { title: `${doc.code} ${doc.title} · mantle`, nodes: [head, title, related, fields, text, ...sections] };
+  const related = el("section", { class: "related" });
+  if (SEARCH_INDEX) {
+    const ul = el("ul");
+    for (const [label, opts] of [["Similar documents", { like: doc.code }], ["Similar among its links", { like: doc.code, near: doc.code }]]) {
+      const li = el("li");
+      li.append(el("a", { href: searchHref(parseSearch("#/search"), opts) }, label));
+      ul.append(li);
+    }
+    related.append(el("h2", {}, "Explore"), ul);
+  }
+  head.append(title);
+  const article = el("article");
+  article.append(...(fields.childElementCount ? [fields] : []), text);
+  const aside = el("aside");
+  aside.append(...sections, ...(SEARCH_INDEX ? [related] : []));
+  const grid = el("div", { class: "doc" });
+  grid.append(article, aside);
+  return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.
@@ -304,7 +346,7 @@ const option = (value, text, selected) => {
 
 async function renderSearch(state) {
   if (!SEARCH_INDEX) {
-    return { title: "Search · mantle", nodes: [el("h1", {}, "Search"),
+    return { title: "Search", nodes: [el("h1", {}, "Search"),
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   const keyword = state.engine === "bm25";
@@ -341,7 +383,7 @@ async function renderSearch(state) {
     const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
       : keyword ? "Type a query above: BM25 ranks the documents that contain its words (stemmed, so attach finds attached)."
         : "Type a query above: Blink8M matches it by meaning against every section of the record.";
-    return { title: "Search · mantle", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
+    return { title: "Search", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
   }
   const r = await s.search(searchOptions(state));
   const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
@@ -349,7 +391,7 @@ async function renderSearch(state) {
   const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
   for (const [code, title, score] of r.results) {
     const li = el("li");
-    li.append(docLink(code, `${code} ${title}`), " ", el("span", { class: "score" }, score.toFixed(3)), " ",
+    li.append(el("span", { class: "code muted" }, code), docLink(code, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
       el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
     list.append(li);
   }
@@ -365,7 +407,7 @@ async function renderSearch(state) {
   const why = whyText ? [el("p", {}, whyText)] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]} · mantle`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -409,6 +451,7 @@ async function render() {
         : route.kind === "graph" ? await renderGraph(db, route, manifest) : await renderList(db, route, manifest);
     }
   }
+  const site = await manifestOf().catch(() => null); // a search page renders without it
   if (mine !== generation) return; // a later route took over
   const route = window.__mantle.route;
   nearHere.hidden = route.kind !== "doc";
@@ -416,7 +459,8 @@ async function render() {
     nearHere.dataset.code = route.code;
     nearHere.querySelector("span").textContent = route.code;
   } else nearHere.querySelector("input").checked = false;
-  document.title = page.title;
+  document.title = pageTitle(page.title, site);
+  document.querySelector("#bar .brand").textContent = siteTitle(site);
   content.replaceChildren(...page.nodes);
   status.textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);

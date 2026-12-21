@@ -23,7 +23,8 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `manifest.json`: page size, shard sizes, the schemes (a body links their
   bare codes), and each view: title, blurb, columns, sorts, and filters
-  with their values' labels and meanings, from the record (record-meta.json).
+  with their values' labels and meanings, from the record (record-meta.json),
+  how its fields look (`display`) and its document page's layout (`document`).
 
 Ties break by number, ascending, and nulls sort last, so a descending page
 is exactly the ascending ranks read backwards.
@@ -45,6 +46,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
+from mantle.display import resolve_display
 from mantle.views import View, ident, literal, resolve, sort_key
 
 
@@ -77,8 +79,15 @@ def family(con: duckdb.DuckDBPyConnection, name: str, queries: list[tuple[str, P
                 f"largest footer {max((f for _, f in sizes), default=0):,}")  # a scheme with no documents yet writes none
 
 
+def filter_value(value: str, n: int, offset: int, declared: dict) -> dict:
+    """A filter value as the manifest lists it: the record's label and meaning
+    for it, and where it starts."""
+    d = declared.get(value, {})
+    return {"value": value, "label": d.get("label", value), "blurb": d.get("blurb", ""), "n": n, "offset": offset}
+
+
 def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: set, page_size: int,
-               shard_rows: int) -> dict:
+               shard_rows: int, display: dict[str, dict] | None = None) -> dict:
     """A view's copies, one per sort and one per filter and sort, and its manifest entry."""
     names = list(dict.fromkeys([c.name for c in view.columns] + view.sorts + [f.field for f in view.filters]))
     fields = [n for n in names if n not in ("number", "code", "title", "status", "date")]
@@ -108,12 +117,12 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
         declared = {v["value"]: v for v in f.values}
         counts = con.execute(f"""SELECT {ident(f.field)}, count(*), sum(count(*)) OVER (ORDER BY {group(f.field)}) - count(*)
             FROM vrows WHERE {ident(f.field)} IS NOT NULL GROUP BY 1 ORDER BY {group(f.field)}""").fetchall()
-        filters.append({"field": f.field, "label": f.label, "values": [
-            {"value": v, "label": declared.get(v, {}).get("label", v), "blurb": declared.get(v, {}).get("blurb", ""),
-             "n": c, "offset": o} for v, c, o in counts]})
+        filters.append({"field": f.field, "label": f.label,
+                        "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
             "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
-            "sorts": view.sorts, "filters": filters}
+            "sorts": view.sorts, "filters": filters, "display": display or {},
+            "document": {"header": view.header, "hide": view.hide}}
 
 
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
@@ -165,10 +174,12 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     record = json.loads(Path(meta).read_text(encoding="utf-8"))
     for sc, spec in record["schemes"].items():
         many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
-    entries = [write_view(con, v, target, many, page_size, shard_rows)
-               for v in resolve(OmegaConf.to_container(OmegaConf.load(views)), record, present, logger.warning)]
+    spec = OmegaConf.to_container(OmegaConf.load(views))
+    display = resolve_display(spec, record)  # refused by name before any view is written
+    entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
+               for v in resolve(spec, record, present, logger.warning)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
-    manifest = {"pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
+    manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "graphs": graph_data.write(con, record, target)}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
