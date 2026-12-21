@@ -102,7 +102,7 @@ and workflow runs.
 - **Cause 3 is [RETRO-001](../retrospectives.d/RETRO-001.md)'s first recommendation:** revise [ADR-004](../decisions.d/ADR-004.md) so that a
   fix for the owner to make in a UI names the control, the value, and the
   wrong value, and its result is checked once the owner says it's done.
-  Filed at the owner's request as ADR-004 v2 ("When the owner acts").
+  Filed at the owner's request as [ADR-004](../decisions.d/ADR-004.md) v2 ("When the owner acts").
 - **Still open:** tag `gh-pages` as `archive/gh-pages-spikes`, then delete
   the branch (owner). And what started the 02:22:37 deployment is unknown.
   The `verify` job would catch a recurrence only at the next deploy. A

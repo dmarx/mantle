@@ -124,7 +124,7 @@ back to the owner, after the owner had approved both.
 
 ## Recommendations
 
-For the owner to decide. The first was filed as ADR-004 v2, which
+For the owner to decide. The first was filed as [ADR-004](../decisions.d/ADR-004.md) v2, which
 `prompted` names. The others aren't filed.
 
 1. **Name the control, the value, and the wrong value** when a fix is the
