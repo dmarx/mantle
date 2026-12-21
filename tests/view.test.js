@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
+import { docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -189,5 +189,24 @@ describe("presentation the producer declares", () => {
     expect(pageTitle("Browse", { site: { title: "nucleation" } })).toBe("Browse · nucleation");
     expect(pageTitle("Browse", {})).toBe("Browse · mantle");
     expect(pageTitle("Browse", null)).toBe("Browse · mantle");
+  });
+});
+
+describe("the document page's layout, as the site's views.yaml binds it (ADR-017)", () => {
+  const fm = { title: "T", number: 7, status: "Active", date: "2026-01-01", published: "2017", version: 2,
+    tags: ["a", "b"], summary: "S", history: [{ version: 1 }] };
+  it("puts the bound fields in the header in their order, and every other field but code and title in the facts", () => {
+    const view = { document: { header: ["published", "status"], hide: ["version", "history"] } };
+    expect(docLayout(view, fm)).toEqual({
+      header: [["published", "2017"], ["status", "Active"]],
+      facts: [["date", "2026-01-01"], ["tags", ["a", "b"]], ["summary", "S"]] });
+  });
+  it("leaves out a header field the document doesn't carry", () => {
+    expect(docLayout({ document: { header: ["consensus", "status"] } }, fm).header).toEqual([["status", "Active"]]);
+  });
+  it("names no field of its own: with no layout the header is empty and the facts hold everything but identity", () => {
+    const { header, facts } = docLayout(undefined, fm);
+    expect(header).toEqual([]);
+    expect(facts.map(([k]) => k)).toEqual(["status", "date", "published", "version", "tags", "summary", "history"]);
   });
 });
