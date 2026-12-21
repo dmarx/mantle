@@ -24,8 +24,7 @@ vocabularies:
   # (LU-ADR-156): each term is a TAG document, which says what the tag
   # covers, so a tag has a page, a history and links of its own (ADR-016).
   adr-tags:
-    label: Tags
-    blurb: What a decision, procedure or review is about. Each tag is a TAG document.
+    # Described by the TAG scheme: a label or blurb here would be a second account of it.
     source: TAG
   review-statuses:
     label: Retrospective and postmortem statuses
@@ -202,7 +201,7 @@ schemes:
   TAG:
     title: Tags
     blurb: >-
-      One per tag that decisions, procedures and reviews are filed under: what the tag covers.
+      What a decision, procedure or review is about, one document per tag: what the tag covers.
       Its slug is the tag's value; its title and summary are the tag's label and meaning
       (the adr-tags vocabulary is read off these documents, LU-ADR-156).
     dir: record/tags.d
