@@ -88,17 +88,17 @@ The rules are [ADR-005](record/decisions.d/ADR-005.md); the steps are [SOP-002](
 
 ## Where code goes
 
-The rule is [ADR-012](record/decisions.d/ADR-012.md); the layout is in [the README](README.md#layout).
+Practice how you play: [DP-015](docs/design-principles.md#dp-15) is the principle, [ADR-012](record/decisions.d/ADR-012.md) and [ADR-013](record/decisions.d/ADR-013.md)
+the decisions. The layout is in [the README](README.md#layout).
 
-- **A feature is built in the main tree** (`src/`, `mantle/`, `scripts/`,
-  `tests/`) from its first commit, behind whatever the owner can see it
-  through. Code a feature needs never lives under `experiments/`.
-- **`experiments/` holds measurements**: a spike's README and `results/`,
-  and harnesses that compare alternatives or reproduce a measurement. A
-  harness imports the main tree; the main tree never imports
-  `experiments/`.
-- **A spike that answers yes is promoted in the same contribution** that
-  says so, not left for later.
+- **An experiment is a branch, not a directory.** Build it in `src/`,
+  `mantle/`, `scripts/` and `tests/`, at the paths, with the build and the
+  tests, that the feature would have, behind whatever lets the owner see
+  it. The open pull request is the experiment; merging adopts it; closing
+  rejects it. Never make a directory to hold an experiment.
+- **Its answer goes in the record**, in the decision or devlog entry filed
+  with the pull request. Keep a harness and its results only if they will
+  be rerun; where they go is [ADR-013](record/decisions.d/ADR-013.md)'s question, still proposed.
 
 ## Retrospectives
 
