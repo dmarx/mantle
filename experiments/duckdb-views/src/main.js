@@ -231,13 +231,20 @@ async function renderDoc(db, { code }, manifest) {
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
   const related = el("p", { class: "related" });
-  related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
+  if (SEARCH_INDEX) related.append(el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code }) }, "Similar documents"), " · ",
     el("a", { href: searchHref(parseSearch("#/search"), { like: doc.code, near: doc.code }) }, "Similar among its links"));
   return { title: `${doc.code} ${doc.title} · mantle spike`, nodes: [head, title, related, fields, text, ...sections] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.
+// build.mjs says whether it shipped an index; without one the bar is hidden
+// and the search route says why, rather than failing on a missing file.
+const SEARCH_INDEX = typeof __SEARCH_INDEX__ === "undefined" || __SEARCH_INDEX__;
 const bar = document.querySelector("#search");
+if (!SEARCH_INDEX) {
+  bar.hidden = true;
+  document.querySelector('#bar nav a[href="#/search"]').hidden = true;
+}
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
 const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword" };
@@ -296,6 +303,10 @@ const option = (value, text, selected) => {
 };
 
 async function renderSearch(state) {
+  if (!SEARCH_INDEX) {
+    return { title: "Search · mantle spike", nodes: [el("h1", {}, "Search"),
+      el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
+  }
   const keyword = state.engine === "bm25";
   if (!keyword || state.like) startIndex().catch(fail);
   const s = await searcher();

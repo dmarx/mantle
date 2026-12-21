@@ -1,0 +1,8 @@
+# views.yaml
+# The record site's list views (experiments/duckdb-views/views.py says what
+# each key means). Every scheme gets `default`; add an entry under `schemes`
+# to give one its own columns, sorts or filters. Read by the Pages workflow.
+default:
+  columns: [code, title, summary, status]
+  sorts: [number, title, status]
+  filters: [status]

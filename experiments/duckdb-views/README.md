@@ -20,9 +20,16 @@ at 1× and 10× the record.
   each declared sort and filter, linearly, but not with the number of
   pages.
 
-The live copy is at <https://dmarx.github.io/mantle/duckdb-views/>, deployed
-from the `gh-pages` branch. `?data=data10` serves a copy ten times larger,
-but only the shards the measured routes read (see `data10/README.txt`).
+This pipeline also builds mantle's own record site (ADR-011): the Pages
+workflow on `main` runs it on this repository's record, with the views in
+the root `views.yaml` and the versions in `requirements.txt`, and
+publishes it at <https://dmarx.github.io/mantle/>.
+
+The nucleation copy was at <https://dmarx.github.io/mantle/duckdb-views/>,
+deployed from the `gh-pages` branch. A repository has one Pages site, so
+it is not served while `main`'s workflow publishes the record site.
+`?data=data10` serves a copy ten times larger, but only the shards the
+measured routes read (see `data10/README.txt`).
 
 Routes:
 - `#/list`: Browse, every view (needs only the manifest, not DuckDB)
@@ -362,6 +369,13 @@ From `results/measure-sharded-live.json`; the local run
     pattern"), and neither message says the server answered 404. A failed
     query drops its files to register them afresh, and asks the server what
     it answered (`src/core/fetch-failure.js`).
+13. **`views.yaml` describes one record.** The one here names nucleation's
+    schemes, and `views.py` refuses a scheme the record lacks, so another
+    record brings its own (`--views`; mantle's is the root `views.yaml`).
+    A scheme with no documents yet is an empty view, with no shards.
+14. **A site built without the search index offers no search.**
+    `build.mjs` tells the page whether it copied one; without one the
+    search bar and the "Similar" links are hidden and `#/search` says why.
 
 ## Not covered
 
