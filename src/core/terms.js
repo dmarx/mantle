@@ -3,6 +3,8 @@
 // and `#/terms/<field>/<value>?page=N` pages through the documents carrying one, a rank range of the index's
 // one ranked copy, as a filtered list page is. Anything undeclared is refused by name (mantle DP-007).
 
+import { docQuery } from "./view.js"; // a cycle view.js also closes; both only call the other's functions later
+
 const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
 export const TERM_COLUMNS = ["code", "title", "status", "summary"];
@@ -58,4 +60,15 @@ export function termQuery(state, manifest) {
 export function termsDefinedBy(manifest, code) {
   return (manifest.terms ?? []).flatMap((t) => t.values.filter((v) => v.code === code)
     .map((v) => ({ field: t.field, title: t.title, value: v.value, label: v.label })));
+}
+
+/** The query for the document defining a term, when its vocabulary is sourced (LU-ADR-156); null when declared. */
+export function definitionQuery({ field, value }, manifest) {
+  const term = termIndexNamed(manifest, field).values.find((v) => v.value === value);
+  return term?.code ? docQuery(term.code, manifest) : null;
+}
+
+/** A body without its opening top heading, which a term's page has already given. */
+export function withoutTitle(markdown) {
+  return markdown.replace(/^\s*# [^\n]*\n+/, "");
 }
