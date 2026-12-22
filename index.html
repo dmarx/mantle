@@ -44,7 +44,16 @@
       padding: .75rem 0; border-bottom: 1px solid var(--rule); }
     #bar .brand { font: 600 1.2rem var(--serif); color: var(--ink); text-decoration: none; letter-spacing: .01em; }
     #bar .brand::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-right: .4em;
-      border-radius: 50%; background: var(--accent); vertical-align: .05em; }
+      border-radius: 50%; background: var(--accent); vertical-align: .05em; box-sizing: border-box; }
+    /* While a page is on its way (main's render state is `loading`), the dot turns into a spinning ring,
+       so a click that waits on a download visibly did something. Only after 150 ms: a page that
+       arrives sooner shows no flicker. */
+    body:has(main[data-render-state=loading]) #bar .brand::before {
+      animation: brand-ring 1ms 150ms forwards, brand-spin .8s linear 150ms infinite; }
+    @keyframes brand-ring { to { background: transparent; border: .12em solid var(--accent); border-right-color: transparent; } }
+    @keyframes brand-spin { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) {
+      body:has(main[data-render-state=loading]) #bar .brand::before { animation: brand-ring 1ms 150ms forwards; } }
     #bar nav { margin: 0; display: flex; gap: 1rem; }
     #bar nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
     #bar nav a:hover, #bar nav a[aria-current=page] { color: var(--ink); }

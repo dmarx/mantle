@@ -16,6 +16,7 @@ import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-r
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named } from "./dom.js";
+import { once } from "./core/once.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
@@ -24,7 +25,6 @@ const main = document.querySelector("main");
 const content = document.querySelector("#content");
 const timings = {};
 window.__mantle = { timings, route: null };
-const once = (f) => { let p; return () => (p ??= f()); };
 const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 
 function fail(why) {
@@ -333,7 +333,14 @@ const startIndex = once(() => {
     showBusy();
   })).then(() => { index.done = true; showBusy(); });
 });
-barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") startIndex().catch(fail); showBusy(); });
+// Downloading the index ahead of a search is a head start, not the page: if it fails, the page
+// shown stays, and the next search or focus downloads it again (once forgets a failure).
+const preloadIndex = () => startIndex().catch((error) => {
+  index.started = false;
+  showBusy();
+  console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
+});
+barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") preloadIndex(); showBusy(); });
 barEngine.addEventListener("change", () => {
   const here = window.__mantle.route;
   if (here?.kind === "search" && (here.state.q || here.state.near)) {
@@ -362,7 +369,7 @@ async function renderSearch(state) {
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   const keyword = state.engine === "bm25";
-  if (!keyword || state.like) startIndex().catch(fail);
+  if (!keyword || state.like) preloadIndex();
   const s = await searcher();
   barInput.value = state.q;
   showEngine(state.like ? "blink8m" : state.engine);
@@ -486,5 +493,11 @@ async function render() {
   scrollTo(0, 0);
 }
 
-window.addEventListener("hashchange", () => render().catch(fail));
-render().catch(fail);
+// A route's failure is shown only while it is still the route: one the reader has already left
+// (they clicked on before it finished) would otherwise empty the page they went to.
+function route() {
+  const mine = generation + 1; // render() takes this number first thing
+  render().catch((error) => { if (mine === generation) fail(error); else console.warn(`a page left before it finished failed: ${error?.message ?? error}`); });
+}
+window.addEventListener("hashchange", route);
+route();
