@@ -20,27 +20,15 @@ vocabularies:
       blurb: no longer in force because something replaced it; the successor is named in the field, not the prose
     Rejected:
       blurb: no longer in force and nothing replaced it — kept because a rejection is worth being able to point at
+  # The tags decisions, procedures and reviews are filed under. Sourced
+  # (LU-ADR-156): each term is a TAG document, which says what the tag
+  # covers, so a tag has a page, a history and links of its own (ADR-016).
   adr-tags:
-    record:
-      label: The record
-      blurb: what the four layers hold, and the rules between them
-    mechanism:
-      label: Mechanism
-      blurb: collectors, generators, the lint, the directive vocabulary
-    process:
-      label: Process
-      blurb: how the machinery is adopted, run, and reported on
-    architecture:
-      label: Architecture
-      blurb: how mantle is built — the shell, the manifest, the data it reads
-    product:
-      label: Product
-      blurb: what a visitor and a publishing project get, and what they are spared
+    # Described by the TAG scheme: a label or blurb here would be a second account of it.
+    source: TAG
   review-statuses:
     label: Retrospective and postmortem statuses
-    blurb: Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced
-      by a fuller review of the same change or period (the decision adopting nucleation's retrospective
-      process).
+    blurb: Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced by a fuller review of the same change or period (the decision adopting nucleation's retrospective process).
     terms:
       Draft:
         label: Draft
@@ -65,9 +53,7 @@ journals:
     output: docs/devlog
     granularity: month
     title: Development log
-    blurb: Notes taken during the work, including the ones for the next retrospective (RETRO), tagged
-      `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how
-      they were found out. Each retrospective reads the `retro` entries filed since the last.
+    blurb: Notes taken during the work, including the ones for the next retrospective (RETRO), tagged `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how they were found out. Each retrospective reads the `retro` entries filed since the last.
 code:
   globs: []
   historical:
@@ -116,8 +102,7 @@ schemes:
           - Active
       reviewed_by:
         label: Reviewed by
-        blurb: the retrospectives and postmortems that review how this decision has worked, derived
-          from their `reviews`, computed for every reader and never stored
+        blurb: the retrospectives and postmortems that review how this decision has worked, derived from their `reviews`, computed for every reader and never stored
         scheme: [RETRO, POSTMORTEM]
         required: false
         many: true
@@ -125,8 +110,7 @@ schemes:
         derived: true
       prompted_by:
         label: Prompted by
-        blurb: the retrospectives and postmortems whose recommendations this decision carries out,
-          derived from their `prompted`, computed for every reader and never stored
+        blurb: the retrospectives and postmortems whose recommendations this decision carries out, derived from their `prompted`, computed for every reader and never stored
         scheme: [RETRO, POSTMORTEM]
         required: false
         many: true
@@ -134,8 +118,7 @@ schemes:
         derived: true
       procedures:
         label: Procedures
-        blurb: the standard operating procedures that carry out this decision's rules step by step,
-          derived from their `implements`, computed for every reader and never stored
+        blurb: the standard operating procedures that carry out this decision's rules step by step, derived from their `implements`, computed for every reader and never stored
         scheme: SOP
         required: false
         many: true
@@ -235,6 +218,33 @@ schemes:
         forbidden_when:
           status:
           - Active
+  TAG:
+    title: Tags
+    blurb: >-
+      What a decision, procedure or review is about, one document per tag: what the tag covers.
+      Its slug is the tag's value; its title and summary are the tag's label and meaning
+      (the adr-tags vocabulary is read off these documents, LU-ADR-156).
+    dir: record/tags.d
+    output: docs/tags
+    render: index
+    fields:
+      status:
+        vocabulary: statuses
+        groups:
+          citable:
+            tags:
+            - Active
+            blurb: the statuses a citation may lean on without an acknowledgement (`retired-citations`)
+          undecided:
+            tags:
+            - Proposed
+            - Deferred
+            blurb: not yet decided — what the pending report selects
+      slug:
+        label: Slug
+        blurb: the tag's value, as documents spell it in their `tags`
+        required: true
+        unique: true
   RETRO:
     title: Retrospectives
     blurb: >-
@@ -298,8 +308,7 @@ schemes:
         required: false
       discussions:
         label: Discussions
-        blurb: where the retrospective was asked for or held, as URLs (a session, an issue, a pull
-          request thread)
+        blurb: where the retrospective was asked for or held, as URLs (a session, an issue, a pull request thread)
         many: true
         required: false
     axis: tags
@@ -366,8 +375,7 @@ schemes:
         required: true
       discussions:
         label: Discussions
-        blurb: where the review was asked for or held, as URLs (a session, an issue, a pull request
-          thread)
+        blurb: where the review was asked for or held, as URLs (a session, an issue, a pull request thread)
         many: true
         required: false
     axis: tags
@@ -410,7 +418,7 @@ roles:
     blurb: every file the reference scan reads, as the built-in citation check did
 patterns:
   retired-citations:
-    match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
+    match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|TAG|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
     report: true
     blurb: a citation of a document whose status is not `citable`, from any scanned file — the
       built-in check, as it was
