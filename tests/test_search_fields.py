@@ -27,6 +27,7 @@ def test_a_field_only_documents_carry_is_accepted() -> None:
 @pytest.mark.parametrize("search, message", [
     ({"fields": ["abstrct"]}, "search field `abstrct` is neither declared by a scheme nor carried by a document"),
     ({"fields": ["title"]}, "`title` is always indexed"),
+    ({"fields": ["body"]}, "`body` is always indexed"),
     ({"fields": "summary"}, "search.fields must be a list"),
     ({"feilds": ["summary"]}, "`feilds` is not a search key"),
     ({"fields": ["summary", "summary"]}, "`summary` is named twice"),

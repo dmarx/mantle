@@ -8,12 +8,14 @@ A document is indexed as its title, then these fields' values in the order
 named, then its body. Without `search` the list is `[summary]`, which is
 what search read before it could be set; `[]` indexes title and body alone.
 A name must be one a scheme declares or a document carries, so a misspelt
-field is refused rather than indexing nothing. `title` and the body are
-always read, so naming `title` is refused too.
+field is refused rather than indexing nothing. `title` and `body` are
+always read, so naming either is refused too: `body` is the free text
+beneath the frontmatter, never a field.
 """
 from __future__ import annotations
 
 DEFAULT = ["summary"]
+ALWAYS = ("title", "body")  # read for every document, whatever `fields` says
 KEYS = ("fields",)
 
 
@@ -32,8 +34,9 @@ def resolve_search(config: dict, meta: dict, carried: set[str]) -> list[str]:
     declared = {f for s in meta["schemes"].values() for f in (*s["fields"], *s["plain"])}
     seen: set[str] = set()
     for name in names:
-        if name == "title":
-            raise ValueError("views.yaml: search.fields names `title`, but `title` is always indexed, as is the body")
+        if name in ALWAYS:
+            raise ValueError(f"views.yaml: search.fields names `{name}`, but `{name}` is always indexed "
+                             f"(a document is read as its title, the fields named, and its body)")
         if name in seen:
             raise ValueError(f"views.yaml: search.fields: `{name}` is named twice")
         if name not in declared | carried:
