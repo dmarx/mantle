@@ -12,10 +12,12 @@ This reads them with luria's own loader, not a second reading of
 luria.yaml, and writes what the export would need to carry for mantle to
 need nothing else (ADR-001). Each scheme gets:
 - `title`, `blurb` (the prefix when undeclared);
-- `fields`: each vocabulary field, with `label`, `many`, `closed`, `default`, and
-  `values` in declared order, each {value, label, blurb}, plus `groups`,
-  the record's groups the value is in, where the field declares any
-  (views.yaml's `fields` can colour a group, ADR-016);
+- `fields`: each vocabulary field, with `label`, `vocabulary` (its name),
+  `blurb`, `many`, `closed`, `default`, and `values` in declared order, each
+  {value, label, blurb}, plus `code`, the document defining it, when the
+  vocabulary is sourced from a scheme (LU-ADR-156), and `groups`, the
+  record's groups the value is in, where the field declares any (views.yaml's
+  `fields` can colour a group, ADR-016);
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 Beside the schemes, `site` carries the record's own title (luria's
@@ -35,7 +37,9 @@ from luria import config
 
 
 def _values(vocab, groups: dict[str, list[str]] | None = None) -> list[dict]:
-    values = [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", "")}
+    # A sourced vocabulary's term carries the document that defines it (LU-ADR-156).
+    values = [{"value": k, "label": (m or {}).get("label") or k, "blurb": (m or {}).get("blurb", ""),
+               **({"code": m["code"]} if (m or {}).get("code") else {})}
               for k, m in (vocab.values_by_name or {}).items()]
     if not groups:
         return values
@@ -63,8 +67,10 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             "blurb": " ".join((s.blurb or "").split()),
-            "fields": {v.field: {"label": v.label or v.field, "many": bool(v.many), "closed": v.closed is not False,
-                                 "default": _default(v.default),
+            # A sourced vocabulary's label and blurb are its scheme's, unless it declares its own (LU-ADR-156).
+            "fields": {v.field: {"label": v.label or v.field, "vocabulary": v.name or "",
+                                 "blurb": " ".join((v.blurb or "").split()), "many": bool(v.many),
+                                 "closed": v.closed is not False, "default": _default(v.default),
                                  "values": _values(v, _groups(s, v.field))}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),

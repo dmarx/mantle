@@ -1,0 +1,59 @@
+# action.yml
+# Build a luria record's site with mantle, for GitHub Pages or anywhere
+# static. This repository's own Pages workflow uses it (`uses: ./`), and so
+# can any record's:
+#
+#   - uses: actions/checkout@v4
+#   - uses: actions/setup-python@v5
+#     with: { python-version: "3.12" }
+#   - uses: actions/setup-node@v4
+#     with: { node-version: "22" }
+#   - id: mantle
+#     uses: dmarx/mantle@REF
+#   - uses: actions/upload-pages-artifact@v3
+#     with: { path: "${{ steps.mantle.outputs.path }}" }
+#
+# The record supplies its list views in `views` (views.py says what each
+# key means). The embedding model the search is built with is cached by its
+# pinned revision (mantle/search/models.py).
+name: mantle site
+description: Build a luria record into a static site that queries it in the browser.
+inputs:
+  root:
+    description: The record's repository checkout.
+    default: "."
+  views:
+    description: The record's list views, relative to `root`.
+    default: views.yaml
+outputs:
+  path:
+    description: The built site, a directory to publish as it is.
+    value: ${{ steps.build.outputs.path }}
+runs:
+  using: composite
+  steps:
+    # Paths and the cache key come from the shell: `github.action_path` is
+    # empty in `outputs`, and hashFiles sees only the caller's workspace.
+    - id: models
+      shell: bash
+      run: |
+        echo "dir=$GITHUB_ACTION_PATH/models" >> "$GITHUB_OUTPUT"
+        echo "key=mantle-models-$(sha256sum "$GITHUB_ACTION_PATH/mantle/search/models.py" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ${{ steps.models.outputs.dir }}
+        key: ${{ steps.models.outputs.key }}
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        pip install -e .
+        npm ci
+    - id: build
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        VIEWS: ${{ inputs.views }}
+      run: |
+        ROOT="$(cd "$ROOT" && pwd)"
+        "$GITHUB_ACTION_PATH/scripts/build-site.sh" "$ROOT" "$ROOT/$VIEWS"
+        echo "path=$GITHUB_ACTION_PATH/site" >> "$GITHUB_OUTPUT"

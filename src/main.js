@@ -1,6 +1,7 @@
 // src/main.js
 // The page: render the route in the hash, which is the list of views, a
-// page of one view (a scheme's documents, as views.yaml declares), one
+// page of one view (a scheme's documents, as views.yaml declares), a term
+// index or one of its terms (terms-page.js), one
 // document with its links both ways, or a search (#/search…). Lists and documents are queries over the record's
 // Parquet files, run by DuckDB, which starts the first time one is shown;
 // the list of views needs only the manifest.
@@ -14,6 +15,9 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
+import { docLink, el, named } from "./dom.js";
+import { termHref } from "./core/terms.js";
+import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
@@ -39,12 +43,6 @@ const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
 
-function el(tag, attrs = {}, text) {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-  if (text !== undefined && text !== null) node.textContent = String(text);
-  return node;
-}
 // A field's values as the pills the site configured (ADR-016), or null when the field
 // isn't pills. The colour goes in through setProperty, so a views.yaml value can only
 // ever be a CSS value.
@@ -57,11 +55,6 @@ function pillNodes(view, field, value) {
     return node;
   });
 }
-const docLink = (code, text) => el("a", { href: `#/doc/${encodeURIComponent(code)}`, "data-doc": code }, text ?? code);
-
-// A value's label, with the value itself when the label says something else.
-const named = (v) => (v.label.toLowerCase() === v.value.toLowerCase() ? v.label : `${v.label} (${v.value})`);
-
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
   const cards = el("ul", { class: "kinds" });
@@ -92,6 +85,7 @@ function renderViews(manifest) {
     nodes.push(el("h2", {}, "Lines and outlines"),
       el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
   }
+  nodes.push(...termIndexesSection(manifest));
   return { title: "Browse", nodes };
 }
 
@@ -165,6 +159,7 @@ async function renderList(db, state, manifest) {
       const v = r[c.name];
       if (c.name === "code") td.classList.add("code");
       if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
+      else if (c.name === "summary") td.innerHTML = v ? renderField(v, manifest.schemes) : ""; // safe HTML, as on a document's page
       else {
         const pills = pillNodes(view, c.name, v);
         if (pills) td.append(...pills);
@@ -237,7 +232,16 @@ async function renderDoc(db, { code }, manifest) {
   for (const [k, v] of layout.facts) {
     const dd = el("dd");
     const pills = pillNodes(kind, k, v);
-    if (pills) dd.append(...pills);
+    // A field with a term index links each value to its page (ADR-019), as pills when
+    // the site shows the field as pills.
+    const indexed = (manifest.terms ?? []).some((t) => t.field === k) && (Array.isArray(v) || (v !== null && typeof v !== "object"));
+    if (pills && indexed) dd.append(...pills.map((pill) => {
+      const a = el("a", { href: termHref({ field: k, value: pill.dataset.value }), "data-term": pill.dataset.value });
+      a.append(pill);
+      return a;
+    }));
+    else if (pills) dd.append(...pills);
+    else if (indexed) dd.append(termLinks(k, v));
     else dd.innerHTML = renderField(v, manifest.schemes);
     fields.append(el("dt", {}, k), dd);
   }
@@ -270,7 +274,7 @@ async function renderDoc(db, { code }, manifest) {
   }
   head.append(title);
   const article = el("article");
-  article.append(...(fields.childElementCount ? [fields] : []), text);
+  article.append(...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
   const aside = el("aside");
   aside.append(...sections, ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
@@ -444,11 +448,13 @@ async function render() {
     const route = parseRoute(location.hash, manifest);
     window.__mantle.route = route;
     if (route.kind === "views") page = renderViews(manifest);
+    else if (route.kind === "terms") page = renderTermIndex(route, manifest);
     else {
       status.textContent = timings.engine ? "" : "Loading the query engine…";
       const { db } = await engine();
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
-        : route.kind === "graph" ? await renderGraph(db, route, manifest) : await renderList(db, route, manifest);
+        : route.kind === "graph" ? await renderGraph(db, route, manifest)
+          : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
     }
   }
   const site = await manifestOf().catch(() => null); // a search page renders without it

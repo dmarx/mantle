@@ -37,6 +37,12 @@ describe("parseRoute", () => {
       .toEqual(list({ sort: "title", dir: "desc", page: 2, filter: { field: "status", value: "Active" } }));
   });
 
+  it("hands a term index's routes to terms.js", () => {
+    const withTerms = { ...manifest, terms: [{ field: "tags", values: [] }] };
+    expect(parseRoute("#/terms/tags", withTerms)).toEqual({ kind: "terms", field: "tags" });
+    expect(() => parseRoute("#/terms/line", withTerms)).toThrow("no term index `line`");
+  });
+
   it("keeps the literature route, as the LIT view", () => {
     expect(parseRoute("#/literature?sort=title&status=Rejected", manifest))
       .toEqual(list({ sort: "title", filter: { field: "status", value: "Rejected" } }));
