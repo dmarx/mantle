@@ -18,6 +18,8 @@ export function fnv1a(text) {
 }
 export const shardOf = (code, shards) => fnv1a(code) % shards;
 
+import { parseTermRoute } from "./terms.js";
+
 const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
 const LIST_KEYS = new Set(["sort", "dir", "page"]);
@@ -55,7 +57,8 @@ export function viewNamed(manifest, name) {
 
 /**
  * A route from a location hash: `#/list` (every view), `#/list/LIT?sort=title&dir=desc&page=2&status=Active`
- * (one view, at most one filter, named by its field), or `#/doc/LIT-001`.
+ * (one view, at most one filter, named by its field), `#/doc/LIT-001`, `#/graph/<name>`, or a term
+ * index's `#/terms/<field>[/<value>]` (terms.js).
  * `#/literature…` is the LIT view, as the site's first route was.
  */
 export function parseRoute(hash, manifest) {
@@ -64,6 +67,8 @@ export function parseRoute(hash, manifest) {
   const doc = path.match(/^\/doc\/(.+)$/);
   if (doc) return { kind: "doc", code: decodeURIComponent(doc[1]) };
   if (path === "/list" || path === "/") return { kind: "views" };
+  const term = parseTermRoute(path, query, manifest);
+  if (term) return term;
   const graph = path.match(/^\/graph\/([^/]+)$/);
   if (graph) return { kind: "graph", name: graphNamed(manifest, decodeURIComponent(graph[1])).name };
   const named = path === "/literature" ? "LIT" : path.match(/^\/list\/([^/]+)$/)?.[1];

@@ -1,11 +1,10 @@
 # Publish the record as a browsable site on GitHub Pages, built by mantle
 # (ADR-011) rather than by luria's Quartz action (LU-ADR-042).
 #
-# scripts/build-site.sh does the work, the same way it does locally: the
-# record exported, its Parquet and search index built (mantle/), and the
-# page bundled (src/). The workflow only provides the tools and publishes
-# site/. The embedding model the search index is built with is cached
-# between runs, keyed by its pinned revision (mantle/search/models.py).
+# mantle's own action (action.yml, `uses: ./`) does the work, as it does for
+# any record that uses it: scripts/build-site.sh exports the record, builds
+# its Parquet and search index (mantle/), and bundles the page (src/). The
+# workflow only provides Python and Node and publishes what it built.
 #
 # The site is built from the committed record, so it builds after the job
 # that commits the regenerated views: `workflow_run` fires when the Docs
@@ -47,22 +46,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: pyproject.toml
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-      - uses: actions/cache@v4
-        with:
-          path: models
-          key: models-${{ hashFiles('mantle/search/models.py') }}
-      - run: pip install -e .
-      - run: npm ci
-      - run: scripts/build-site.sh
+      - id: mantle
+        uses: ./
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: ${{ steps.mantle.outputs.path }}
 
   # Separate from the build because it is the only job that needs to write.
   deploy:

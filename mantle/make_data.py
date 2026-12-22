@@ -21,6 +21,8 @@ A page computes which shard to read from its route alone.
 - `view.<SCHEME>.by-<field>-<sort>.<k>.parquet`: the same, ranked by a
   filter field first; the manifest gives each value's first rank
   (`offset`) and count.
+- `terms.<field>.<k>.parquet`: a term index (terms.py, views.yaml's
+  `terms`): a row per document and value of the field, across schemes.
 - `manifest.json`: page size, shard sizes, the schemes (a body links their
   bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
@@ -47,6 +49,7 @@ from omegaconf import OmegaConf
 
 from mantle import graph_data
 from mantle.display import resolve_display
+from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
 
 
@@ -178,9 +181,11 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     display = resolve_display(spec, record)  # refused by name before any view is written
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
+    terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
+             for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
-                "views": entries, "graphs": graph_data.write(con, record, target)}
+                "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target)}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")
