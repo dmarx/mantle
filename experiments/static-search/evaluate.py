@@ -152,7 +152,7 @@ def head_to_head(metrics: list, unit: str, set_name: str, targets: list[str], de
 
 
 def title_set(docs: list[Doc], n: int, seed: int) -> list[tuple[str, str]]:
-    pool = [d for d in docs if len(d.text.split()) >= 60 and d.title.lower() not in (d.summary + d.text).lower()]
+    pool = [d for d in docs if len(d.text.split()) >= 60 and d.title.lower() not in (d.lead + d.text).lower()]
     return [(d.code, d.title) for d in random.Random(seed).sample(pool, n)]
 
 
