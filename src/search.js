@@ -24,6 +24,7 @@
 // for the same range, so the cache still holds each one.
 // Everything fetched is kept for the visit. A Range request answered with
 // anything but 206 is an error, not a silent download of the whole file.
+import { once } from "./core/once.js";
 import { makeTokenizer } from "./core/wordpiece.js";
 import { probe, queryVector, rows, weight } from "./core/score.js";
 import { boost, docScores, graph, like, order, within } from "./core/rank.js";
@@ -59,7 +60,6 @@ export async function connect(base) {
     return out.buffer;
   };
   const json = async (path) => JSON.parse(new TextDecoder().decode(await get(path)));
-  const once = (f) => { let p; return () => (p ??= f()); };
 
   const manifest = await json("manifest.json");
   const { dims, row, tokenizer: tk } = manifest;

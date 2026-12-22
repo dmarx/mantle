@@ -15,7 +15,8 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docLink, el, named } from "./dom.js";
+import { codeTitle, docLink, el, named } from "./dom.js";
+import { once } from "./core/once.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
@@ -24,7 +25,6 @@ const main = document.querySelector("main");
 const content = document.querySelector("#content");
 const timings = {};
 window.__mantle = { timings, route: null };
-const once = (f) => { let p; return () => (p ??= f()); };
 const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 
 function fail(why) {
@@ -152,13 +152,16 @@ async function renderList(db, state, manifest) {
   }
   table.append(el("thead"), el("tbody"));
   table.tHead.append(tr);
+  // The code is the link (DP-016); the title is one only in a view that shows no code.
+  const linksTitle = !view.columns.some((c) => c.name === "code");
   for (const r of rows) {
     const row = el("tr", { "data-code": r.code });
     for (const c of view.columns) {
       const td = el("td");
       const v = r[c.name];
       if (c.name === "code") td.classList.add("code");
-      if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
+      if (c.name === "code" || (c.name === "title" && linksTitle)) td.append(docLink(r.code, v));
+      else if (c.name === "title") td.append(v ?? "");
       else if (c.name === "summary") td.innerHTML = v ? renderField(v, manifest.schemes) : ""; // safe HTML, as on a document's page
       else {
         const pills = pillNodes(view, c.name, v);
@@ -258,7 +261,7 @@ async function renderDoc(db, { code }, manifest) {
     const ul = el("ul");
     for (const l of mine) {
       const li = el("li");
-      li.append(el("span", { class: "rel" }, l.relation), docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
+      li.append(el("span", { class: "rel" }, l.relation), ...codeTitle(l.other, l.other_title));
       ul.append(li);
     }
     sec.append(mine.length ? ul : el("p", { class: "none" }, d === "out" ? "No typed links from here" : "Nothing links here"));
@@ -330,7 +333,14 @@ const startIndex = once(() => {
     showBusy();
   })).then(() => { index.done = true; showBusy(); });
 });
-barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") startIndex().catch(fail); showBusy(); });
+// Downloading the index ahead of a search is a head start, not the page: if it fails, the page
+// shown stays, and the next search or focus downloads it again (once forgets a failure).
+const preloadIndex = () => startIndex().catch((error) => {
+  index.started = false;
+  showBusy();
+  console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
+});
+barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") preloadIndex(); showBusy(); });
 barEngine.addEventListener("change", () => {
   const here = window.__mantle.route;
   if (here?.kind === "search" && (here.state.q || here.state.near)) {
@@ -359,7 +369,7 @@ async function renderSearch(state) {
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   const keyword = state.engine === "bm25";
-  if (!keyword || state.like) startIndex().catch(fail);
+  if (!keyword || state.like) preloadIndex();
   const s = await searcher();
   barInput.value = state.q;
   showEngine(state.like ? "blink8m" : state.engine);
@@ -396,11 +406,13 @@ async function renderSearch(state) {
   }
   const r = await s.search(searchOptions(state));
   const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
-  if (state.like) heading.append(docLink(state.like, `${state.like} ${await s.title(state.like)}`));
+  if (state.like) heading.append(...codeTitle(state.like, await s.title(state.like)));
   const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
   for (const [code, title, score] of r.results) {
     const li = el("li");
-    li.append(el("span", { class: "code muted" }, code), docLink(code, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
+    const link = docLink(code);
+    link.classList.add("code");
+    li.append(link, el("span", { class: "doc-title" }, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
       el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
     list.append(li);
   }
@@ -481,5 +493,11 @@ async function render() {
   scrollTo(0, 0);
 }
 
-window.addEventListener("hashchange", () => render().catch(fail));
-render().catch(fail);
+// A route's failure is shown only while it is still the route: one the reader has already left
+// (they clicked on before it finished) would otherwise empty the page they went to.
+function route() {
+  const mine = generation + 1; // render() takes this number first thing
+  render().catch((error) => { if (mine === generation) fail(error); else console.warn(`a page left before it finished failed: ${error?.message ?? error}`); });
+}
+window.addEventListener("hashchange", route);
+route();
