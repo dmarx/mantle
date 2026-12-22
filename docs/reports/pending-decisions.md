@@ -12,21 +12,22 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - RETRO: `Draft`
 - POSTMORTEM: `Draft`
 
-**5 document(s) awaiting a decision.**
+**6 document(s) awaiting a decision.**
 
 ## ADRs
 
-3 of the 5.
+4 of the 6.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
 | 2026-12-21 | Proposed | [ADR-015](../../record/decisions.d/ADR-015.md) | 5 | A mantle site has one publisher, a GitHub Actions workflow, and a deploy isn't done until the published site renders |
 | 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 3 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
-| 2026-12-21 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 0 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
+| 2026-12-22 | Proposed | [ADR-021](../../record/decisions.d/ADR-021.md) | 1 | The fields search reads are the site's: views.yaml's `search` names them, read between a document's title and its body |
+| 2026-12-22 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 0 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
 
 ## RETROs
 
-1 of the 5.
+1 of the 6.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -34,7 +35,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 ## POSTMORTEMs
 
-1 of the 5.
+1 of the 6.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
