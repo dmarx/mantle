@@ -118,3 +118,16 @@ def test_a_default_header_field_a_scheme_lacks_is_left_out_and_reported() -> Non
 def test_a_document_layout_is_refused_by_name(document, message) -> None:
     with pytest.raises(ValueError, match=message):
         resolve({**CONFIG, "schemes": {"LIT": {"document": document}}}, META, PRESENT)
+
+
+def test_a_document_layout_may_name_the_scheme() -> None:
+    """The page shows each document's scheme as a fact; views.yaml may place or hide it like a field."""
+    config = {"default": {"columns": ["code"], "document": {"header": ["scheme"], "hide": ["scheme"]}}}
+    view = resolve(config, META, {})[0]
+    assert (view.header, view.hide) == (["scheme"], ["scheme"])
+
+
+def test_a_list_column_may_not_name_the_scheme() -> None:
+    """A list is one scheme's: a scheme column would say the same thing on every row."""
+    with pytest.raises(ValueError, match="scheme"):
+        resolve({"default": {"columns": ["code"]}, "schemes": {"LIT": {"columns": ["code", "scheme"]}}}, META, {})

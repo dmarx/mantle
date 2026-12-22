@@ -76,6 +76,9 @@ def _label(name: str, scheme: dict) -> str:
 
 
 LAYOUT_KEYS = ("header", "hide")
+# The document page shows the document's scheme as a fact (it is a column of the
+# export, not a frontmatter field); a layout may place or hide it like a field.
+LAYOUT_ONLY = {"scheme"}
 
 
 def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -> dict[str, list[str]]:
@@ -128,7 +131,7 @@ def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lamb
                 if name not in known:
                     raise ValueError(f"{prefix}: {kind[:-1]} `{name}` is neither a document field, nor one the "
                                      f"scheme declares, nor one its documents carry")
-        layout = _layout(prefix, config["default"].get("document"), own.get("document"), known, scheme, dropped)
+        layout = _layout(prefix, config["default"].get("document"), own.get("document"), known | LAYOUT_ONLY, scheme, dropped)
         filters = []
         for name in spec.get("filters") or []:
             vocab = scheme["fields"].get(name)
