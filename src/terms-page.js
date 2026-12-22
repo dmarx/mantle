@@ -77,7 +77,7 @@ export async function renderTerm(db, state, manifest) {
     const code = el("td", { class: "code" });
     code.append(docLink(r.code));
     const title = el("td");
-    title.append(docLink(r.code, r.title));
+    title.append(r.title ?? ""); // the code beside it is the link (DP-016)
     const summary = el("td");
     summary.innerHTML = r.summary ? renderField(r.summary, manifest.schemes) : ""; // safe HTML, as on a document's page
     row.append(code, el("td", {}, kinds.get(r.scheme) ?? r.scheme), title, el("td", {}, r.status ?? ""), summary);

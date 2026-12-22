@@ -15,7 +15,7 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { docLink, el, named } from "./dom.js";
+import { codeTitle, docLink, el, named } from "./dom.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
@@ -152,13 +152,16 @@ async function renderList(db, state, manifest) {
   }
   table.append(el("thead"), el("tbody"));
   table.tHead.append(tr);
+  // The code is the link (DP-016); the title is one only in a view that shows no code.
+  const linksTitle = !view.columns.some((c) => c.name === "code");
   for (const r of rows) {
     const row = el("tr", { "data-code": r.code });
     for (const c of view.columns) {
       const td = el("td");
       const v = r[c.name];
       if (c.name === "code") td.classList.add("code");
-      if (c.name === "code" || c.name === "title") td.append(docLink(r.code, v));
+      if (c.name === "code" || (c.name === "title" && linksTitle)) td.append(docLink(r.code, v));
+      else if (c.name === "title") td.append(v ?? "");
       else if (c.name === "summary") td.innerHTML = v ? renderField(v, manifest.schemes) : ""; // safe HTML, as on a document's page
       else {
         const pills = pillNodes(view, c.name, v);
@@ -258,7 +261,7 @@ async function renderDoc(db, { code }, manifest) {
     const ul = el("ul");
     for (const l of mine) {
       const li = el("li");
-      li.append(el("span", { class: "rel" }, l.relation), docLink(l.other, l.other_title ? `${l.other} ${l.other_title}` : l.other));
+      li.append(el("span", { class: "rel" }, l.relation), ...codeTitle(l.other, l.other_title));
       ul.append(li);
     }
     sec.append(mine.length ? ul : el("p", { class: "none" }, d === "out" ? "No typed links from here" : "Nothing links here"));
@@ -396,11 +399,13 @@ async function renderSearch(state) {
   }
   const r = await s.search(searchOptions(state));
   const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
-  if (state.like) heading.append(docLink(state.like, `${state.like} ${await s.title(state.like)}`));
+  if (state.like) heading.append(...codeTitle(state.like, await s.title(state.like)));
   const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
   for (const [code, title, score] of r.results) {
     const li = el("li");
-    li.append(el("span", { class: "code muted" }, code), docLink(code, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
+    const link = docLink(code);
+    link.classList.add("code");
+    li.append(link, el("span", { class: "doc-title" }, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
       el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
     list.append(li);
   }
