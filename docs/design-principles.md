@@ -386,3 +386,33 @@ Applied here:
   there ([ADR-013](../record/decisions.d/ADR-013.md)).
 
 *v1 · **Active** · origin: The owner, on 2026-12-21, after promoting mantle's spikes out of `experiments/` took a 93-file move: segregating experiments in the source tree is unnecessary when branches already segregate them, and it complicates integration. "Practice how you play." And then: nothing against a folder named `experiments/`, which can stay for measurements; the issue is developing features in a way that adds an integration step later, when they could have been experimented with already integrated*
+
+<a id="dp-16"></a>
+
+## 16. Where a code and its title name a document together, the code is the link and the title is text
+
+Where a page names a document by its code and its title together, link the
+code and leave the title as plain text beside it. A title links only where
+no code is shown with it.
+
+Why: a long title made into a link is a wall of underlined colour. It reads
+as one control, not as a sentence, and a list of them reads as one block. A
+code is short, has the same shape everywhere and names exactly one document,
+so as the anchor it gives every name the same small target in the same
+place, and the title beside it reads as prose. The two together also made
+links wrap across lines, where a click on the gap between them misses.
+
+Applied here (`codeTitle` in `src/dom.js`):
+
+- A document page's Links and Linked from panel: the relation, then the code
+  as the link and the title as text.
+- A list view's title column is a link only when the view shows no code
+  column; with one, the code is the link.
+- Search results and the "Similar to" heading, a term page's table, and the
+  graph views' steps, which already linked only the code.
+
+The corollary: a title stays a link where it is the only name shown, as in
+a list view configured without a code column. The rule is about not linking
+the same document twice side by side, not about titles never being links.
+
+*v1 · **Active** · origin: The owner, on 2026-12-22, reading nucleation's EXEC-019, whose Links panel names eleven documents by code and long title, each pair one link: link just the code and leave the title as text, so we don't end up with a big wall of blue*
