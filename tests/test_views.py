@@ -107,6 +107,22 @@ def test_a_default_header_field_a_scheme_lacks_is_left_out_and_reported() -> Non
     assert left == ["LEAD: default header field `published` left out: no document of the scheme carries it"]
 
 
+def test_a_default_hidden_field_a_scheme_lacks_is_skipped_without_a_report() -> None:
+    """Hiding a field a scheme doesn't have changes nothing on its pages, so there is nothing to report."""
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["published"]}}}
+    left = []
+    views = {v.name: v for v in resolve(config, META, PRESENT, dropped=left.append)}
+    assert (views["LIT"].hide, views["LEAD"].hide) == (["published"], [])
+    assert left == []
+
+
+def test_a_default_hidden_field_no_scheme_has_is_refused() -> None:
+    """A name no scheme declares and no document carries is a misspelling: it would hide nothing anywhere."""
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["publshed"]}}}
+    with pytest.raises(ValueError, match="default hidden field `publshed` is a field of no scheme"):
+        resolve(config, META, PRESENT)
+
+
 @pytest.mark.parametrize("document, message", [
     ({"header": ["tags"]}, "LIT: header field `tags` takes many values; the header shows one value per field"),
     ({"header": ["nonesuch"]}, "LIT: header field `nonesuch` is neither a document field"),

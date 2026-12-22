@@ -95,8 +95,12 @@ def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -
         if not isinstance(names, list):
             raise ValueError(f"{prefix}: document.{key} must be a list of fields")
         if not mine:
-            for name in [n for n in names if n not in known]:
-                dropped(f"{prefix}: default {noun} `{name}` left out: no document of the scheme carries it")
+            # A default header field a scheme lacks changes its pages, so it is reported. A
+            # default hidden field it lacks changes nothing: hiding an absent field is a no-op,
+            # so it is skipped quietly (a name no scheme has is refused in `resolve`).
+            if key == "header":
+                for name in [n for n in names if n not in known]:
+                    dropped(f"{prefix}: default {noun} `{name}` left out: no document of the scheme carries it")
             names = [n for n in names if n in known]
         for name in names:
             if name not in known:
@@ -110,6 +114,21 @@ def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -
     return out
 
 
+def _check_default_hide(config: dict, schemes: dict, present: dict[str, set[str]]) -> None:
+    """A default hidden field must be a field of some scheme: one no scheme declares and no
+    document carries is a misspelling, which would otherwise hide nothing anywhere."""
+    doc = config["default"].get("document")
+    names = doc.get("hide") if isinstance(doc, dict) else None
+    if not isinstance(names, list):
+        return  # the shape is refused per scheme, in _layout
+    anywhere = DOCUMENT_COLUMNS | LAYOUT_ONLY | set().union(
+        *(set(s["fields"]) | set(s["plain"]) | present.get(p, set()) for p, s in schemes.items()))
+    for name in names:
+        if name not in anywhere:
+            raise ValueError(f"views.yaml: default hidden field `{name}` is a field of no scheme: none "
+                             f"declares it and no document carries it")
+
+
 def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lambda message: None) -> list[View]:
     """One View per scheme of the record, in the record's order."""
     schemes = meta["schemes"]
@@ -117,6 +136,7 @@ def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lamb
         if name not in schemes:
             raise ValueError(f"views.yaml names scheme `{name}`, which the record does not have "
                              f"({', '.join(schemes)})")
+    _check_default_hide(config, schemes, present)
     views = []
     for prefix, scheme in schemes.items():
         own = (config.get("schemes") or {}).get(prefix) or {}
