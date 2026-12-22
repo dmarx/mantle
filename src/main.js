@@ -219,11 +219,15 @@ async function renderDoc(db, { code }, manifest) {
     " / ", el("span", { class: "code" }, doc.code));
   // Which fields go where is the site's views.yaml (ADR-017); how they look, its `fields`
   // (ADR-016). renderField's output is safe HTML.
-  const layout = docLayout(kind, JSON.parse(doc.frontmatter));
+  const layout = docLayout(kind, JSON.parse(doc.frontmatter), doc.scheme);
+  // The scheme reads as its title, linked to its list (the code alone when it has none).
+  const schemeLink = () => (kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) },
+    named({ label: kind.title, value: doc.scheme })) : document.createTextNode(doc.scheme));
   for (const [k, v] of layout.header) {
     const span = el("span", { "data-field": k, title: k });
     const pills = pillNodes(kind, k, v);
-    if (pills) span.append(...pills);
+    if (k === "scheme") span.append(schemeLink());
+    else if (pills) span.append(...pills);
     else span.innerHTML = renderField(v, manifest.schemes);
     line.append(span);
   }
@@ -235,7 +239,8 @@ async function renderDoc(db, { code }, manifest) {
     // A field with a term index links each value to its page (ADR-019), as pills when
     // the site shows the field as pills.
     const indexed = (manifest.terms ?? []).some((t) => t.field === k) && (Array.isArray(v) || (v !== null && typeof v !== "object"));
-    if (pills && indexed) dd.append(...pills.map((pill) => {
+    if (k === "scheme") dd.append(schemeLink());
+    else if (pills && indexed) dd.append(...pills.map((pill) => {
       const a = el("a", { href: termHref({ field: k, value: pill.dataset.value }), "data-term": pill.dataset.value });
       a.append(pill);
       return a;

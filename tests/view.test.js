@@ -210,6 +210,13 @@ describe("the document page's layout, as the site's views.yaml binds it (ADR-017
   it("leaves out a header field the document doesn't carry", () => {
     expect(docLayout({ document: { header: ["consensus", "status"] } }, fm).header).toEqual([["status", "Active"]]);
   });
+  it("opens the facts with the document's scheme, which the export keeps apart from its frontmatter", () => {
+    expect(docLayout(undefined, fm, "LIT").facts[0]).toEqual(["scheme", "LIT"]);
+  });
+  it("lets the layout move the scheme to the header or hide it, like any field", () => {
+    expect(docLayout({ document: { header: ["scheme"] } }, fm, "LIT").header).toEqual([["scheme", "LIT"]]);
+    expect(docLayout({ document: { hide: ["scheme"] } }, fm, "LIT").facts.map(([k]) => k)).not.toContain("scheme");
+  });
   it("names no field of its own: with no layout the header is empty and the facts hold everything but identity", () => {
     const { header, facts } = docLayout(undefined, fm);
     expect(header).toEqual([]);

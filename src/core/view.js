@@ -178,13 +178,16 @@ export function pillsOf(view, field, value) {
 // Only the document's identity (title, number, code) is the page's own; every field
 // name here comes from views.yaml.
 const IDENTITY = new Set(["title", "number", "code"]);
-export function docLayout(view, frontmatter) {
+// The document's scheme leads its fields: the export keeps it apart from the frontmatter,
+// and the layout places or hides it like any other.
+export function docLayout(view, frontmatter, scheme) {
+  const fields = { ...(scheme ? { scheme } : {}), ...frontmatter };
   const header = view?.document?.header ?? [];
   const hidden = new Set([...IDENTITY, ...header, ...(view?.document?.hide ?? [])]);
   return {
-    header: header.filter((k) => frontmatter[k] !== undefined && frontmatter[k] !== null && frontmatter[k] !== "")
-      .map((k) => [k, frontmatter[k]]),
-    facts: Object.entries(frontmatter).filter(([k]) => !hidden.has(k)),
+    header: header.filter((k) => fields[k] !== undefined && fields[k] !== null && fields[k] !== "")
+      .map((k) => [k, fields[k]]),
+    facts: Object.entries(fields).filter(([k]) => !hidden.has(k)),
   };
 }
 
