@@ -15,7 +15,7 @@
 #   3. mantle.make_data: the Parquet the lists, documents and graph views
 #      read, for the views in VIEWS
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25
-#      indexes (the model is downloaded to models/ the first time)
+#      indexes, of the fields VIEWS's `search` names (ADR-021) (the model is downloaded to models/ the first time)
 #   5. build.mjs: the page, beside the engine it loads
 set -euo pipefail
 MANTLE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,6 +26,7 @@ mkdir -p build
 (cd "$ROOT" && luria export -o "$MANTLE/build/record.sqlite")
 python -m mantle.record_meta --root "$ROOT" --out build/record-meta.json
 python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --views "$VIEWS" --out site/data
-python -m mantle.search.index --db build/record.sqlite --out site/search --corpus build/corpus.json
+python -m mantle.search.index --db build/record.sqlite --out site/search --corpus build/corpus.json \
+  --views "$VIEWS" --meta build/record-meta.json
 node scripts/build-bm25.mjs --corpus build/corpus.json --out site/search
 node scripts/build.mjs

@@ -47,19 +47,27 @@ class Doc:
     code: str
     scheme: str
     title: str
-    summary: str
+    lead: str  # the search fields' values, cleaned: a line per field, in the order named (ADR-021)
     text: str  # cleaned body
 
 
-def load(db: Path) -> list[Doc]:
+def load(db: Path, fields: list[str] | None = None) -> list[Doc]:
+    """Each document, with the values of `fields` (default: summary) read in as its lead:
+    a line per field, in the order given, its values in position order."""
+    fields = ["summary"] if fields is None else fields
     con = duckdb.connect()
     con.execute("INSTALL sqlite; LOAD sqlite")
     con.execute(f"ATTACH '{db.resolve()}' AS s (TYPE sqlite, READ_ONLY)")
-    rows = con.execute("""
-        SELECT d.code, d.scheme, d.title, coalesce(max(f.value), ''), d.body
-        FROM s.documents d LEFT JOIN s.fields f ON f.code = d.code AND f.field = 'summary'
-        GROUP BY ALL ORDER BY d.code""").fetchall()
-    return [Doc(code, scheme, title, clean(summary), clean(body)) for code, scheme, title, summary, body in rows]
+    docs = con.execute("SELECT code, scheme, title, body FROM s.documents ORDER BY code").fetchall()
+    values: dict[tuple[str, str], list[str]] = {}
+    if fields:
+        for code, field, value in con.execute(
+                "SELECT code, field, value FROM s.fields WHERE field IN (SELECT unnest(?)) "
+                "ORDER BY code, field, position", [fields]).fetchall():
+            values.setdefault((code, field), []).append(str(value))
+    def lead(code: str) -> str:
+        return "\n".join(", ".join(values[(code, f)]) for f in fields if (code, f) in values)
+    return [Doc(code, scheme, title, clean(lead(code)), clean(body)) for code, scheme, title, body in docs]
 
 
 def edges_of(db: Path) -> list[tuple[str, str]]:
@@ -77,9 +85,9 @@ def chunks(docs: list[Doc], unit: str, with_title: bool) -> tuple[list[str], lis
     for d in docs:
         head = f"{d.title}\n" if with_title else ""
         if unit == "doc":
-            parts = [f"{d.summary}\n{d.text}".strip()]
+            parts = [f"{d.lead}\n{d.text}".strip()]
         elif unit == "section":
-            parts = [w for s in sections(f"{d.summary}\n\n{d.text}") for w in windows(s)] or [""]
+            parts = [w for s in sections(f"{d.lead}\n\n{d.text}") for w in windows(s)] or [""]
         else:
             raise ValueError(f"unit `{unit}` is neither doc nor section")
         for p in parts:
