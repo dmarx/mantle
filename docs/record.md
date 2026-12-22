@@ -19,6 +19,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 | `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages |
 | `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
 | `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` + tag pages |
+| `TAG-001` | `record/tags.d/` | `docs/tags/README.md` + tag pages |
 | `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` + tag pages |
 | `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` + tag pages |
 
@@ -37,6 +38,10 @@ A standing value that decisions cite by number, stated as a claim someone could 
 **`SOP`** — Standard operating procedures
 
 Step-by-step instructions for a process that is run more than once: when to run it, what must be true before starting, the numbered steps each with how to tell it worked, when it is done, and the traps. A decision (ADR) holds why and the invariants; an SOP holds how, and names the decisions it carries out in `implements`. It is revised in place, with its version bumped and a history entry, whenever a run shows a step is wrong or missing; it is superseded only when the process itself is replaced.
+
+**`TAG`** — Tags
+
+What a decision, procedure or review is about, one document per tag: what the tag covers. Its slug is the tag's value; its title and summary are the tag's label and meaning (the adr-tags vocabulary is read off these documents, LU-ADR-156).
 
 **`RETRO`** — Retrospectives
 
@@ -57,7 +62,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `prompted_by` — optional, one or more `RETRO` or `POSTMORTEM` codes when present (luria.yaml: schemes.ADR.references.prompted_by) — *the retrospectives and postmortems whose recommendations this decision carries out, derived from their `prompted`, computed for every reader and never stored*
 - `procedures` — optional, one or more `SOP` codes when present (luria.yaml: schemes.ADR.references.procedures) — *the standard operating procedures that carry out this decision's rules step by step, derived from their `implements`, computed for every reader and never stored*
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)
-- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'adr-tags': values)
+- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'adr-tags': values) — *What a decision, procedure or review is about, one document per tag: what the tag covers. Its slug is the tag's value; its title and summary are the tag's label and meaning (the adr-tags vocabulary is read off these documents, LU-ADR-156).*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 - `citable` — any of `Active` (luria.yaml: schemes.ADR.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
 
@@ -74,10 +79,17 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `implements` — optional, one or more `ADR` codes when present (luria.yaml: schemes.SOP.references.implements) — *the decisions whose rules this procedure carries out step by step*
 - `superseded_by` — required when `status` is `Superseded`, one or more `SOP` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.SOP.references.superseded_by)
 - `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SOP.fields.status; vocabulary 'statuses': values)
-- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.SOP.fields.tags; vocabulary 'adr-tags': values)
+- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.SOP.fields.tags; vocabulary 'adr-tags': values) — *What a decision, procedure or review is about, one document per tag: what the tag covers. Its slug is the tag's value; its title and summary are the tag's label and meaning (the adr-tags vocabulary is read off these documents, LU-ADR-156).*
 - `when` — required (luria.yaml: schemes.SOP.fields.when) — *the occasion that calls for this procedure, in one sentence*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.SOP.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 - `citable` — any of `Active` (luria.yaml: schemes.SOP.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+
+**`TAG`**
+
+- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.TAG.fields.status; vocabulary 'statuses': values)
+- `slug` — required (luria.yaml: schemes.TAG.fields.slug) — *the tag's value, as documents spell it in their `tags`*
+- `citable` — any of `Active` (luria.yaml: schemes.TAG.fields.status.groups.citable) — *the statuses a citation may lean on without an acknowledgement (`retired-citations`)*
+- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.TAG.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 
 **`RETRO`**
 
@@ -85,7 +97,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `prompted` — optional, one or more `ADR` codes when present (luria.yaml: schemes.RETRO.references.prompted) — *the decisions that carry out this retrospective's recommendations, added once they are filed*
 - `superseded_by` — required when `status` is `Superseded`, one or more `RETRO` codes when present; forbidden when `status` is `Accepted` (luria.yaml: schemes.RETRO.references.superseded_by)
 - `status` — optional, one of `Draft`, `Accepted`, `Superseded` (luria.yaml: schemes.RETRO.fields.status; vocabulary 'review-statuses': values) — *Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced by a fuller review of the same change or period (the decision adopting nucleation's retrospective process).*
-- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.RETRO.fields.tags; vocabulary 'adr-tags': values)
+- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.RETRO.fields.tags; vocabulary 'adr-tags': values) — *What a decision, procedure or review is about, one document per tag: what the tag covers. Its slug is the tag's value; its title and summary are the tag's label and meaning (the adr-tags vocabulary is read off these documents, LU-ADR-156).*
 - `pull_requests` — optional (luria.yaml: schemes.RETRO.fields.pull_requests) — *the pull requests of the change or stretch of work reviewed, as URLs*
 - `discussions` — optional (luria.yaml: schemes.RETRO.fields.discussions) — *where the retrospective was asked for or held, as URLs (a session, an issue, a pull request thread)*
 - `undecided` — any of `Draft` (luria.yaml: schemes.RETRO.fields.status.groups.undecided) — *written and not yet accepted — what the pending report selects*
@@ -97,7 +109,7 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `prompted` — optional, one or more `ADR` codes when present (luria.yaml: schemes.POSTMORTEM.references.prompted) — *the decisions that carry out this postmortem's recommendations, added once they are filed*
 - `superseded_by` — required when `status` is `Superseded`, one or more `POSTMORTEM` or `RETRO` codes when present; forbidden when `status` is `Accepted` (luria.yaml: schemes.POSTMORTEM.references.superseded_by)
 - `status` — optional, one of `Draft`, `Accepted`, `Superseded` (luria.yaml: schemes.POSTMORTEM.fields.status; vocabulary 'review-statuses': values) — *Where a RETRO or a POSTMORTEM stands. Neither is ever deleted; each is accepted, or replaced by a fuller review of the same change or period (the decision adopting nucleation's retrospective process).*
-- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.POSTMORTEM.fields.tags; vocabulary 'adr-tags': values)
+- `tags` — required, one or more of `record`, `mechanism`, `process`, `architecture`, `product` (luria.yaml: schemes.POSTMORTEM.fields.tags; vocabulary 'adr-tags': values) — *What a decision, procedure or review is about, one document per tag: what the tag covers. Its slug is the tag's value; its title and summary are the tag's label and meaning (the adr-tags vocabulary is read off these documents, LU-ADR-156).*
 - `pull_requests` — required (luria.yaml: schemes.POSTMORTEM.fields.pull_requests) — *the pull requests that carried the reviewed change, as URLs*
 - `discussions` — optional (luria.yaml: schemes.POSTMORTEM.fields.discussions) — *where the review was asked for or held, as URLs (a session, an issue, a pull request thread)*
 - `undecided` — any of `Draft` (luria.yaml: schemes.POSTMORTEM.fields.status.groups.undecided) — *written and not yet accepted — what the pending report selects*
@@ -144,6 +156,7 @@ Every kind this project scaffolds, straight from the dispatch table `luria new` 
 | `luria new --kind postmortem --title "…"` | a document in the `POSTMORTEM` scheme, numbered for you |
 | `luria new --kind retro --title "…"` | a document in the `RETRO` scheme, numbered for you |
 | `luria new --kind sop --title "…"` | a document in the `SOP` scheme, numbered for you |
+| `luria new --kind tag --title "…"` | a document in the `TAG` scheme, numbered for you |
 
 ## Settings this project changed
 
@@ -157,5 +170,5 @@ Everything not listed here is at Luria's default.
 | `pending` | `undecided` | *empty* |
 | `lint.fail_on` | `workflow-temp-codes` | *empty* |
 | `vocabularies.statuses` | *5 keys set* | *unset* |
-| `vocabularies.adr-tags` | *5 keys set* | *unset* |
+| `vocabularies.adr-tags` | *1 key set* | *unset* |
 | `vocabularies.review-statuses` | *3 keys set* | *unset* |

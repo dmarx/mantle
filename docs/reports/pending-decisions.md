@@ -8,43 +8,25 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - ADR: `Deferred`, `Proposed`
 - DP: `Deferred`, `Proposed`
 - SOP: `Deferred`, `Proposed`
+- TAG: `Deferred`, `Proposed`
 - RETRO: `Draft`
 - POSTMORTEM: `Draft`
 
-**17 document(s) awaiting a decision.**
+**5 document(s) awaiting a decision.**
 
 ## ADRs
 
-13 of the 17.
+3 of the 5.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
-| 2026-11-26 | Proposed | [ADR-001](../../record/decisions.d/ADR-001.md) | 24 | mantle publishes a markdown tree described by a manifest, rendered in the visitor's browser |
-| 2026-11-26 | Proposed | [ADR-002](../../record/decisions.d/ADR-002.md) | 9 | mantle adopts nucleation's retrospective process |
-| 2026-11-26 | Proposed | [ADR-004](../../record/decisions.d/ADR-004.md) | 8 | How the assistant works with the owner: stop on what is hard to undo, report from ground truth, think out loud |
-| 2026-11-26 | Proposed | [ADR-005](../../record/decisions.d/ADR-005.md) | 7 | Work is a logical unit per pull request, squash-merged into a session pull request whose commits are the review |
-| 2026-11-26 | Proposed | [ADR-007](../../record/decisions.d/ADR-007.md) | 3 | Logic lives in framework-free modules with unit tests; browser tests wait on declared render state; time and bytes are measured differently |
-| 2026-11-26 | Proposed | [ADR-003](../../record/decisions.d/ADR-003.md) | 1 | Step-by-step processes are SOPs: a scheme of their own, implementing the decisions that hold their rules |
-| 2026-11-26 | Proposed | [ADR-006](../../record/decisions.d/ADR-006.md) | 0 | CI job bodies are make targets the workflows call; docs-only changes skip code jobs; artifacts are kept only as long as they are useful |
-| 2026-11-26 | Proposed | [ADR-008](../../record/decisions.d/ADR-008.md) | 0 | A render crash leaves a way out, optional engines load behind a probe, and fetching is honest about why it failed |
-| 2026-11-26 | Proposed | [ADR-009](../../record/decisions.d/ADR-009.md) | 0 | The renderer ships as a custom element with sanitized markdown, accessibility rules are fixed from the start, and the shell says what version it is |
-| 2026-12-20 | Proposed | [ADR-010](../../record/decisions.d/ADR-010.md) | 3 | A view is a query and a layout: mantle runs the query on demand in the browser, and the same query and layout write the committed pages |
 | 2026-12-21 | Proposed | [ADR-015](../../record/decisions.d/ADR-015.md) | 5 | A mantle site has one publisher, a GitHub Actions workflow, and a deploy isn't done until the published site renders |
 | 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 3 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
 | 2026-12-21 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 0 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
 
-## SOPs
-
-2 of the 17.
-
-| Open since | Status | Code | Cited | Title |
-|---|---|---|--:|---|
-| 2026-11-26 | Proposed | [SOP-002](../../record/procedures.d/SOP-002.md) | 7 | Run a session's work through a session pull request |
-| 2026-11-26 | Proposed | [SOP-001](../../record/procedures.d/SOP-001.md) | 5 | Close a batch of work |
-
 ## RETROs
 
-1 of the 17.
+1 of the 5.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -52,7 +34,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 ## POSTMORTEMs
 
-1 of the 17.
+1 of the 5.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -60,4 +42,4 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (4): [ADR-006](../../record/decisions.d/ADR-006.md), [ADR-008](../../record/decisions.d/ADR-008.md), [ADR-009](../../record/decisions.d/ADR-009.md), [ADR-017](../../record/decisions.d/ADR-017.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (1): [ADR-017](../../record/decisions.d/ADR-017.md) — this is the cheapest to close, since nothing depends on the answer.

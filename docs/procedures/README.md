@@ -13,7 +13,7 @@
 
 **Product** (0) — what a visitor and a publishing project get, and what they are spared.
 
-**By status:** Active (0) · Proposed (2) · Deferred (0) · Superseded (0) · Rejected (0)
+**By status:** Active (2) · Proposed (0) · Deferred (0) · Superseded (0) · Rejected (0)
 
 What the status column means in this scheme — the words are luria's, the meanings are this project's.
 
@@ -27,6 +27,6 @@ What the status column means in this scheme — the words are luria's, the meani
 
 | # | Title | Summary | Status |
 |---|---|---|---|
-| [SOP-001](../../record/procedures.d/SOP-001.md) v2 | Close a batch of work | Ending a session: make sure every pull request and branch is in a known state, that the work's retro notes are filed, and that the review triggers of [ADR-002](../../record/decisions.d/ADR-002.md) have been checked and reported to the owner, who decides whether a retrospective or postmortem is written. | Proposed |
-| [SOP-002](../../record/procedures.d/SOP-002.md) v2 | Run a session's work through a session pull request | Create the session branch from `main` if it isn't on the remote, take each logical unit through its own branch and pull request into it, squash-merging each when green, and open the session pull request into `main` once the first unit has merged. The owner then reviews the session as one commit per unit, and merges it with a merge commit. | Proposed |
+| [SOP-001](../../record/procedures.d/SOP-001.md) v2 | Close a batch of work | Ending a session: make sure every pull request and branch is in a known state, that the work's retro notes are filed, and that the review triggers of [ADR-002](../../record/decisions.d/ADR-002.md) have been checked and reported to the owner, who decides whether a retrospective or postmortem is written. | Active |
+| [SOP-002](../../record/procedures.d/SOP-002.md) v2 | Run a session's work through a session pull request | Create the session branch from `main` if it isn't on the remote, take each logical unit through its own branch and pull request into it, squash-merging each when green, and open the session pull request into `main` once the first unit has merged. The owner then reviews the session as one commit per unit, and merges it with a merge commit. | Active |
 
