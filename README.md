@@ -22,7 +22,7 @@ where the record declares chains or patterns, and search by meaning
   DuckDB-WASM over the site's Parquet; `search.js` is the search;
   `core/` is the logic, free of the DOM and unit-tested ([ADR-007](record/decisions.d/ADR-007.md)).
   `mcp/` is the record server, which runs the same search and queries in
-  Node for an agent (ADR-024).
+  Node for an agent ([ADR-024](record/decisions.d/ADR-024.md)).
 - `mantle/`: the build, a Python package. `record_meta.py`, `views.py`,
   `terms.py` and `make_data.py` turn a `luria export` into the Parquet
   the lists, term indexes and documents read; `graph_sql.py` and `graph_data.py` the graph views
@@ -77,7 +77,7 @@ scripts/build-site.sh PATH/TO/RECORD
 ## Querying a record from an agent (MCP)
 
 `src/mcp/` is an MCP server that answers from a published mantle site, or
-a local build of one, with the site's own search and queries (ADR-024). It
+a local build of one, with the site's own search and queries ([ADR-024](record/decisions.d/ADR-024.md)). It
 gives the site's answers: the same rankings, the same filters, and links
 from both ends, including the inbound links no source file records. Its
 tools are:
