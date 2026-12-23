@@ -12,7 +12,7 @@
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "./search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
-import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
+import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named } from "./dom.js";
@@ -453,11 +453,7 @@ async function renderSearch(state) {
   if (state.page > 1) nav.append(el("a", { href: searchHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
   nav.append(el("span", { role: "status" }, r.total ? ` Page ${state.page} of ${r.pages} · ${r.total} documents ` : " No documents "));
   if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
-  let whyText = "";
-  if (!r.total && !state.like && keyword) {
-    whyText = r.ids.length ? `No document contains ${r.ids.length > 1 ? "any of " : ""}${r.ids.join(", ")} (the query's terms, stemmed).`
-      : "The query has no words of two or more letters or digits.";
-  } else if (!r.total && !state.like && !r.ids.length) whyText = "None of the query's words are in the model's vocabulary.";
+  const whyText = emptyReason(state, r);
   const why = whyText ? [el("p", {}, whyText)] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
