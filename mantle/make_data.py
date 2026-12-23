@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 import duckdb
@@ -141,7 +142,10 @@ def _head(root: str | Path | None) -> dict[str, str]:
     except (OSError, subprocess.CalledProcessError):
         logger.warning(f"{root}: not a git checkout, so the build names no commit")
         return {}
-    return {"commit": out[0], "committed": out[1]} if len(out) == 2 else {}
+    if len(out) != 2:
+        return {}
+    # One spelling whichever git wrote it: newer gits write a UTC date with `Z`, older ones `+00:00`.
+    return {"commit": out[0], "committed": datetime.fromisoformat(out[1]).isoformat()}
 
 
 def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
