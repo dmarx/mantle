@@ -19,7 +19,7 @@ import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
-import { docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
+import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -54,6 +54,21 @@ function pillNodes(view, field, value) {
     if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
     return node;
   });
+}
+// A cell's vocabulary values, each a link where it leads (cellValues): pills when the site shows
+// the field as pills, else the values comma-separated. A value that leads nowhere is not a link.
+function linkedValues(view, field, values) {
+  const pills = pillNodes(view, field, values.map((x) => x.value));
+  const nodes = [];
+  values.forEach((x, i) => {
+    if (i && !pills) nodes.push(document.createTextNode(", "));
+    const shown = pills?.[i] ?? document.createTextNode(x.value);
+    if (!x.href) { nodes.push(shown); return; }
+    const a = el("a", { href: x.href, ...(x.href.startsWith("#/terms/") ? { "data-term": x.value } : {}) });
+    a.append(shown);
+    nodes.push(a);
+  });
+  return nodes;
 }
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
@@ -163,6 +178,7 @@ async function renderList(db, state, manifest) {
       if (c.name === "code" || (c.name === "title" && linksTitle)) td.append(docLink(r.code, v));
       else if (c.name === "title") td.append(v ?? "");
       else if (c.name === "summary") td.innerHTML = v ? renderField(v, manifest.schemes) : ""; // safe HTML, as on a document's page
+      else if (cellValues(view, c, v, manifest)) td.append(...linkedValues(view, c.name, cellValues(view, c, v, manifest)));
       else {
         const pills = pillNodes(view, c.name, v);
         if (pills) td.append(...pills);

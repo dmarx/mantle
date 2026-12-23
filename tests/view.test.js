@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
+import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -221,5 +221,29 @@ describe("the document page's layout, as the site's views.yaml binds it (ADR-017
     const { header, facts } = docLayout(undefined, fm);
     expect(header).toEqual([]);
     expect(facts.map(([k]) => k)).toEqual(["status", "date", "published", "version", "tags", "summary", "history"]);
+  });
+});
+
+describe("cellValues", () => {
+  const view = { name: "LIT", filters: [{ field: "status", label: "Status", values: [] }] };
+  const manifest = { terms: [{ field: "tags" }] };
+  const col = (name, vocabulary, many = false) => ({ name, vocabulary, many });
+
+  it("leads a term-indexed value to its term page, one link per value of a many-valued cell", () => {
+    expect(cellValues(view, col("tags", true, true), "graphs, search", manifest)).toEqual([
+      { value: "graphs", href: "#/terms/tags/graphs" }, { value: "search", href: "#/terms/tags/search" }]);
+  });
+
+  it("leads a value with no term page to the list filtered to it, where the view has that filter", () => {
+    expect(cellValues(view, col("status", true), "Active", manifest)).toEqual([{ value: "Active", href: "#/list/LIT?status=Active" }]);
+  });
+
+  it("gives a vocabulary value with neither a term page nor a filter no link", () => {
+    expect(cellValues(view, col("urgency", true), "high", manifest)).toEqual([{ value: "high", href: null }]);
+  });
+
+  it("leaves a column that holds no vocabulary, and an empty cell, alone", () => {
+    expect(cellValues(view, col("published", false), "2020-01-01", manifest)).toBeNull();
+    expect(cellValues(view, col("tags", true, true), null, manifest)).toEqual([]);
   });
 });
