@@ -18,7 +18,8 @@ export function fnv1a(text) {
 }
 export const shardOf = (code, shards) => fnv1a(code) % shards;
 
-import { parseTermRoute } from "./terms.js";
+import { parseTermRoute, termHref } from "./terms.js";
+import { parseManuscriptRoute } from "./manuscripts.js";
 
 const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
@@ -69,6 +70,8 @@ export function parseRoute(hash, manifest) {
   if (path === "/list" || path === "/") return { kind: "views" };
   const term = parseTermRoute(path, query, manifest);
   if (term) return term;
+  const manuscript = parseManuscriptRoute(path); // checked against the published works by the page (ADR-023)
+  if (manuscript) return manuscript;
   const graph = path.match(/^\/graph\/([^/]+)$/);
   if (graph) return { kind: "graph", name: graphNamed(manifest, decodeURIComponent(graph[1])).name };
   const named = path === "/literature" ? "LIT" : path.match(/^\/list\/([^/]+)$/)?.[1];
@@ -171,6 +174,26 @@ export function pillOf(view, field, value) {
 export function pillsOf(view, field, value) {
   if (view?.display?.[field]?.as !== "pill") return null;
   return (Array.isArray(value) ? value : [value]).map((v) => pillOf(view, field, v)).filter(Boolean);
+}
+
+/**
+ * A list cell's values, each with where it leads (ADR-022): a value of a field with a term index
+ * leads to its term page; one the view filters on, to the list filtered to it; another, nowhere.
+ * A many-valued cell is joined ", " in the data, so it is split. Null for a column whose values
+ * are no vocabulary's: free text leads nowhere.
+ */
+export function cellValues(view, column, value, manifest) {
+  if (!column.vocabulary) return null;
+  if (value === null || value === undefined || value === "") return [];
+  const values = column.many ? String(value).split(", ") : [String(value)];
+  const indexed = (manifest.terms ?? []).some((t) => t.field === column.name);
+  const filtered = (view.filters ?? []).some((f) => f.field === column.name);
+  return values.map((v) => ({
+    value: v,
+    href: indexed ? termHref({ field: column.name, value: v })
+      : filtered ? listHref({ view: view.name, sort: "number", dir: "asc", page: 1, filter: { field: column.name, value: v } })
+        : null,
+  }));
 }
 
 // The document page's layout (ADR-017): the fields the site binds to the header line, in

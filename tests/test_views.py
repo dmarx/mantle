@@ -35,6 +35,15 @@ def test_every_scheme_gets_a_view_with_its_title_and_overrides() -> None:
     assert views["LEAD"].columns[2].label == "Summary"  # defaults kept where not overridden
 
 
+def test_a_column_says_whether_it_holds_a_vocabulary_and_many_values() -> None:
+    """A list links a vocabulary value to where its value leads, and splits a many-valued cell
+    (joined ", " in the data) into its values: the column says which it is."""
+    config = {**CONFIG, "schemes": {**CONFIG["schemes"], "LIT": {"columns": ["code", "title", "status", "tags", "published"]}}}
+    lit = next(v for v in resolve(config, META, PRESENT) if v.name == "LIT")
+    assert {c.name: (c.vocabulary, c.many) for c in lit.columns} == {
+        "code": (False, False), "title": (False, False), "status": (True, False), "tags": (True, True), "published": (False, False)}
+
+
 def test_code_column_sorts_by_number_and_unsorted_columns_say_so() -> None:
     lit = next(v for v in resolve(CONFIG, META, PRESENT) if v.name == "LIT")
     assert {c.name: c.sort for c in lit.columns} == {"code": "number", "title": None, "status": None, "published": "published"}
@@ -97,6 +106,24 @@ def test_a_scheme_overrides_its_document_layout_key_by_key() -> None:
 def test_with_no_document_layout_the_header_shows_nothing_and_the_facts_hide_nothing() -> None:
     lit = next(v for v in resolve(CONFIG, META, PRESENT) if v.name == "LIT")
     assert (lit.header, lit.hide) == ([], [])
+
+
+def test_formerly_is_hidden_wherever_documents_carry_it_whatever_the_layout_says() -> None:
+    """`formerly` is luria's record of the temporary codes a document was filed under: bookkeeping,
+    not a fact a reader acts on (ADR-017 v4). It joins whatever the layout hides."""
+    present = {**PRESENT, "LIT": PRESENT["LIT"] | {"formerly"}}
+    views = {v.name: v for v in resolve(CONFIG, META, present)}
+    assert (views["LIT"].hide, views["LEAD"].hide) == (["formerly"], [])
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["published"]}}}
+    views = {v.name: v for v in resolve(config, META, present)}
+    assert views["LIT"].hide == ["published", "formerly"]
+
+
+def test_a_layout_may_name_formerly_in_hide_without_it_appearing_twice() -> None:
+    present = {**PRESENT, "LIT": PRESENT["LIT"] | {"formerly"}}
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["formerly"]}}}
+    lit = next(v for v in resolve(config, META, present) if v.name == "LIT")
+    assert lit.hide == ["formerly"]
 
 
 def test_a_default_header_field_a_scheme_lacks_is_left_out_and_reported() -> None:

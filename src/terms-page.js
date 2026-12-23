@@ -5,6 +5,7 @@
 import { docLink, el, named } from "./dom.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
 import { definitionQuery, termHref, termIndexNamed, termQuery, termsDefinedBy, withoutTitle } from "./core/terms.js";
+import { cellValues } from "./core/view.js";
 
 /** A document's values of a term-indexed field, each a link to its term's page. */
 export function termLinks(field, value) {
@@ -80,7 +81,14 @@ export async function renderTerm(db, state, manifest) {
     title.append(r.title ?? ""); // the code beside it is the link (DP-016)
     const summary = el("td");
     summary.innerHTML = r.summary ? renderField(r.summary, manifest.schemes) : ""; // safe HTML, as on a document's page
-    row.append(code, el("td", {}, kinds.get(r.scheme) ?? r.scheme), title, el("td", {}, r.status ?? ""), summary);
+    // Status leads where it does in its scheme's own list: to that list filtered to it (cellValues).
+    const status = el("td");
+    const home = manifest.views.find((v) => v.scheme === r.scheme);
+    for (const x of (home && cellValues(home, { name: "status", vocabulary: true, many: false }, r.status, manifest)) ?? []) {
+      status.append(x.href ? el("a", { href: x.href }, x.value) : x.value);
+    }
+    if (!home && r.status) status.append(r.status);
+    row.append(code, el("td", {}, kinds.get(r.scheme) ?? r.scheme), title, status, summary);
     table.tBodies[0].append(row);
   }
   const nav = el("nav", { id: "pages", "aria-label": "Pages" });
