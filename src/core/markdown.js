@@ -89,10 +89,14 @@ function rewriteLinks(md) {
 
 const cache = new Map();
 
-function parser(schemes) {
-  const key = schemes.join(",");
+// A field's value, unlike a body, is often a bare URL (a source, a pull request): `linkify` links a
+// full http(s) URL there, through the same external-link rule as a body's links. Only a full URL:
+// a bare domain or a path in prose stays text.
+function parser(schemes, { linkify = false } = {}) {
+  const key = `${linkify}|${schemes.join(",")}`;
   if (!cache.has(key)) {
-    const md = new MarkdownIt({ html: true, linkify: false });
+    const md = new MarkdownIt({ html: true, linkify });
+    if (linkify) md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
     linkBareCodes(md, schemes);
     escapeHtml(md);
     rewriteLinks(md);
@@ -109,7 +113,7 @@ export const renderMarkdown = (text, schemes) => parser(schemes).render(text, {}
  * as its items rendered and comma-separated, anything else as escaped text.
  */
 export function renderField(value, schemes) {
-  if (typeof value === "string") return parser(schemes).renderInline(value, {});
+  if (typeof value === "string") return parser(schemes, { linkify: true }).renderInline(value, {});
   if (Array.isArray(value)) return value.map((v) => renderField(v, schemes)).join(", ");
   const md = parser(schemes);
   return md.utils.escapeHtml(typeof value === "object" && value !== null ? JSON.stringify(value) : String(value));

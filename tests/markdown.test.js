@@ -90,6 +90,25 @@ describe("renderField", () => {
       'rests on <a href="#/doc/ADR-1" data-doc="ADR-1">ADR-1</a> and <a href="#/doc/LIT-2" data-doc="LIT-2">LIT-2</a>');
   });
 
+  it("links a URL a field holds, as an external link opening elsewhere", () => {
+    expect(renderField("https://arxiv.org/abs/2406.01234", SCHEMES)).toBe(
+      '<a href="https://arxiv.org/abs/2406.01234" rel="noopener" target="_blank">https://arxiv.org/abs/2406.01234</a>');
+    expect(renderField(["https://a.org/x", "http://b.org/y"], SCHEMES)).toBe(
+      '<a href="https://a.org/x" rel="noopener" target="_blank">https://a.org/x</a>, '
+      + '<a href="http://b.org/y" rel="noopener" target="_blank">http://b.org/y</a>');
+    expect(renderField("see https://a.org/x.", SCHEMES)).toBe(
+      'see <a href="https://a.org/x" rel="noopener" target="_blank">https://a.org/x</a>.');
+  });
+
+  it("keeps a URL that names a code one external link, with no document link inside it", () => {
+    expect(renderField("ADR-1 at https://x.org/record/ADR-1.md", SCHEMES)).toBe(
+      '<a href="#/doc/ADR-1" data-doc="ADR-1">ADR-1</a> at <a href="https://x.org/record/ADR-1.md" rel="noopener" target="_blank">https://x.org/record/ADR-1.md</a>');
+  });
+
+  it("links only a full http(s) URL, not a bare domain or a path", () => {
+    expect(renderField("example.com and record/notes.d/", SCHEMES)).toBe("example.com and record/notes.d/");
+  });
+
   it("renders a list as its items, comma-separated, each rendered", () => {
     expect(renderField(["ADR-1", "a <b>"], SCHEMES)).toBe(
       '<a href="#/doc/ADR-1" data-doc="ADR-1">ADR-1</a>, a &lt;b&gt;');
