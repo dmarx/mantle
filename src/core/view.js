@@ -19,6 +19,7 @@ export function fnv1a(text) {
 export const shardOf = (code, shards) => fnv1a(code) % shards;
 
 import { parseTermRoute, termHref } from "./terms.js";
+import { parseManuscriptRoute } from "./manuscripts.js";
 
 const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
@@ -69,6 +70,8 @@ export function parseRoute(hash, manifest) {
   if (path === "/list" || path === "/") return { kind: "views" };
   const term = parseTermRoute(path, query, manifest);
   if (term) return term;
+  const manuscript = parseManuscriptRoute(path); // checked against the published works by the page (ADR-023)
+  if (manuscript) return manuscript;
   const graph = path.match(/^\/graph\/([^/]+)$/);
   if (graph) return { kind: "graph", name: graphNamed(manifest, decodeURIComponent(graph[1])).name };
   const named = path === "/literature" ? "LIT" : path.match(/^\/list\/([^/]+)$/)?.[1];

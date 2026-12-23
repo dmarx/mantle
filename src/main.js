@@ -17,6 +17,8 @@ import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
+import { manuscripts } from "./manuscripts-page.js";
+import { manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
@@ -42,6 +44,7 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
+const works = manuscripts(dataURL);
 
 // A field's values as the pills the site configured (ADR-016), or null when the field
 // isn't pills. The colour goes in through setProperty, so a views.yaml value can only
@@ -69,6 +72,14 @@ function linkedValues(view, field, values) {
     nodes.push(a);
   });
   return nodes;
+}
+// A work's term page leads to its manuscript, where the site publishes one for that value.
+async function workLink({ field, value }) {
+  const ix = await works.index();
+  if (ix.field !== field || !ix.works.some((w) => w.work === value)) return [];
+  const p = el("p", { class: "manuscript-link" });
+  p.append("Read the manuscript: ", el("a", { href: manuscriptHref({ work: value }) }, ix.works.find((w) => w.work === value).label), ".");
+  return [p];
 }
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
@@ -299,8 +310,14 @@ async function renderDoc(db, { code }, manifest) {
   head.append(title);
   const article = el("article");
   article.append(...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
+  // Where manuscripts cite it (ADR-023). A citation shard that fails to arrive costs this
+  // section, not the page: the document itself has rendered.
+  const cited = await works.citedIn(doc.code).catch((error) => {
+    console.warn(`where ${doc.code} is cited could not be fetched: ${error?.message ?? error}`);
+    return el("p", { class: "none" }, "Where manuscripts cite it could not be fetched; reloading may help.");
+  });
   const aside = el("aside");
-  aside.append(...sections, ...(SEARCH_INDEX ? [related] : []));
+  aside.append(...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
   grid.append(article, aside);
   return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };
@@ -480,14 +497,18 @@ async function render() {
     const manifest = await manifestOf();
     const route = parseRoute(location.hash, manifest);
     window.__mantle.route = route;
-    if (route.kind === "views") page = renderViews(manifest);
-    else if (route.kind === "terms") page = renderTermIndex(route, manifest);
+    if (route.kind === "views") {
+      page = renderViews(manifest);
+      page.nodes.push(...await works.browse());
+    } else if (route.kind === "terms") page = renderTermIndex(route, manifest);
+    else if (route.kind === "manuscript") page = await works.render(route, manifest);
     else {
       status.textContent = timings.engine ? "" : "Loading the query engine…";
       const { db } = await engine();
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
         : route.kind === "graph" ? await renderGraph(db, route, manifest)
           : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
+      if (route.kind === "term") page.nodes.splice(1, 0, ...await workLink(route));
     }
   }
   const site = await manifestOf().catch(() => null); // a search page renders without it
