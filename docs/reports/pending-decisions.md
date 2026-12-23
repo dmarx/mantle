@@ -12,30 +12,31 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - RETRO: `Draft`
 - POSTMORTEM: `Draft`
 
-**6 document(s) awaiting a decision.**
+**7 document(s) awaiting a decision.**
 
 ## ADRs
 
-4 of the 6.
+4 of the 7.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
 | 2026-12-21 | Proposed | [ADR-015](../../record/decisions.d/ADR-015.md) | 5 | A mantle site has one publisher, a GitHub Actions workflow, and a deploy isn't done until the published site renders |
-| 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 3 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
-| 2026-12-22 | Proposed | [ADR-021](../../record/decisions.d/ADR-021.md) | 1 | The fields search reads are the site's: views.yaml's `search` names them, read between a document's title and its body |
-| 2026-12-22 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 0 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
+| 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 5 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
+| 2026-12-22 | Proposed | [ADR-021](../../record/decisions.d/ADR-021.md) | 3 | The fields search reads are the site's: views.yaml's `search` names them, read between a document's title and its body |
+| 2026-12-22 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 2 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
 
 ## RETROs
 
-1 of the 6.
+2 of the 7.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
-| 2026-12-21 | Draft | [RETRO-001](../../record/retrospectives.d/RETRO-001.md) | 6 | A design for the page, and the units it surfaced |
+| 2026-12-21 | Draft | [RETRO-001](../../record/retrospectives.d/RETRO-001.md) | 12 | A design for the page, and the units it surfaced |
+| 2026-12-23 | Draft | [RETRO-002](../../record/retrospectives.d/RETRO-002.md) | 0 | Configuration in the site's words, and branches whose state I assumed |
 
 ## POSTMORTEMs
 
-1 of the 6.
+1 of the 7.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -43,4 +44,4 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (1): [ADR-017](../../record/decisions.d/ADR-017.md) — this is the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (1): [RETRO-002](../../record/retrospectives.d/RETRO-002.md) — this is the cheapest to close, since nothing depends on the answer.
