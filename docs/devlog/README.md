@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [23 Dec 20:06 — The record server on nucleation's live site: three queries, parity with the page, and why WORK is missing](2026-12.md#the-record-server-on-nucleations-live-site-three-queries-parity-with-the-page-and-why-work-is-missing)
 - [22 Dec 20:03 — A page that failed and then loaded on refresh: the cause was a background download, not a timeout](2026-12.md#a-page-that-failed-and-then-loaded-on-refresh-the-cause-was-a-background-download-not-a-timeout)
 - [22 Dec 04:00 — A session that never merged: nucleation deployed from a branch main did not have](2026-12.md#a-session-that-never-merged-nucleation-deployed-from-a-branch-main-did-not-have)
 - [21 Dec 18:46 — Pills keyed by aesthetic: I had folded where a value shows into how it looks](2026-12.md#pills-keyed-by-aesthetic-i-had-folded-where-a-value-shows-into-how-it-looks)
@@ -38,9 +39,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-32 entries across 2 books, newest first.
+33 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 29 | 2026-12-20 | 2026-12-22 |
+| [2026-12](2026-12.md) | 30 | 2026-12-20 | 2026-12-23 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
