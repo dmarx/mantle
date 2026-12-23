@@ -32,7 +32,10 @@ import { queryTerms, readShard, score as bm25Score, shardOf } from "./core/bm25.
 
 export const ENGINES = { blink8m: "Blink8M", bm25: "BM25" };
 
-export async function connect(base) {
+// `fetch` is the page's own unless a caller outside a browser passes one
+// (the record server, src/mcp/, reads a local build or a disk cache with it):
+// the same search over other bytes, never a second search.
+export async function connect(base, { fetch = (...args) => globalThis.fetch(...args) } = {}) {
   const fetched = { bytes: 0, requests: 0 };
   const get = async (path, range, onProgress) => {
     const res = await fetch(base + path, range ? { headers: { Range: `bytes=${range[0]}-${range[1]}` } } : {});

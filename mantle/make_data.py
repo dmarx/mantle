@@ -2,7 +2,7 @@
 """Write the site's Parquet shards and manifest from a `luria export` database.
 
     python -m mantle.record_meta --root PATH/TO/record --out build/record-meta.json
-    python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --out site/data [--views views.yaml] [--copies 10]
+    python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --out site/data [--views views.yaml] [--root PATH/TO/record] [--copies 10]
 
 Every file is a shard of bounded size, sorted so that the one question a
 page asks of it is answered by row-group statistics (min/max), not a scan.
@@ -23,8 +23,9 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `terms.<field>.<k>.parquet`: a term index (terms.py, views.yaml's
   `terms`): a row per document and value of the field, across schemes.
-- `manifest.json`: page size, shard sizes, the schemes (a body links their
-  bare codes), and each view: title, blurb, columns, sorts, and filters
+- `manifest.json`: which build it is (`build`: the commit `--root` is at,
+  when it is a git checkout, and the export's own stamp), page size, shard
+  sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
   how its fields look (`display`) and its document page's layout (`document`).
 
@@ -38,6 +39,7 @@ whether a page's cost stays bounded as the record grows.
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 import duckdb
@@ -129,8 +131,32 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
             "document": {"header": view.header, "hide": view.hide}}
 
 
+def _head(root: str | Path | None) -> dict[str, str]:
+    """The commit a record checkout is at, and its date, or {} when it is not a git checkout."""
+    if not root:
+        return {}
+    try:
+        out = subprocess.run(["git", "-C", str(root), "log", "-1", "--format=%H%n%cI"],
+                             capture_output=True, text=True, check=True).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        logger.warning(f"{root}: not a git checkout, so the build names no commit")
+        return {}
+    return {"commit": out[0], "committed": out[1]} if len(out) == 2 else {}
+
+
+def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
+    """Which build of the record this is, for anything that answers from the site to say what its answer
+    is as of: the commit the record's checkout (`root`) is at, with its date, and the export's own
+    `exported_at` and luria version. The export's `root` is a path on the building machine, and is left
+    out. A value with no source is absent, not guessed."""
+    exported = dict(con.execute("SELECT key, value FROM s.meta").fetchall())
+    stamp = {**_head(root), "exported": exported.get("exported_at", ""), "luria": exported.get("luria", "")}
+    return {k: str(v) for k, v in stamp.items() if v}
+
+
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
-         shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256) -> None:
+         shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256,
+         root: str = "") -> None:
     target = Path(out)
     target.mkdir(parents=True, exist_ok=True)
     for old in [*target.glob("*.parquet"), *target.glob("manifest.json")]:
@@ -185,7 +211,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
-    manifest = {"site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
+    manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target)}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))

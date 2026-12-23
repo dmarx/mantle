@@ -40,3 +40,17 @@ export function searchOptions(state) {
   return { engine: state.engine, q: state.q || null, like: state.like, scheme: state.scheme, boost: state.boost ? BOOST : 0,
     near: state.near, hops: state.hops, page: state.page };
 }
+
+/**
+ * Why a search found nothing, when the query itself is the reason, or "" (the page and the record
+ * server, src/mcp/, say the same). `r` is search.js's answer: for BM25 its `ids` are the query's
+ * stemmed terms, for Blink8M its in-vocabulary token ids.
+ */
+export function emptyReason(state, r) {
+  if (r.total || state.like) return "";
+  if (state.engine === "bm25") {
+    return r.ids.length ? `No document contains ${r.ids.length > 1 ? "any of " : ""}${r.ids.join(", ")} (the query's terms, stemmed).`
+      : "The query has no words of two or more letters or digits.";
+  }
+  return r.ids.length ? "" : "None of the query's words are in the model's vocabulary.";
+}
