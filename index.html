@@ -140,6 +140,12 @@
     .options { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
     .chip { border: 1px solid var(--rule); border-radius: 1rem; padding: .1rem .6rem; }
     .chip a[aria-label=Remove] { text-decoration: none; }
+    /* Manuscripts (ADR-023): a chapter reads like a body, at the measure, with its neighbours below. */
+    article.manuscript { max-width: var(--measure); }
+    nav.chapters { max-width: var(--measure); display: flex; gap: 1rem; margin: 2.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+    nav.chapters a[rel=next] { margin-left: auto; text-align: right; }
+    ol.contents { line-height: 1.9; max-width: var(--measure); }
+    ul.manuscripts { list-style: none; padding: 0; line-height: 1.9; }
     ol.results { padding-left: 0; list-style: none; }
     ol.results li { padding: .6rem 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
     ol.results .doc-title { font: 500 1.05rem var(--serif); }

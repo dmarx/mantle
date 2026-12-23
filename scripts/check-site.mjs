@@ -6,7 +6,8 @@
 //   node scripts/check-site.mjs --url https://dmarx.github.io/mantle/
 //
 // It opens, in Chromium, the list of views, the first list, the first
-// document that list links to, and a search when the site has an index.
+// document that list links to, a search when the site has an index, and the
+// first chapter of the first manuscript when it publishes any.
 // Each must reach render state `rendered`, and no request to the site's
 // own origin may fail. Anything else fails the check and says which page,
 // in which state, for which reason (DP-007). It counts what it opened, so
@@ -65,6 +66,10 @@ export async function checkSite(url) {
     else await visit(`document ${code}`, `#/doc/${encodeURIComponent(code)}`);
   }
   if ((await fetch(new URL("search/manifest.json", base))).ok) await visit("search", "#/search?q=decision");
+  // A site that publishes manuscripts (ADR-023): its first chapter must render too.
+  const works = await fetch(new URL("data/manuscripts.json", base)).then((r) => (r.ok ? r.json() : null), () => null);
+  const work = works?.works?.[0];
+  if (work) await visit(`manuscript ${work.work}`, `#/manuscript/${encodeURIComponent(work.work)}/${encodeURIComponent(work.chapters[0].slug)}`);
   await browser.close();
   return { problems, opened };
 }

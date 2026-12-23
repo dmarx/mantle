@@ -45,3 +45,13 @@ terms: [tags]
 # `[summary]`; `[]` reads title and body alone.
 # search:
 #   fields: [summary]
+
+# `manuscripts`: works written from the record, published beside it (ADR-023).
+# `dir` holds one folder per work, under the record's root; a work's chapters
+# are the markdown files directly in it whose names begin with a digit, in
+# name order. `field`, optional, is the vocabulary field whose values the
+# folders are, which names each work. A document's page lists the chapters
+# that cite it. This record writes no manuscripts.
+# manuscripts:
+#   dir: scratch/manuscripts
+#   field: works

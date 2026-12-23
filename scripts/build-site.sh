@@ -14,6 +14,8 @@
 #   2. mantle.record_meta: what the configuration says each scheme is
 #   3. mantle.make_data: the Parquet the lists, documents and graph views
 #      read, for the views in VIEWS
+#   3a. mantle.manuscripts: the works VIEWS's `manuscripts` names, their
+#      chapters, and where each document is cited in them (ADR-023)
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25
 #      indexes, of the fields VIEWS's `search` names (ADR-021) (the model is downloaded to models/ the first time)
 #   5. build.mjs: the page, beside the engine it loads
@@ -26,6 +28,8 @@ mkdir -p build
 (cd "$ROOT" && luria export -o "$MANTLE/build/record.sqlite")
 python -m mantle.record_meta --root "$ROOT" --out build/record-meta.json
 python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --views "$VIEWS" --out site/data
+python -m mantle.manuscripts --root "$ROOT" --views "$VIEWS" --meta build/record-meta.json \
+  --db build/record.sqlite --out site
 python -m mantle.search.index --db build/record.sqlite --out site/search --corpus build/corpus.json \
   --views "$VIEWS" --meta build/record-meta.json
 node scripts/build-bm25.mjs --corpus build/corpus.json --out site/search

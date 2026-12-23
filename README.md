@@ -34,7 +34,8 @@ where the record declares chains or patterns, and search by meaning
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search
-  reads ([ADR-021](record/decisions.d/ADR-021.md)).
+  reads ([ADR-021](record/decisions.d/ADR-021.md)), and which manuscripts it publishes, with each document's
+  "Cited in" ([ADR-023](record/decisions.d/ADR-023.md)).
 - `experiments/`: what each spike measured, and the harnesses that measured
   it. Features are built in the tree above, not here ([ADR-012](record/decisions.d/ADR-012.md)).
 
