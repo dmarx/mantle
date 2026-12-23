@@ -3,13 +3,17 @@
   "private": true,
   "type": "module",
   "description": "A luria record as a static site: lists, documents, graph views and search, run in the visitor's browser by DuckDB-WASM over Parquet.",
+  "bin": {
+    "mantle-mcp": "src/mcp/server.js"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "build-bm25": "node scripts/build-bm25.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "vitest run",
     "check-graph": "node scripts/check-graph.mjs",
-    "check-search": "node scripts/check-search.mjs"
+    "check-search": "node scripts/check-search.mjs",
+    "mcp": "node src/mcp/server.js"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.29.0",

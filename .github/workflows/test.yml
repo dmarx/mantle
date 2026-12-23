@@ -62,3 +62,10 @@ jobs:
             test -s "$SITE/$f" || { echo "missing: $f"; exit 1; }
           done
           echo "built: $(du -sh "$SITE" | cut -f1)"
+      # The record server (src/mcp/) against the site just built: every search
+      # equal to the page's, both engines, from the directory and through the
+      # cache. The test job has no built site, and reports this suite skipped.
+      - name: The record server gives the site's answers
+        env:
+          MANTLE_TEST_SITE: ${{ steps.mantle.outputs.path }}
+        run: npx vitest run tests/mcp-parity.test.js

@@ -21,6 +21,8 @@ where the record declares chains or patterns, and search by meaning
 - `src/`: the page. `main.js` routes and renders; `engine.js` runs
   DuckDB-WASM over the site's Parquet; `search.js` is the search;
   `core/` is the logic, free of the DOM and unit-tested ([ADR-007](record/decisions.d/ADR-007.md)).
+  `mcp/` is the record server, which runs the same search and queries in
+  Node for an agent ([ADR-024](record/decisions.d/ADR-024.md)).
 - `mantle/`: the build, a Python package. `record_meta.py`, `views.py`,
   `terms.py` and `make_data.py` turn a `luria export` into the Parquet
   the lists, term indexes and documents read; `graph_sql.py` and `graph_data.py` the graph views
@@ -71,6 +73,73 @@ views and term indexes go in its own `views.yaml`. Locally, from this repository
 ```bash
 scripts/build-site.sh PATH/TO/RECORD
 ```
+
+## Querying a record from an agent (MCP)
+
+`src/mcp/` is an MCP server that answers from a published mantle site, or
+a local build of one, with the site's own search and queries ([ADR-024](record/decisions.d/ADR-024.md)). It
+gives the site's answers: the same rankings, the same filters, and links
+from both ends, including the inbound links no source file records. Its
+tools are:
+
+- `search`: by meaning (`blink8m`) or keyword (`bm25`), with the site's
+  `scheme`, `boost`, `near` and `hops`, `like`, and `page`;
+- `show`: a document's frontmatter and body;
+- `links`: a document's typed links, both ways;
+- `list`: the record's views, or a page of one, filtered as on the site;
+- `terms` and `graph`: term indexes and graph views.
+
+Every answer carries `asOf`, the build it was read from.
+
+Run it from a checkout (after `npm ci`), or without one through `npx`:
+
+```bash
+node src/mcp/server.js --source https://dmarx.github.io/nucleation/
+```
+
+```bash
+npx -y -p github:dmarx/mantle mantle-mcp --source https://dmarx.github.io/nucleation/
+```
+
+`--source` (or `MANTLE_SOURCE`) is a site's URL or a build directory, such
+as the `site/` that `scripts/build-site.sh` writes. A site's files are
+cached under `MANTLE_CACHE` (default `~/.cache/mantle-mcp`), one directory
+per build, and the last two builds are kept. The server re-checks the
+site for a newer build every `MANTLE_REFRESH` seconds (default 300). It
+speaks MCP over stdio, so the client starts it.
+
+**Claude Code.** Register one server per record. Add `--scope user` to
+have it in every project, or `--scope project` to share it through the
+project's `.mcp.json`:
+
+```bash
+claude mcp add nucleation -- npx -y -p github:dmarx/mantle mantle-mcp --source https://dmarx.github.io/nucleation/
+```
+
+```bash
+claude mcp list
+```
+
+`claude mcp list` should show the server as Connected. Its tools are then
+`mcp__nucleation__search` and so on.
+
+**Other MCP clients** (Claude Desktop, Cursor, and others that read an
+`mcpServers` file) take the same command as JSON:
+
+```json
+{
+  "mcpServers": {
+    "nucleation": {
+      "command": "npx",
+      "args": ["-y", "-p", "github:dmarx/mantle", "mantle-mcp", "--source", "https://dmarx.github.io/nucleation/"]
+    }
+  }
+}
+```
+
+From a checkout, use `"command": "node"` and
+`"args": ["/path/to/mantle/src/mcp/server.js", "--source", "…"]`.
+`github:dmarx/mantle` follows `main`; to pin a version, add `#<commit>`.
 
 ## The record
 
