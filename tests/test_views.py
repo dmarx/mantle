@@ -99,6 +99,24 @@ def test_with_no_document_layout_the_header_shows_nothing_and_the_facts_hide_not
     assert (lit.header, lit.hide) == ([], [])
 
 
+def test_formerly_is_hidden_wherever_documents_carry_it_whatever_the_layout_says() -> None:
+    """`formerly` is luria's record of the temporary codes a document was filed under: bookkeeping,
+    not a fact a reader acts on (ADR-017 v4). It joins whatever the layout hides."""
+    present = {**PRESENT, "LIT": PRESENT["LIT"] | {"formerly"}}
+    views = {v.name: v for v in resolve(CONFIG, META, present)}
+    assert (views["LIT"].hide, views["LEAD"].hide) == (["formerly"], [])
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["published"]}}}
+    views = {v.name: v for v in resolve(config, META, present)}
+    assert views["LIT"].hide == ["published", "formerly"]
+
+
+def test_a_layout_may_name_formerly_in_hide_without_it_appearing_twice() -> None:
+    present = {**PRESENT, "LIT": PRESENT["LIT"] | {"formerly"}}
+    config = {**CONFIG, "default": {**CONFIG["default"], "document": {"hide": ["formerly"]}}}
+    lit = next(v for v in resolve(config, META, present) if v.name == "LIT")
+    assert lit.hide == ["formerly"]
+
+
 def test_a_default_header_field_a_scheme_lacks_is_left_out_and_reported() -> None:
     config = {**CONFIG, "default": {**CONFIG["default"], "document": {"header": ["status", "published"]}}}
     left = []

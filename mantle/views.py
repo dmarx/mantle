@@ -25,9 +25,10 @@ anything else as text. Ties go to the lower number, nulls last.
 - `document`: the document page's layout (ADR-017), merged key by key
   like the rest. `header` is the fields its header line shows, after the
   code; each must take one value. `hide` is the fields its facts leave out.
-  The facts show every other field the document carries. Names follow the
-  same rules as `columns`. With no `document`, the header shows nothing
-  and the facts hide nothing: the page names no field beyond code and title.
+  The facts show every other field the document carries, but `formerly`,
+  luria's bookkeeping, which they always hide. Names follow the same rules
+  as `columns`. With no `document`, the header shows nothing and the facts
+  hide nothing else.
 """
 
 from __future__ import annotations
@@ -79,6 +80,10 @@ LAYOUT_KEYS = ("header", "hide")
 # The document page shows the document's scheme as a fact (it is a column of the
 # export, not a frontmatter field); a layout may place or hide it like a field.
 LAYOUT_ONLY = {"scheme"}
+# Fields every document page hides, whatever the layout says (ADR-017 v4): luria's bookkeeping,
+# which says nothing a reader acts on. `formerly` is the temporary codes a document was filed
+# under before `luria concretize` numbered it.
+ALWAYS_HIDDEN = ("formerly",)
 
 
 def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -> dict[str, list[str]]:
@@ -111,6 +116,7 @@ def _layout(prefix: str, default, own, known: set[str], scheme: dict, dropped) -
                 raise ValueError(f"{prefix}: header field `{name}` takes many values; the header shows one "
                                  f"value per field, so a list field belongs in the facts")
         out[key] = list(names)
+    out["hide"] += [name for name in ALWAYS_HIDDEN if name in known and name not in out["hide"]]
     return out
 
 
