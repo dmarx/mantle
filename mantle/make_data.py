@@ -123,7 +123,8 @@ def write_view(con: duckdb.DuckDBPyConnection, view: View, target: Path, many: s
         filters.append({"field": f.field, "label": f.label,
                         "values": [filter_value(v, c, o, declared) for v, c, o in counts]})
     return {"name": view.name, "scheme": view.scheme, "title": view.title, "blurb": view.blurb, "n": n,
-            "columns": [{"name": c.name, "label": c.label, "sort": c.sort} for c in view.columns],
+            "columns": [{"name": c.name, "label": c.label, "sort": c.sort, "vocabulary": c.vocabulary, "many": c.many}
+                        for c in view.columns],
             "sorts": view.sorts, "filters": filters, "display": display or {},
             "document": {"header": view.header, "hide": view.hide}}
 

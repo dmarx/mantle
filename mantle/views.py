@@ -43,6 +43,8 @@ class Column:
     name: str
     label: str
     sort: str | None  # the sort a header click asks for, or None
+    vocabulary: bool = False  # its values are a vocabulary's, so a list links each where it leads
+    many: bool = False  # its cells hold many values, joined ", " in the data
 
 
 @dataclass(frozen=True)
@@ -163,7 +165,9 @@ def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lamb
             filters.append(Filter(name, _label(name, scheme), list(vocab["values"]) if vocab else []))
         sorts = list(spec.get("sorts") or [])
         columns = [Column(c, _label(c, scheme), ("number" if c == "code" else c) if ("number" if c == "code" else c) in sorts
-                          else None) for c in spec["columns"]]
+                          else None, vocabulary=c in scheme["fields"],
+                          many=bool((scheme["fields"].get(c) or scheme["plain"].get(c) or {}).get("many")))
+                   for c in spec["columns"]]
         views.append(View(prefix, prefix, scheme["title"], scheme["blurb"], columns, sorts, filters,
                           vocab={f: [v["value"] for v in x["values"]] for f, x in scheme["fields"].items()
                                  if not x["many"] and x["values"]},

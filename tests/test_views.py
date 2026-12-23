@@ -35,6 +35,15 @@ def test_every_scheme_gets_a_view_with_its_title_and_overrides() -> None:
     assert views["LEAD"].columns[2].label == "Summary"  # defaults kept where not overridden
 
 
+def test_a_column_says_whether_it_holds_a_vocabulary_and_many_values() -> None:
+    """A list links a vocabulary value to where its value leads, and splits a many-valued cell
+    (joined ", " in the data) into its values: the column says which it is."""
+    config = {**CONFIG, "schemes": {**CONFIG["schemes"], "LIT": {"columns": ["code", "title", "status", "tags", "published"]}}}
+    lit = next(v for v in resolve(config, META, PRESENT) if v.name == "LIT")
+    assert {c.name: (c.vocabulary, c.many) for c in lit.columns} == {
+        "code": (False, False), "title": (False, False), "status": (True, False), "tags": (True, True), "published": (False, False)}
+
+
 def test_code_column_sorts_by_number_and_unsorted_columns_say_so() -> None:
     lit = next(v for v in resolve(CONFIG, META, PRESENT) if v.name == "LIT")
     assert {c.name: c.sort for c in lit.columns} == {"code": "number", "title": None, "status": None, "published": "published"}
