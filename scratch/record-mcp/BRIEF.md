@@ -72,4 +72,10 @@ separate unit branch with its own PR into the session branch.
 
 ## Progress
 
-- [ ] brief pushed
+- [x] brief pushed
+- [x] build stamp in `data/manifest.json` (`make_data --root`), `search.js` takes a `fetch`
+- [x] `src/mcp/` (source, engine, record, protocol, server) with tests; parity fired by sabotage
+- [x] live run on nucleation (devlog 2026-12-23), through Claude Code too
+- [x] WORK: not mantle. On nucleation's `staging` only; Promote failed at lint (devlog)
+- [x] ADR-024 (Proposed), changelog fragment, devlog, README
+- [ ] unit PR, checks, squash-merge; session PR
