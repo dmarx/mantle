@@ -62,6 +62,10 @@ def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
     `luria:scheme-value.md.j2` view writes. The field's values and the scheme's paths come with it."""
     if "{term}" not in output:
         raise ValueError(f"files.{name}: a value page writes one file per value, so `output` names `{{term}}`")
+    # The binding owns the directory its pages land in, and sweeps a retired value's page from it, so the
+    # value is in the file's name and nowhere above it.
+    if "{term}" in output.rpartition("/")[0]:
+        raise ValueError(f"files.{name}: `{{term}}` belongs in the file's name, not in its directory: `{output}`")
     each = str(spec.get("each") or "")
     prefix, _, field = each.partition(".")
     if not field:

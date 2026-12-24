@@ -65,6 +65,8 @@ def test_a_scheme_index_binding_carries_its_grouped_fields_and_value_pages() -> 
 
 
 @pytest.mark.parametrize("spec, message", [
+    ({"files": {"x": {"output": "docs/{term}/x.md", "layout": "value-page", "each": "DP.status"}}},
+     "not in its directory"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index"}}}, "names no `scheme`"),
     ({"files": {"x": {"output": "X.md", "layout": "value-page", "each": "DP.status"}}}, "`{term}`"),
