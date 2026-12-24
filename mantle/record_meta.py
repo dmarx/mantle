@@ -89,7 +89,8 @@ def describe(root: Path) -> dict:
             "title": s.title or prefix,
             # Where a value page links: the documents' directory, the index, and the successor field.
             # luria 3.0 writes no index and names none: a value page links the publication's own then.
-            "dir": cfg.rel(s.dir), "index": cfg.rel(s.index_path) if s.render == "index" else "",
+            "dir": cfg.rel(s.dir),
+            "index": cfg.rel(s.index_path) if s.render == "index" and hasattr(s, "index_path") else "",
             "successor": s.successor or "",
             # What luria's index page is written from (`adr_index.render_index`).
             "render": s.render or "", "stub": cfg.rel(s.stub) if s.stub.exists() else "",
@@ -129,21 +130,18 @@ def _journals(cfg) -> dict:
 
 
 def _generated(cfg) -> dict:
-    """What luria writes, read through the record its view templates read, so this says what they say."""
-    from luria import views
-    with config.rooted(cfg.root):  # the templates' record is luria's current one, so make it this one
-        record = views._Record(cfg.root / "CLAUDE.md")
-        return _listed(record)
-
-
-def _listed(record) -> dict:
-    paths = record.paths()
-    return {"schemes": [{"prefix": s.prefix, "title": s.title or s.prefix, "dir": s.dir, "output": s.output,
-                         "render": s.render} for s in record.schemes()],
-            "journals": [{"name": j.name, "title": j.title, "output": j.output} for j in record.journals()],
-            "chains": [{"name": c.name, "title": c.title, "output": c.output} for c in record.chains()],
-            "views": [{"name": v.name, "output": v.output} for v in record.views()],
-            "paths": {"reports": paths.reports, "record": paths.record, "configuration": paths.configuration}}
+    """What luria writes, read off its config as luria's own view templates read it (the 2.x `views._Record`),
+    so it says what they said; luria 3.0 has no such record, and none of the chains or views it listed."""
+    rel = lambda p: cfg.rel(p) if p else ""  # noqa: E731
+    return {"schemes": [{"prefix": s.prefix, "title": s.title or s.prefix, "dir": rel(s.dir), "output": rel(s.output),
+                         "render": s.render or ""} for s in cfg.schemes.values()],
+            "journals": [{"name": j.name, "title": str(j.title or ""), "output": rel(j.output)}
+                         for j in cfg.journals.values()],
+            "chains": [{"name": c.name, "title": c.title, "output": out} for c in cfg.chains.values()
+                       if (out := _output(cfg, c))],
+            "views": [{"name": v.name, "output": rel(v.output)} for v in getattr(cfg, "views", {}).values()],
+            "paths": {"reports": rel(cfg.reports), "record": rel(cfg.record_doc),
+                      "configuration": rel(cfg.config_doc)}}
 
 
 def _chains(cfg) -> dict:
