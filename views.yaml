@@ -92,7 +92,8 @@ terms: [tags]
 # named SQL, created as views first), with `:term` the
 # term and `:group(SCHEME.group)` a group's statuses, and lays the rows out:
 # `layout: table` with `columns` ({header, value}), `list` with an `item`,
-# or `sections` grouped `by` a column under an optional `heading` at a
+# `lines` with an `item` laid out as its own line (no bullet: the query
+# indents, nests and heads them, as a recursive one must), or `sections` grouped `by` a column under an optional `heading` at a
 # `level`, with an `intro` and `then`, another layout for the group's rows;
 # `members` names the column a LEFT JOIN leaves null on an empty group. `{column}` in a
 # format is the row's value. Any layout may say what it shows for no rows

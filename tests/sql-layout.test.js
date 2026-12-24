@@ -31,6 +31,11 @@ describe("sqlLayout", () => {
       .toBe("- SYN-2: Three\n- SYN-3: Four");
   });
 
+  it("lays rows out as lines, each its own text, so the query can nest and indent", () => {
+    const tree = [{ text: "- One" }, { text: "  - Two" }, { text: "" }, { text: "## Three" }];
+    expect(sqlLayout({ layout: "lines", item: "{text}" }, tree)).toBe("- One\n  - Two\n\n## Three");
+  });
+
   it("says what its `empty` says when there are no rows, and nothing otherwise", () => {
     expect(sqlLayout({ layout: "list", item: "{code}", empty: "*None yet.*" }, [])).toBe("*None yet.*");
     expect(sqlLayout({ layout: "table", columns: [{ header: "a", value: "{code}" }] }, [])).toBe("");
@@ -45,7 +50,7 @@ describe("sqlLayout", () => {
   });
 
   it("refuses a layout it does not know, naming the ones it does", () => {
-    expect(() => sqlLayout({ layout: "grid" }, rows)).toThrow("layout `grid` is not one of table, list, sections");
+    expect(() => sqlLayout({ layout: "grid" }, rows)).toThrow("layout `grid` is not one of table, list, lines, sections");
   });
 
   it("lays a section out with no heading, for a line above a table", () => {

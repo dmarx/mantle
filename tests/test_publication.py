@@ -134,8 +134,9 @@ def test_a_sql_query_carries_its_sql_and_its_layout() -> None:
 
 @pytest.mark.parametrize("query, message", [
     ({"select": "sql", "layout": "list", "item": "{code}"}, "names no `sql`"),
-    ({"select": "sql", "sql": "SELECT 1", "layout": "grid"}, "layout `grid` is not one of table, list, sections"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "grid"}, "layout `grid` is not one of table, list, lines, sections"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "list"}, "a list layout names its `item`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "lines"}, "a lines layout names its `item`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": []}, "a table layout names its `columns`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": [{"header": "a"}]}, "each column is a `header` and a `value`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "sections", "heading": "{x}"}, "a sections layout names its `by`"),

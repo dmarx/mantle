@@ -42,7 +42,7 @@ LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page"
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
               "sql": {"select", "sql", "layout", "columns", "item", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
-SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"),
+SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"), "lines": ({"layout", "item", "empty"}, "item"),
                "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by")}
 PAGE_KEYS = {"root", "each", "title"}
 

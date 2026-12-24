@@ -7,7 +7,7 @@
 // `{column}` from a row: a list is joined by ", ", a null is nothing. Codes
 // are written bare; the caller links them for the surface it writes. Pure.
 
-const LAYOUTS = ["table", "list", "sections"];
+const LAYOUTS = ["table", "list", "lines", "sections"];
 
 /** `format` with each `{column}` filled from `row`. `strict` refuses a column the row lacks. */
 export function fill(format, row, { strict = false } = {}) {
@@ -30,6 +30,8 @@ export function sqlLayout(spec, rows) {
   if (!rows.length) return spec.empty ?? "";
   const strict = { strict: true };
   if (spec.layout === "list") return rows.map((r) => `- ${fill(spec.item, r, strict)}`).join("\n");
+  // Lines: each row is its own line, so a recursive query can indent, nest and head them itself.
+  if (spec.layout === "lines") return rows.map((r) => fill(spec.item, r, strict)).join("\n");
   if (spec.layout === "table") {
     const head = `| ${spec.columns.map((c) => c.header).join(" | ")} |`;
     const rule = `|${spec.columns.map(() => "---").join("|")}|`;
