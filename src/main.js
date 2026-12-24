@@ -100,13 +100,15 @@ function renderViews(manifest) {
     const lines = el("table", { class: "views" });
     lines.append(el("thead"), el("tbody"));
     const top = el("tr");
-    for (const h of ["View", "Shape", "luria writes it to"]) top.append(el("th", { scope: "col" }, h));
+    // No file column: a record need not commit a markdown copy of a view, and the one
+    // a view used to name may be gone (nucleation publishes none).
+    for (const h of ["View", "Shape"]) top.append(el("th", { scope: "col" }, h));
     lines.tHead.append(top);
     for (const g of manifest.graphs) {
       const tr = el("tr", { "data-graph": g.name });
       const name = el("td");
       name.append(el("a", { href: `#/graph/${encodeURIComponent(g.name)}` }, g.title));
-      tr.append(name, el("td", {}, g.kind === "chain" ? `lines of ${g.scheme}` : "outline"), el("td", {}, g.output));
+      tr.append(name, el("td", {}, g.kind === "chain" ? `lines of ${g.scheme}` : "outline"));
       lines.tBodies[0].append(tr);
     }
     nodes.push(el("h2", {}, "Lines and outlines"),
