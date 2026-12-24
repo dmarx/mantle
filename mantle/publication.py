@@ -4,8 +4,12 @@
     files:
       bootloader:              # a binding's name
         output: CLAUDE.md      # relative to the record's root
-        layout: composition    # the only file layout yet
+        layout: composition    # a tree of passages (compose.js)
         root: SEC-001          # the passage the composition is walked from
+      adr-tags:
+        layout: value-page     # one file per value of a field (value-page.js)
+        each: ADR.tags         # SCHEME.field
+        output: docs/decisions/tags/{term}.md
     queries:
       principles-in-force:     # the name a passage's `query:` gives
         select: documents      # documents of one scheme, as a list of links
@@ -22,23 +26,49 @@ it, so the query needs no record-meta.
 """
 from __future__ import annotations
 
-FILE_KEYS = {"output", "layout", "root"}
+LAYOUT_KEYS = {"composition": {"output", "layout", "root"}, "value-page": {"output", "layout", "each"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"}}
 
 
-def _file(name: str, spec: dict) -> dict:
-    extra = set(spec) - FILE_KEYS
+def _file(name: str, spec: dict, record: dict) -> dict:
+    layout = spec.get("layout")
+    if layout not in LAYOUT_KEYS:
+        raise ValueError(f"files.{name}: layout `{layout}` is not one mantle writes; the layouts are "
+                         f"{', '.join(LAYOUT_KEYS)}")
+    keys = LAYOUT_KEYS[layout]
+    extra = set(spec) - keys
     if extra:
-        raise ValueError(f"files.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a file "
-                         f"binding; the keys are {', '.join(sorted(FILE_KEYS))}")
+        raise ValueError(f"files.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a "
+                         f"{layout} binding; the keys are {', '.join(sorted(keys))}")
     output = str(spec.get("output") or "")
     if not output or output.startswith("/") or ".." in output.split("/"):
         raise ValueError(f"files.{name}: `output` must be a path relative to the record's root, not `{output}`")
-    if spec.get("layout") != "composition":
-        raise ValueError(f"files.{name}: layout `{spec.get('layout')}` is not one mantle writes; the layouts are composition")
+    if layout == "value-page":
+        return _value_page(name, spec, output, record)
     if not spec.get("root"):
         raise ValueError(f"files.{name}: a composition names no `root` passage")
     return {"name": name, "output": output, "layout": "composition", "root": str(spec["root"])}
+
+
+def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
+    """One file per value of `each: SCHEME.field`, at `output` with `{term}` the value: the page luria's
+    `luria:scheme-value.md.j2` view writes. The field's values and the scheme's paths come with it."""
+    if "{term}" not in output:
+        raise ValueError(f"files.{name}: a value page writes one file per value, so `output` names `{{term}}`")
+    each = str(spec.get("each") or "")
+    prefix, _, field = each.partition(".")
+    if not field:
+        raise ValueError(f"files.{name}: a value page names no `each`: the field it expands over, as SCHEME.field")
+    scheme = record["schemes"].get(prefix)
+    if scheme is None:
+        raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
+    if field not in scheme["fields"]:
+        raise ValueError(f"files.{name}: `{field}` is not a vocabulary field of {prefix}; its fields are "
+                         f"{', '.join(scheme['fields']) or 'none'}")
+    return {"name": name, "output": output, "layout": "value-page",
+            "scheme": {"prefix": prefix, "dir": scheme["dir"], "index": scheme["index"],
+                       "successor": scheme["successor"]},
+            "field": {"name": field, **scheme["fields"][field]}}
 
 
 def _query(name: str, spec: dict, record: dict) -> dict:
@@ -68,7 +98,7 @@ def _query(name: str, spec: dict, record: dict) -> dict:
 
 
 def resolve_publication(spec: dict, record: dict) -> dict:
-    files = [_file(n, s or {}) for n, s in (spec.get("files") or {}).items()]
+    files = [_file(n, s or {}, record) for n, s in (spec.get("files") or {}).items()]
     queries = {n: _query(n, s or {}, record) for n, s in (spec.get("queries") or {}).items()}
     out = {"files": files, "queries": queries}
     if any(q["select"] == "generated" for q in queries.values()):
