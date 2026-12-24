@@ -65,7 +65,9 @@ async function open(data, vocabularies = {}, tables = {}) {
     con.query(`INSERT INTO terms VALUES ${values.join(", ")}`);
   }
   // The record's `tables:`, in the order views.yaml gives them, so one may read another declared before it.
-  for (const [name, sql] of Object.entries(tables)) con.query(`CREATE VIEW ${name} AS ${sql}`);
+  // Materialized, not views: the data is fixed for the build, and a view is evaluated again by every query
+  // of every page that reads it (a recursive closure 61 pages × a dozen queries over ran DuckDB out of memory).
+  for (const [name, sql] of Object.entries(tables)) con.query(`CREATE TABLE ${name} AS ${sql}`);
   return con;
 }
 
@@ -94,8 +96,10 @@ export function composed(con, publication, { root, output = null, term = null })
     if (!q) return null;
     if (q.select === "generated") return generatedList(publication.generated, publication.files);
     if (q.select === "sql") {
-      // `:term` is the page's term, as a literal; a query run with no term reads it as NULL.
-      const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL");
+      // `:term` is the page's term and `:vocabulary` the vocabulary it is a term of, as literals;
+      // a query run with no term reads both as NULL.
+      const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL")
+        .replace(/:vocabulary\b/g, t?.vocabulary ? literal(t.vocabulary) : "NULL");
       // A row's text from a document (a transcluded section) links from that document: its `path` column.
       const rows = rowsOf(con, sql).map((r) => (frame && r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
         [k, typeof v === "string" && k !== "path" ? rebase(v, { ...frame, source: r.path }) : v])) : r));

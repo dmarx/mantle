@@ -134,9 +134,10 @@ def test_a_sql_query_carries_its_sql_and_its_layout() -> None:
 
 @pytest.mark.parametrize("query, message", [
     ({"select": "sql", "layout": "list", "item": "{code}"}, "names no `sql`"),
-    ({"select": "sql", "sql": "SELECT 1", "layout": "grid"}, "layout `grid` is not one of table, list, lines, sections"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "grid"}, "layout `grid` is not one of table, list, lines, sections, tree"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "list"}, "a list layout names its `item`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "lines"}, "a lines layout names its `item`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "tree", "again": "{x}"}, "a tree layout names its `item`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": []}, "a table layout names its `columns`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": [{"header": "a"}]}, "each column is a `header` and a `value`"),
     ({"select": "sql", "sql": "SELECT 1", "layout": "sections", "heading": "{x}"}, "a sections layout names its `by`"),
@@ -154,6 +155,8 @@ def test_a_composition_per_term_writes_a_file_per_term_of_its_vocabulary() -> No
                                   "output": "docs/backlog/{term}.md"}}}
     [f] = resolve_publication(spec, VOCAB)["files"]
     assert f["each"] == "lead-methods" and [t["value"] for t in f["terms"]] == ["reading", "conceptual"]
+    # Each term names its vocabulary, which a query reads as `:vocabulary`, so one query serves two vocabularies' pages.
+    assert {t["vocabulary"] for t in f["terms"]} == {"lead-methods"}
 
 
 def test_a_composition_rooted_at_each_term_s_own_document() -> None:
@@ -209,13 +212,33 @@ def test_a_publication_carries_the_record_s_vocabularies_for_the_terms_table() -
 
 
 def test_tables_are_named_sql_every_query_can_read() -> None:
-    """`tables:` names SQL created as a view before any query runs, so queries share it, not copy it."""
+    """`tables:` names SQL created as a table before any query runs, so queries share it, not copy it."""
     pub = resolve_publication({"tables": {"open_leads": "SELECT code FROM docs WHERE status IN :group(DP.in_force)"}}, VOCAB)
-    assert pub["tables"] == {"open_leads": "SELECT code FROM docs WHERE status IN ('Active')"}
+    assert list(pub["tables"]) == ["held", "open_leads"]
+    assert pub["tables"]["open_leads"] == "SELECT code FROM docs WHERE status IN ('Active')"
+
+
+def test_a_query_reads_relations_from_either_side_in_held() -> None:
+    """`held` is the reading chains and patterns start from (graph_sql.held_cte), so SQL needs no copy of the
+    converses: a relation stored on one side only, its own converse or another's, reads from both."""
+    duckdb = pytest.importorskip("duckdb")
+    record = {"schemes": {"C": {"references": {
+        "complements": {"schemes": ["C"], "converse": "complements"},
+        "rests_on": {"schemes": ["C"], "converse": "supports"},
+        "supports": {"schemes": ["C"], "converse": "rests_on"}}}}}
+    pub = resolve_publication({"queries": {"q": {"select": "sql", "sql": "SELECT 1", "layout": "list", "item": "x"}}}, record)
+    con = duckdb.connect()
+    con.execute("CREATE TABLE nodes AS SELECT * FROM (VALUES ('C-1', 'C'), ('C-2', 'C'), ('C-3', 'C')) t(code, scheme)")
+    con.execute("CREATE TABLE edges AS SELECT * FROM (VALUES ('C-1', 'complements', 'C-2'), ('C-3', 'supports', 'C-1'))"
+                " t(source, relation, target)")
+    con.execute(f"CREATE VIEW held AS {pub['tables']['held']}")
+    assert sorted(con.execute("SELECT * FROM held").fetchall()) == [
+        ("C-1", "complements", "C-2"), ("C-1", "rests_on", "C-3"), ("C-2", "complements", "C-1"), ("C-3", "supports", "C-1")]
 
 
 @pytest.mark.parametrize("tables, message", [
     ({"docs": "SELECT 1"}, "`docs` is one of mantle's own tables"),
+    ({"held": "SELECT 1"}, "`held` is one of mantle's own tables"),
     ({"open-leads": "SELECT 1"}, "`open-leads` is not a SQL name"),
     ({"t": ""}, "`t` names no SQL"),
 ])

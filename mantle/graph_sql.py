@@ -48,20 +48,32 @@ def _in(values) -> str:
     return "(" + ", ".join(lit(v) for v in values) + ")"
 
 
-def held_cte(meta: dict) -> str:
-    """Every relation read from either side, as `held(code, f, other)`, both ends documents of this record."""
+def _pairs(meta: dict) -> str:
+    """Each declared converse, as `pairs(scheme, field, converse, far)`."""
     pairs = sorted({(s, f, r["converse"], far) for s, spec in meta["schemes"].items()
-                    for f, r in spec.get("references", {}).items() if r["converse"]
+                    for f, r in spec.get("references", {}).items() if r.get("converse")
                     for far in r["schemes"] if far in meta["schemes"]})
     rows = ", ".join(f"({lit(s)}, {lit(f)}, {lit(c)}, {lit(t)})" for s, f, c, t in pairs) or "(NULL, NULL, NULL, NULL)"
-    return f"""pairs(scheme, field, converse, far) AS (VALUES {rows}),
-held(code, f, other) AS (SELECT DISTINCT * FROM (
-  SELECT e.source, e.relation, e.target FROM edges e
+    return f"pairs(scheme, field, converse, far) AS (VALUES {rows})"
+
+
+_HELD = """SELECT DISTINCT * FROM (
+  SELECT e.source AS code, e.relation AS f, e.target AS other FROM edges e
    JOIN nodes a ON a.code = e.source JOIN nodes b ON b.code = e.target
   UNION ALL
   SELECT e.target, p.field, e.source FROM edges e
    JOIN nodes a ON a.code = e.target JOIN nodes b ON b.code = e.source
-   JOIN pairs p ON p.converse = e.relation AND p.scheme = a.scheme AND p.far = b.scheme))"""
+   JOIN pairs p ON p.converse = e.relation AND p.scheme = a.scheme AND p.far = b.scheme)"""
+
+
+def held_cte(meta: dict) -> str:
+    """Every relation read from either side, as `held(code, f, other)`, both ends documents of this record."""
+    return f"{_pairs(meta)},\nheld(code, f, other) AS ({_HELD})"
+
+
+def held_sql(meta: dict) -> str:
+    """`held` as one statement, for a view a publication's SQL reads (publication.py)."""
+    return f"WITH {_pairs(meta)} {_HELD}"
 
 
 def _holds(alias: str, key: str, value: str) -> str:
