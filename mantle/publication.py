@@ -36,14 +36,17 @@ from __future__ import annotations
 
 import re
 
+from mantle.graph_sql import held_sql
+
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
-              "sql": {"select", "sql", "layout", "columns", "item", "by", "heading", "level", "intro", "then", "empty", "members"}}
+              "sql": {"select", "sql", "layout", "columns", "item", "again", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
-SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"),
-               "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by")}
+SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"), "lines": ({"layout", "item", "empty"}, "item"),
+               "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by"),
+               "tree": ({"layout", "item", "again", "heading", "level", "empty"}, "item")}
 PAGE_KEYS = {"root", "each", "title"}
 
 
@@ -87,7 +90,7 @@ def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
         raise ValueError(f"{where}: vocabulary `{each}` is not one of this record's: {', '.join(sorted(vocabularies))}")
     if output is not None and "{term}" not in output.rpartition("/")[2]:
         raise ValueError(f"{where}: a composition per term writes one file per term, so its file name names `{{term}}`")
-    terms = vocabularies[each]
+    terms = [{**t, "vocabulary": each} for t in vocabularies[each]]
     if out["root"] == "term" and not all(t.get("code") for t in terms):
         raise ValueError(f"{where}: `root: term` needs a vocabulary read off a scheme's documents; `{each}` is not")
     return {**out, "each": each, "terms": terms}
@@ -228,8 +231,8 @@ def _statuses(name: str, scheme: str, group: str, record: dict) -> list[str]:
     return statuses
 
 
-# The tables publish.mjs loads itself, which a record's `tables:` may not shadow.
-OWN_TABLES = {"docs", "nodes", "edges", "vals", "terms"}
+# The tables publish.mjs loads itself, and `held`, which a record's `tables:` may not shadow.
+OWN_TABLES = {"docs", "nodes", "edges", "vals", "terms", "held"}
 
 
 def _groups(name: str, sql: str, record: dict) -> str:
@@ -239,7 +242,7 @@ def _groups(name: str, sql: str, record: dict) -> str:
 
 
 def _tables(spec: dict, record: dict) -> dict[str, str]:
-    """`tables:`: named SQL, created as views before any query runs, so queries share it (ADR-026)."""
+    """`tables:`: named SQL, created as tables before any query runs, each once, so queries share it (ADR-026)."""
     out = {}
     for name, sql in (spec or {}).items():
         if name in OWN_TABLES:
@@ -265,12 +268,25 @@ def resolve_publication(spec: dict, record: dict) -> dict:
             f["valuePages"].update({v["field"]["name"]: v["output"] for v in files
                                     if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
     out = {"files": files, "queries": queries}
-    if spec.get("tables"):
-        out["tables"] = _tables(spec["tables"], record)
+    if spec.get("tables") or any(q["select"] == "sql" for q in queries.values()):
+        # `held` first: each relation read from either side, the reading chains and patterns start from,
+        # so a query never copies the record's converses (graph_sql.held_cte).
+        out["tables"] = {"held": held_sql(record), **_tables(spec.get("tables"), record)}
     if record.get("vocabularies"):
         out["vocabularies"] = record["vocabularies"]  # the `terms` table SQL reads (ADR-026)
     if spec.get("pages"):
         out["pages"] = [_page(n, s or {}, record) for n, s in spec["pages"].items()]
     if any(q["select"] == "generated" for q in queries.values()):
         out["generated"] = record["generated"]
+    if "site" in spec:
+        out["site"] = _site(spec["site"])
     return out
+
+
+def _site(url) -> str:
+    """`site:`, the published site's URL, against which a file writes a link to one of the site's routes
+    (`#/page/...`, ADR-026). An absolute http(s) URL ending in `/`, so a route is appended to it as written."""
+    if not (isinstance(url, str) and re.match(r"https?://", url) and url.endswith("/")):
+        raise ValueError(f"site: {url!r} is not the site's URL: give an absolute http(s) URL ending in `/`, "
+                         "such as https://example.org/record/")
+    return url

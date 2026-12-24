@@ -24,6 +24,13 @@ describe("rebase", () => {
     expect(rebase(text, frame)).toBe(text);
   });
 
+  it("writes a link to a site route against the site, when there is one", () => {
+    // In a file, `#/page/work/x` is a dead anchor: the page is the site's (ADR-026).
+    expect(rebase("[a](#/page/work/x) [b](#here)", { ...frame, site: "https://e.org/r/" }))
+      .toBe("[a](https://e.org/r/#/page/work/x) [b](#here)");
+    expect(rebase("[a](#/page/work/x)", frame)).toBe("[a](#/page/work/x)");
+  });
+
   it("writes a wikilink as a link from the output, with its label and section", () => {
     expect(rebase("see [[ADR-013]] and [[DP-001|the first]] and [[ADR-013#why]]", frame)).toBe(
       "see [ADR-013](record/decisions.d/ADR-013.md) and [the first](record/principles.d/DP-001.md)" +

@@ -31,6 +31,29 @@ describe("sqlLayout", () => {
       .toBe("- SYN-2: Three\n- SYN-3: Four");
   });
 
+  it("lays rows out as lines, each its own text, so the query can nest and indent", () => {
+    const tree = [{ text: "- One" }, { text: "  - Two" }, { text: "" }, { text: "## Three" }];
+    expect(sqlLayout({ layout: "lines", item: "{text}" }, tree)).toBe("- One\n  - Two\n\n## Three");
+  });
+
+  it("walks a tree depth-first from its roots, each node once, a node met again as a pointer", () => {
+    const rows = [
+      { node: "A", parent: null, title: "Alpha", note: "" },
+      { node: "B", parent: "A", title: "Beta", note: "" },
+      { node: "C", parent: "B", title: "Gamma", note: " (via X)" },
+      { node: "A", parent: "C", title: "Alpha", note: "" }, // a cycle back to the root
+      { node: "D", parent: null, title: "Delta", note: "" },
+      { node: "B", parent: "D", title: "Beta", note: "" }, // shown already, under A
+      { node: "C", parent: null, title: "Gamma", note: "" }, // a root already shown is skipped
+    ];
+    const spec = { layout: "tree", item: "{node}: {title}{note}", again: "{node}, above{note}", heading: "From {title}", level: 2 };
+    expect(sqlLayout(spec, rows)).toBe([
+      "## From Alpha", "", "- A: Alpha", "  - B: Beta", "    - C: Gamma (via X)", "      - A, above", "",
+      "## From Delta", "", "- D: Delta", "  - B, above"].join("\n"));
+    expect(sqlLayout({ layout: "tree", item: "{node}" }, rows.slice(4, 6))).toBe("- D\n  - B");
+    expect(() => sqlLayout({ layout: "tree", item: "{node}" }, [{ node: "A" }])).toThrow("`parent` is not a column");
+  });
+
   it("says what its `empty` says when there are no rows, and nothing otherwise", () => {
     expect(sqlLayout({ layout: "list", item: "{code}", empty: "*None yet.*" }, [])).toBe("*None yet.*");
     expect(sqlLayout({ layout: "table", columns: [{ header: "a", value: "{code}" }] }, [])).toBe("");
@@ -45,7 +68,7 @@ describe("sqlLayout", () => {
   });
 
   it("refuses a layout it does not know, naming the ones it does", () => {
-    expect(() => sqlLayout({ layout: "grid" }, rows)).toThrow("layout `grid` is not one of table, list, sections");
+    expect(() => sqlLayout({ layout: "grid" }, rows)).toThrow("layout `grid` is not one of table, list, lines, sections, tree");
   });
 
   it("lays a section out with no heading, for a line above a table", () => {
