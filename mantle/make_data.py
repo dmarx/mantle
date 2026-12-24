@@ -14,7 +14,8 @@ A page computes which shard to read from its route alone.
 - `links.<k>.parquet`: every edge twice, once from each end (`dir` out or
   in), with the other end's title, in the shard of `doc`, sorted by `doc`.
   Inbound links are computed here, by the record's reader; no source
-  stores them.
+  stores them. Each row carries how it reads on `doc`'s page (`reading`,
+  `label`): an inbound link as the declared converse (readings.py).
 - `view.<SCHEME>.by-<sort>.<k>.parquet`: a list view's rows (views.py,
   views.yaml) in one sort order, `rank` 0-based in that order, ranks
   `k*shardRows` up in shard k. A many-valued field is shown joined by ", ".
@@ -56,6 +57,7 @@ from omegaconf import OmegaConf
 from mantle import graph_data
 from mantle.display import resolve_display
 from mantle.publication import resolve_publication
+from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
 
@@ -193,15 +195,13 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     family(con, "documents", [
         (f"SELECT d.* EXCLUDE (path) FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
          target / f"documents.{k}.parquet") for k in range(shards)], doc_group, ["code"])
-    con.execute("""CREATE TEMP TABLE links AS
-        SELECT e.source AS doc, 'out' AS dir, e.relation, e.target AS other, o.title AS other_title
-        FROM edges e LEFT JOIN docs o ON o.code = e.target
-        UNION ALL
-        SELECT e.target, 'in', e.relation, e.source, o.title
-        FROM edges e LEFT JOIN docs o ON o.code = e.source""")
+    record = json.loads(Path(meta).read_text(encoding="utf-8"))
+    # Each link from both ends, read the way its page lists it: inbound as the
+    # declared converse, under that field's label (readings.py, luria ADR-174).
+    create_links(con, record)
     family(con, "links", [
         (f"SELECT l.* FROM links l JOIN shard_map m ON m.code = l.doc WHERE shard = {k} "
-         f"ORDER BY doc, dir DESC, relation, other", target / f"links.{k}.parquet") for k in range(shards)],
+         f"ORDER BY doc, dir DESC, reading, relation, other", target / f"links.{k}.parquet") for k in range(shards)],
         link_group, ["doc"])
 
     present = {}
@@ -209,7 +209,6 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
         present.setdefault(scheme, set()).add(fld)
     many = {(sc, f) for sc, f in con.execute(
         "SELECT DISTINCT d.scheme, f.field FROM s.fields f JOIN s.documents d USING (code) WHERE f.position > 0").fetchall()}
-    record = json.loads(Path(meta).read_text(encoding="utf-8"))
     for sc, spec in record["schemes"].items():
         many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
     spec = OmegaConf.to_container(OmegaConf.load(views))

@@ -140,7 +140,7 @@ describe("document page", () => {
     const k = shardOf("LIT-001", 4);
     expect(linksQuery("LIT-001", manifest)).toEqual({
       files: [`links.${k}.parquet`],
-      sql: `SELECT "dir", "relation", "other", "other_title" FROM 'links.${k}.parquet' WHERE "doc" = 'LIT-001' ORDER BY "dir" DESC, "relation", "other"`,
+      sql: `SELECT "dir", "relation", "reading", "label", "other", "other_title" FROM 'links.${k}.parquet' WHERE "doc" = 'LIT-001' ORDER BY "dir" DESC, "reading", "relation", "other"`,
     });
   });
 });
