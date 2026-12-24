@@ -17,6 +17,7 @@ import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
+import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
@@ -526,6 +527,7 @@ async function render() {
   const started = performance.now();
   main.dataset.renderState = "loading";
   delete main.dataset.reason;
+  delete main.dataset.hovers;
   const status = document.querySelector("#status");
   status.removeAttribute("role");
   let page;
@@ -567,12 +569,24 @@ async function render() {
   document.title = pageTitle(page.title, site);
   document.querySelector("#bar .brand").textContent = siteTitle(site);
   content.replaceChildren(...page.nodes);
+  hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));
   status.textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
   mark("firstRender");
   main.dataset.renderState = "rendered";
   showBusy();
   scrollTo(0, 0);
+}
+
+// The hover text of the page's document links (views.yaml `hover`), read in one query after the
+// page is shown, so it never holds the page up. A site without `hover` reads nothing.
+async function hovers(site, mine) {
+  const links = site?.hover ? hoverLinks(content) : [];
+  if (!links.length) return;
+  const { db } = await engine();
+  const rows = await db.rows(hoverQuery(links.map((a) => a.dataset.doc)));
+  if (mine === generation) applyHovers(links, rows);
+  main.dataset.hovers = String(rows.length);
 }
 
 // A route's failure is shown only while it is still the route: one the reader has already left

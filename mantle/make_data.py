@@ -60,6 +60,7 @@ from mantle.publication import resolve_publication
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
+from mantle.hover import resolve_hover, write_hovers
 
 
 
@@ -214,14 +215,16 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     spec = OmegaConf.to_container(OmegaConf.load(views))
     display = resolve_display(spec, record)  # refused by name before any view is written
     publication = resolve_publication(spec, record)
+    hovers = resolve_hover(spec, record, present)
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
+    hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
     manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication}
+                "publication": publication, "hover": hover}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")
