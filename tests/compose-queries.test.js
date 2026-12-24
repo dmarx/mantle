@@ -11,7 +11,7 @@ describe("documentsList", () => {
 });
 
 describe("generatedList", () => {
-  it("names what luria writes, in the order and words of luria's bootloader template", () => {
+  it("names what luria writes, in the order and words of luria's bootloader template, and then the files mantle writes", () => {
     const gen = {
       schemes: [{ prefix: "ADR", title: "Decisions", dir: "record/decisions.d", output: "docs/decisions", render: "index" },
         { prefix: "DP", title: "Design principles", dir: "record/principles.d", output: "docs/design-principles.md", render: "document" },
@@ -21,13 +21,14 @@ describe("generatedList", () => {
       views: [{ name: "bootloader", output: "CLAUDE.md" }],
       paths: { reports: "docs/reports", record: "docs/record.md", configuration: "docs/configuration.md" },
     };
-    expect(generatedList(gen)).toBe([
+    expect(generatedList(gen, [{ name: "agents", output: "AGENTS.md" }])).toBe([
       "- the Decisions index and its per-value pages: `docs/decisions`",
       "- the Design principles document: `docs/design-principles.md`",
       "- the Passages index: `record/passages.d/README.md`",
       "- the Development log books: `docs/devlog`",
       "- the Lines chain page: `docs/lines.md`",
       "- the `bootloader` view: `CLAUDE.md`",
+      "- the `agents` file mantle writes: `AGENTS.md`",
       "- the status reports: `docs/reports`",
       "- the record description: `docs/record.md`",
       "- the configuration reference: `docs/configuration.md`",
