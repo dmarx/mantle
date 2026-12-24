@@ -12,11 +12,11 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - RETRO: `Draft`
 - POSTMORTEM: `Draft`
 
-**8 document(s) awaiting a decision.**
+**9 document(s) awaiting a decision.**
 
 ## ADRs
 
-5 of the 8.
+6 of the 9.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -25,10 +25,11 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 | 2026-12-22 | Proposed | [ADR-021](../../record/decisions.d/ADR-021.md) | 3 | The fields search reads are the site's: views.yaml's `search` names them, read between a document's title and its body |
 | 2026-12-22 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 2 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
 | 2026-12-23 | Proposed | [ADR-024](../../record/decisions.d/ADR-024.md) | 2 | A record server answers an agent's questions with the site's own search and queries, over MCP |
+| 2026-12-24 | Proposed | [ADR-025](../../record/decisions.d/ADR-025.md) | 2 | A publication binds parameterized views to web routes and markdown files, and mantle writes both |
 
 ## RETROs
 
-2 of the 8.
+2 of the 9.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -37,7 +38,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 ## POSTMORTEMs
 
-1 of the 8.
+1 of the 9.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|

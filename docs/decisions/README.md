@@ -32,13 +32,13 @@ examples of both: [LU-ADR-019](https://github.com/dmarx/luria/blob/main/record/d
 **Process** (9) — how the machinery is adopted, run, and reported on:
 [002](../../record/decisions.d/ADR-002.md) · [003](../../record/decisions.d/ADR-003.md) · [004](../../record/decisions.d/ADR-004.md) · [005](../../record/decisions.d/ADR-005.md) · [006](../../record/decisions.d/ADR-006.md) · [007](../../record/decisions.d/ADR-007.md) · [012](../../record/decisions.d/ADR-012.md) · [013](../../record/decisions.d/ADR-013.md) · [015](../../record/decisions.d/ADR-015.md)
 
-**Architecture** (17) — how mantle is built — the shell, the manifest, the data it reads:
-[001](../../record/decisions.d/ADR-001.md) · [006](../../record/decisions.d/ADR-006.md) · [007](../../record/decisions.d/ADR-007.md) · [008](../../record/decisions.d/ADR-008.md) · [009](../../record/decisions.d/ADR-009.md) · [010](../../record/decisions.d/ADR-010.md) · [011](../../record/decisions.d/ADR-011.md) · [012](../../record/decisions.d/ADR-012.md) · [013](../../record/decisions.d/ADR-013.md) · [014](../../record/decisions.d/ADR-014.md) · [015](../../record/decisions.d/ADR-015.md) · [016](../../record/decisions.d/ADR-016.md) · [017](../../record/decisions.d/ADR-017.md) · [018](../../record/decisions.d/ADR-018.md) · [019](../../record/decisions.d/ADR-019.md) · [021](../../record/decisions.d/ADR-021.md) · [024](../../record/decisions.d/ADR-024.md)
+**Architecture** (18) — how mantle is built — the shell, the manifest, the data it reads:
+[001](../../record/decisions.d/ADR-001.md) · [006](../../record/decisions.d/ADR-006.md) · [007](../../record/decisions.d/ADR-007.md) · [008](../../record/decisions.d/ADR-008.md) · [009](../../record/decisions.d/ADR-009.md) · [010](../../record/decisions.d/ADR-010.md) · [011](../../record/decisions.d/ADR-011.md) · [012](../../record/decisions.d/ADR-012.md) · [013](../../record/decisions.d/ADR-013.md) · [014](../../record/decisions.d/ADR-014.md) · [015](../../record/decisions.d/ADR-015.md) · [016](../../record/decisions.d/ADR-016.md) · [017](../../record/decisions.d/ADR-017.md) · [018](../../record/decisions.d/ADR-018.md) · [019](../../record/decisions.d/ADR-019.md) · [021](../../record/decisions.d/ADR-021.md) · [024](../../record/decisions.d/ADR-024.md) · [025](../../record/decisions.d/ADR-025.md)
 
-**Product** (5) — what a visitor and a publishing project get, and what they are spared:
-[001](../../record/decisions.d/ADR-001.md) · [009](../../record/decisions.d/ADR-009.md) · [022](../../record/decisions.d/ADR-022.md) · [023](../../record/decisions.d/ADR-023.md) · [024](../../record/decisions.d/ADR-024.md)
+**Product** (6) — what a visitor and a publishing project get, and what they are spared:
+[001](../../record/decisions.d/ADR-001.md) · [009](../../record/decisions.d/ADR-009.md) · [022](../../record/decisions.d/ADR-022.md) · [023](../../record/decisions.d/ADR-023.md) · [024](../../record/decisions.d/ADR-024.md) · [025](../../record/decisions.d/ADR-025.md)
 
-**By status:** Active (18) · Proposed (5) · Deferred (0) · Superseded (1) · Rejected (0)
+**By status:** Active (18) · Proposed (6) · Deferred (0) · Superseded (1) · Rejected (0)
 
 ## Chronological
 
@@ -78,4 +78,15 @@ What the status column means in this scheme — the words are luria's, the meani
 | [ADR-022](../../record/decisions.d/ADR-022.md) | A vocabulary value in a table leads where its value does: its term page, else its scheme's list filtered to it | In a list or a term page's table, each value of a vocabulary column is a link: to the value's term page when the site indexes the field, else to the list filtered to that value when the view filters on the field, else to nothing. A many-valued cell is split into its values, each its own link, and pills stay pills inside their links. | Active |
 | [ADR-023](../../record/decisions.d/ADR-023.md) | Manuscripts are published beside the record, and a document says which chapters cite it | views.yaml's manuscripts names a folder of works, one folder per work, its chapters the files whose names begin with a digit. mantle publishes each chapter as a page rendered like a body, lists the works on Browse, links a work's term page to it, and gives every document page a Cited in section, built from the codes the chapters write. | Active |
 | [ADR-024](../../record/decisions.d/ADR-024.md) | A record server answers an agent's questions with the site's own search and queries, over MCP | mantle ships an MCP server (src/mcp/) that answers from a published site, or a local build, with the site's own code: src/search.js for both engines, given a fetch that reads a build directory or a disk cache, and src/core's queries run by the page's DuckDB-WASM in Node. Options and refusals are the site's, read by its route parsers, and every answer says the build it is as of, which make_data now stamps into the manifest. Rejected: re-embedding and a second BM25, a Python server over the Blink8M reference, the official SDK's HTTP stack, and a hybrid ranking the site doesn't offer. | Proposed |
+| [ADR-025](../../record/decisions.d/ADR-025.md) v2 | A publication binds parameterized views to web routes and markdown files, and mantle writes both | luria 3.0 renders nothing; views and their publication are mantle's. This is luria's proposal in dmarx/luria#476. Under it: - A view is a query with declared parameters plus a layout. Each
+  parameter has a domain: a vocabulary, a field's values, a scheme's
+  documents, or a list.
+- A publication file binds views to targets. A web route may leave
+  parameters open, so the visitor chooses. A markdown file fixes them, or
+  expands over their domain, one file per value.
+- A file is committed or written to a build directory. - References are resolved for the target: a relative path from the file
+  written, or a route.
+- A composition layout walks a tree of addressed passages, which is how
+  CLAUDE.md and READMEs are made.
+`views.yaml` becomes the first publication. Rejected: - a separate markdown writer in luria; - a template layout over free prose; - views fixed to one surface. | Proposed |
 
