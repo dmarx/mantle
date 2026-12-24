@@ -161,9 +161,9 @@ def chain_sql(meta: dict, name: str) -> str:
     `line, common, kind (spine|alongside), depth, code, title, path, facets, under, also, through, cycle`.
 
     `cycle` marks a step no root reaches: a member of a succession that loops, which luria's lint reports
-    (`chains.rows`). Such a step renders after its line's reachable steps, as luria renders it, but at a
-    depth bounded by its line's size, where luria's is however many relaxation passes it ran — a depth that
-    means nothing either way, so the check names those lines rather than comparing them."""
+    (`chains.rows`). Such a step comes after its line's reachable steps, by code. It has no depth that means
+    anything (luria's is however many relaxation passes it ran, this one is bounded by the line's size), so
+    the layout writes it flat and says it is in a loop."""
     chain = meta["chains"][name]
     scheme = chain["scheme"]
     spine, vias = [], []
@@ -227,7 +227,7 @@ steps AS (
   LEFT JOIN went w USING (code) LEFT JOIN facet f USING (code) LEFT JOIN commons m ON m.line = c.line
   LEFT JOIN onspine o2 USING (code))
 SELECT line, common, kind, depth, code, title, path, facets, under, also, through, cycle FROM steps
-ORDER BY line, kind DESC, key IS NULL, key, depth, code"""
+ORDER BY line, kind DESC, key IS NULL, key, code"""
 
 
 def outline_sql(meta: dict, names: list[str]) -> tuple[str, list[str]]:
@@ -264,26 +264,34 @@ def relation_word(meta: dict, scheme: str, name: str) -> str:
     return label[0].lower() + label[1:] if label else name.replace("_", " ")
 
 
+def chain_view(meta: dict, name: str) -> dict:
+    """One chain as a view: what the layout needs, and the SQL. The page's route and a committed file share it."""
+    chain = meta["chains"][name]
+    return {"kind": "chain", "name": name, "title": chain["title"], "blurb": chain["blurb"],
+            "output": chain["output"], "scheme": chain["scheme"], "invariant": chain["invariant"],
+            "relation": chain["relation"], "spine": spine_prose(meta, chain["relation"]),
+            "words": {r: relation_word(meta, chain["scheme"], r) for r in chain["relation"]},
+            "sql": chain_sql(meta, name)}
+
+
+def outline_view(meta: dict, names: list[str], output: str) -> dict:
+    """Patterns merged by position into one outline page, titled by the first that has a title."""
+    pats = meta["patterns"]
+    first = next((pats[n] for n in names if pats[n]["title"]), pats[names[0]])
+    sql, counts = outline_sql(meta, names)
+    return {"kind": "outline", "name": names[0], "title": first["title"],
+            "blurb": next((pats[n]["blurb"] for n in names if pats[n]["blurb"]), ""), "output": output,
+            "patterns": [{"name": n, "match": pats[n]["match"]} for n in names], "sql": sql, "counts": counts}
+
+
 def views(meta: dict) -> list[dict]:
-    """Every chain and every pattern page as a manifest entry: what the layout needs, and the SQL."""
-    out = []
-    for name, chain in meta["chains"].items():
-        out.append({"kind": "chain", "name": name, "title": chain["title"], "blurb": chain["blurb"],
-                    "output": chain["output"], "scheme": chain["scheme"], "invariant": chain["invariant"],
-                    "relation": chain["relation"], "spine": spine_prose(meta, chain["relation"]),
-                    "words": {r: relation_word(meta, chain["scheme"], r) for r in chain["relation"]},
-                    "sql": chain_sql(meta, name)})
+    """Every chain and every pattern page luria declares, as a manifest entry."""
+    out = [chain_view(meta, name) for name in meta["chains"]]
     pages: dict[str, list[str]] = {}
     for name, p in meta["patterns"].items():
         if p["output"] and p["layout"] == "outline":
             pages.setdefault(p["output"], []).append(name)
-    for output, names in pages.items():
-        first = next((meta["patterns"][n] for n in names if meta["patterns"][n]["title"]), meta["patterns"][names[0]])
-        sql, counts = outline_sql(meta, names)
-        out.append({"kind": "outline", "name": names[0], "title": first["title"], "blurb": next(
-            (meta["patterns"][n]["blurb"] for n in names if meta["patterns"][n]["blurb"]), ""), "output": output,
-            "patterns": [{"name": n, "match": meta["patterns"][n]["match"]} for n in names],
-            "sql": sql, "counts": counts})
+    out += [outline_view(meta, names, output) for output, names in pages.items()]
     return out
 
 

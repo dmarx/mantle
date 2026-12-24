@@ -86,3 +86,30 @@ def test_a_scheme_index_binding_carries_its_grouped_fields_and_value_pages() -> 
 def test_refuses_by_name(spec, message) -> None:
     with pytest.raises(ValueError, match=message):
         resolve_publication(spec, RECORD)
+
+
+def test_a_chain_binding_is_the_chains_view_written_where_the_binding_says() -> None:
+    """The chain is luria's (what it walks); where its page is written is the publication's (luria ADR-171)."""
+    from test_graph_sql import META
+    record = {**RECORD, **META}
+    spec = {"files": {"lines": {"layout": "chain", "chain": "line", "output": "docs/pages/lines.md"},
+                      "drawn": {"layout": "outline", "patterns": ["drawn_from"], "output": "docs/drawn.md"}}}
+    lines, drawn = resolve_publication(spec, record)["files"]
+    assert lines["layout"] == "chain" and lines["output"] == "docs/pages/lines.md"
+    assert lines["view"]["kind"] == "chain" and lines["view"]["output"] == "docs/pages/lines.md"
+    assert "WITH RECURSIVE" in lines["view"]["sql"] and lines["view"]["title"] == "Lines"
+    assert drawn["view"]["kind"] == "outline" and [p["name"] for p in drawn["view"]["patterns"]] == ["drawn_from"]
+    assert len(drawn["view"]["counts"]) == 1
+
+
+@pytest.mark.parametrize("spec, message", [
+    ({"files": {"x": {"output": "X.md", "layout": "chain", "chain": "nope"}}}, "chain `nope`"),
+    ({"files": {"x": {"output": "X.md", "layout": "chain"}}}, "names no `chain`"),
+    ({"files": {"x": {"output": "X.md", "layout": "outline", "patterns": ["nope"]}}}, "pattern `nope`"),
+    ({"files": {"x": {"output": "X.md", "layout": "outline", "patterns": []}}}, "names no `patterns`"),
+])
+def test_a_graph_binding_names_what_luria_declares(spec, message) -> None:
+    from test_graph_sql import META
+    record = {**RECORD, **META}
+    with pytest.raises(ValueError, match=message):
+        resolve_publication(spec, record)
