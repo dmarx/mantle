@@ -163,3 +163,16 @@ def test_a_vocabulary_says_what_it_is_about_only_when_it_has_a_blurb() -> None:
     fields = describe(MANTLE)["schemes"]["ADR"]["fields"]
     assert all("about" in f for f in fields.values())
     assert all(f["about"] is None or set(f["about"]) == {"label", "blurb"} for f in fields.values())
+
+
+def test_an_index_scheme_says_what_its_index_is_written_from() -> None:
+    """luria's index page: the stub, the axis first and then the other grouped fields, the status legend the
+    scheme declares, and where a view writes each field's value pages."""
+    adr = describe(MANTLE)["schemes"]["ADR"]
+    assert adr["render"] == "index"
+    assert adr["stub"] == ("record/decisions.d/README.stub"
+                           if (MANTLE / "record/decisions.d/README.stub").exists() else "")
+    assert adr["axis"] == "tags" and adr["grouped"][0] == "tags" and "status" in adr["grouped"]
+    assert [r["value"] for r in adr["legend"]][:2] == ["Active", "Proposed"]
+    assert all(set(r) == {"value", "label", "blurb"} for r in adr["legend"])
+    assert isinstance(adr["value_pages"], dict)

@@ -6,7 +6,7 @@
 // so it runs in Node and in the page.
 import { relativePath } from "./references.js";
 
-const TABLE_HEAD = "| # | Title | Summary | Status |\n|---|---|---|---|\n";
+export const TABLE_HEAD = "| # | Title | Summary | Status |\n|---|---|---|---|\n";
 // A markdown link with a relative target: not an anchor, not root-relative, not a URL.
 const RELATIVE_LINK = /(?<=\]\()(?![#/]|[A-Za-z][A-Za-z0-9+.-]*:)([^)\s]+)/g;
 const NOTE = /\s+—\s+/;
@@ -14,7 +14,7 @@ const NOTE = /\s+—\s+/;
 /** `text` as one table cell: a `|` escaped once, however it was written. */
 export const escapeCell = (text) => text.replace(/\\?\|/g, "\\|");
 
-const dirOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
+export const dirOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "");
 
 function normalize(path) {
   const out = [];
@@ -36,7 +36,7 @@ function rebaseLinks(text, fromDir, toDir) {
   });
 }
 
-const listOf = (raw) => (Array.isArray(raw) ? raw : raw === null || raw === undefined || raw === "" ? [] : [raw]);
+export const listOf = (raw) => (Array.isArray(raw) ? raw : raw === null || raw === undefined || raw === "" ? [] : [raw]);
 
 /** The values a document is read as on `field`: as written, or the default when absent; null when a
  * single-valued field holds a list (the lint's to report). */
@@ -56,7 +56,8 @@ function status(fm, successor, link) {
   return parts.length ? `${value.trim()} — ${parts.join("; ")}` : value.trim();
 }
 
-function row(d, { scheme, outDir, paths }) {
+/** A document as the scheme index's table row, for a page in `outDir`. */
+export function row(d, { scheme, outDir, paths }) {
   const fm = d.frontmatter;
   const version = Number(fm.version || 1) > 1 ? ` v${Number(fm.version)}` : "";
   // A successor is linked from the scheme's directory, as a hand-written note's link was, and the whole
@@ -72,10 +73,13 @@ function row(d, { scheme, outDir, paths }) {
  * `docs` are the scheme's documents in index order, each {code, title, path, frontmatter}; `paths`
  * maps every code to its file, for a successor in another scheme.
  */
-export function valuePages(binding, docs, paths = new Map(docs.map((d) => [d.code, d.path]))) {
-  const { scheme, field } = binding;
-  const declared = field.values.map((v) => v.value);
-  const under = new Map(declared.map((v) => [v, []]));
+/**
+ * The documents under each value of `field`, in luria's order (`vocabularies._listing`): declared values as
+ * declared, then, for an open field only, every other value a document holds, sorted. A closed field's
+ * stray value is the lint's to report, and gets no entry.
+ */
+export function listing(field, docs) {
+  const under = new Map(field.values.map((v) => [v.value, []]));
   const loose = new Map();
   for (const d of docs) {
     for (const v of effective(field, d.frontmatter[field.name]) ?? []) {
@@ -84,11 +88,17 @@ export function valuePages(binding, docs, paths = new Map(docs.map((d) => [d.cod
     }
   }
   for (const v of [...loose.keys()].sort()) under.set(v, loose.get(v));
+  return under;
+}
+
+export function valuePages(binding, docs, paths = new Map(docs.map((d) => [d.code, d.path]))) {
+  const { scheme, field } = binding;
+  const under = listing(field, docs);
   const meta = new Map(field.values.map((v) => [v.value, v]));
   const noun = scheme.prefix === "ADR" ? "decisions" : `${scheme.prefix} documents`;
   const isDefault = (v) => listOf(field.default).map(String).includes(v);
   return [...under].map(([value, listed]) => {
-    const output = binding.output.replaceAll("{term}", value);
+    const output = binding.output.replaceAll("{term}", () => value);
     const outDir = dirOf(output);
     const info = meta.get(value) ?? {};
     const about = field.about ? `*${field.about.label} — ${field.about.blurb}*\n\n` : "";

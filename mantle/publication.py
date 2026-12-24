@@ -6,6 +6,10 @@
         output: CLAUDE.md      # relative to the record's root
         layout: composition    # a tree of passages (compose.js)
         root: SEC-001          # the passage the composition is walked from
+      adr-index:
+        layout: scheme-index   # a scheme's index page (scheme-index.js)
+        scheme: ADR
+        output: docs/decisions/README.md
       adr-tags:
         layout: value-page     # one file per value of a field (value-page.js)
         each: ADR.tags         # SCHEME.field
@@ -26,7 +30,8 @@ it, so the query needs no record-meta.
 """
 from __future__ import annotations
 
-LAYOUT_KEYS = {"composition": {"output", "layout", "root"}, "value-page": {"output", "layout", "each"}}
+LAYOUT_KEYS = {"composition": {"output", "layout", "root"}, "value-page": {"output", "layout", "each"},
+               "scheme-index": {"output", "layout", "scheme"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"}}
 
 
@@ -45,6 +50,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         raise ValueError(f"files.{name}: `output` must be a path relative to the record's root, not `{output}`")
     if layout == "value-page":
         return _value_page(name, spec, output, record)
+    if layout == "scheme-index":
+        return _scheme_index(name, spec, output, record)
     if not spec.get("root"):
         raise ValueError(f"files.{name}: a composition names no `root` passage")
     return {"name": name, "output": output, "layout": "composition", "root": str(spec["root"])}
@@ -69,6 +76,24 @@ def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
             "scheme": {"prefix": prefix, "dir": scheme["dir"], "index": scheme["index"],
                        "successor": scheme["successor"]},
             "field": {"name": field, **scheme["fields"][field]}}
+
+
+def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
+    """A scheme's index page, as luria's `luria index` writes it. Its grouped fields come axis first; a field
+    no vocabulary declares is open with no declared values, as luria reads it. `valuePages` is filled in by
+    `resolve_publication`, which sees every binding."""
+    prefix = spec.get("scheme")
+    if not prefix:
+        raise ValueError(f"files.{name}: a scheme index names no `scheme`")
+    scheme = record["schemes"].get(prefix)
+    if scheme is None:
+        raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
+    open_field = {"closed": False, "many": True, "default": None, "values": []}
+    fields = [{"name": f, **{k: scheme["fields"].get(f, open_field)[k] for k in ("closed", "many", "default", "values")}}
+              for f in scheme["grouped"]]
+    return {"name": name, "output": output, "layout": "scheme-index",
+            "scheme": {"prefix": prefix, **{k: scheme[k] for k in ("dir", "index", "successor", "axis", "legend", "stub")}},
+            "fields": fields, "valuePages": dict(scheme["value_pages"])}
 
 
 def _query(name: str, spec: dict, record: dict) -> dict:
@@ -100,6 +125,11 @@ def _query(name: str, spec: dict, record: dict) -> dict:
 def resolve_publication(spec: dict, record: dict) -> dict:
     files = [_file(n, s or {}, record) for n, s in (spec.get("files") or {}).items()]
     queries = {n: _query(n, s or {}, record) for n, s in (spec.get("queries") or {}).items()}
+    # An index links each value to its page: luria's view's, or this publication's own value-page binding.
+    for f in files:
+        if f["layout"] == "scheme-index":
+            f["valuePages"].update({v["field"]["name"]: v["output"] for v in files
+                                    if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
     out = {"files": files, "queries": queries}
     if any(q["select"] == "generated" for q in queries.values()):
         out["generated"] = record["generated"]
