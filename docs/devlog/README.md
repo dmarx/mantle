@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 20:55 — record-meta reads luria 3.0 without its view record](2026-12.md#record-meta-reads-luria-30-without-its-view-record)
 - [24 Dec 19:34 — mantle reads luria 3.0, which writes no views](2026-12.md#mantle-reads-luria-30-which-writes-no-views)
 - [24 Dec 18:59 — Journal books written by mantle, at parity on luria and nucleation](2026-12.md#journal-books-written-by-mantle-at-parity-on-luria-and-nucleation)
 - [24 Dec 09:38 — SQL queries and pages, fired on nucleation's style guide](2026-12.md#sql-queries-and-pages-fired-on-nucleations-style-guide)
@@ -48,9 +49,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-42 entries across 2 books, newest first.
+43 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 39 | 2026-12-20 | 2026-12-24 |
+| [2026-12](2026-12.md) | 40 | 2026-12-20 | 2026-12-24 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
