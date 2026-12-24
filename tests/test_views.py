@@ -174,3 +174,12 @@ def test_a_list_column_may_not_name_the_scheme() -> None:
     """A list is one scheme's: a scheme column would say the same thing on every row."""
     with pytest.raises(ValueError, match="scheme"):
         resolve({"default": {"columns": ["code"]}, "schemes": {"LIT": {"columns": ["code", "scheme"]}}}, META, {})
+
+
+def test_a_publication_with_no_default_gets_one() -> None:
+    """A record that binds only files (luria's examples, moved off luria's renderers) still gets a list view
+    per scheme: code, title and status, sorted by number."""
+    views = {v.name: v for v in resolve({"files": {}}, META, PRESENT)}
+    assert set(views) == set(META["schemes"])
+    lit = views["LIT"]
+    assert [c.name for c in lit.columns][:2] == ["code", "title"]

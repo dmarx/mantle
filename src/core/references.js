@@ -75,6 +75,8 @@ export function rebase(text, { source, output, paths, site = null }) {
     return parts.map((p) => p.done ?? p.bare.replace(CODE, (c) => (paths.has(c) ? `[${c}](${toCode(c)})` : c))).join("");
   };
   const rebased = (target) => {
+    // Written in the frame it is read in, a target already resolves; its spelling is the author's.
+    if (sourceDir === outDir) return target;
     const [path, ...fragment] = target.split("#");
     const resolved = path ? relativePath(outDir, normalize(sourceDir ? `${sourceDir}/${path}` : path)) : "";
     return resolved + (fragment.length ? `#${fragment.join("#")}` : "");
