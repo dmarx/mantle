@@ -10,9 +10,10 @@ export function documentsList(rows, link) {
 
 /**
  * `generated`: the files luria writes (record-meta's `generated`), in the order
- * and the words of luria's bootloader template, which it replaces.
+ * and the words of luria's bootloader template, which it replaces, and the
+ * files this publication writes (`files`), after luria's views.
  */
-export function generatedList({ schemes, journals, chains, views, paths }) {
+export function generatedList({ schemes, journals, chains, views, paths }, files = []) {
   const lines = [
     ...schemes.filter((s) => s.output).map((s) => `- the ${s.title || s.prefix} ${s.render === "index"
       ? "index and its per-value pages" : "document"}: \`${s.output}\``),
@@ -20,6 +21,7 @@ export function generatedList({ schemes, journals, chains, views, paths }) {
     ...journals.map((j) => `- the ${j.title} books: \`${j.output}\``),
     ...chains.map((c) => `- the ${c.title} chain page: \`${c.output}\``),
     ...views.map((v) => `- the \`${v.name}\` view: \`${v.output}\``),
+    ...files.map((f) => `- the \`${f.name}\` file mantle writes: \`${f.output}\``),
     `- the status reports: \`${paths.reports}\``,
     `- the record description: \`${paths.record}\``,
     `- the configuration reference: \`${paths.configuration}\``,

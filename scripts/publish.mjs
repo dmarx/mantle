@@ -61,7 +61,7 @@ export function write(con, publication, file) {
   const query = (name) => {
     const q = publication.queries[name];
     if (!q) return null;
-    if (q.select === "generated") return generatedList(publication.generated);
+    if (q.select === "generated") return generatedList(publication.generated, publication.files);
     const where = [`scheme = ${literal(q.scheme)}`,
       ...(q.statuses ? [`status IN (${q.statuses.map(literal).join(", ")})`] : [])];
     return documentsList(rowsOf(con, `SELECT code, title FROM docs WHERE ${where.join(" AND ")} ORDER BY number, code`), link);
