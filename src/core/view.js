@@ -151,8 +151,8 @@ export function linksQuery(code, manifest) {
   const file = `links.${shardOf(code, manifest.documentShards)}.parquet`;
   return {
     files: [file],
-    sql: `SELECT ${["dir", "relation", "other", "other_title"].map(ident).join(", ")} FROM '${file}'`
-      + ` WHERE ${ident("doc")} = ${literal(code)} ORDER BY ${ident("dir")} DESC, ${ident("relation")}, ${ident("other")}`,
+    sql: `SELECT ${["dir", "relation", "reading", "label", "other", "other_title"].map(ident).join(", ")} FROM '${file}'`
+      + ` WHERE ${ident("doc")} = ${literal(code)} ORDER BY ${ident("dir")} DESC, ${ident("reading")}, ${ident("relation")}, ${ident("other")}`,
   };
 }
 

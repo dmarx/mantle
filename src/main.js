@@ -21,6 +21,7 @@ import { manuscripts } from "./manuscripts-page.js";
 import { manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
+import { groupLinks } from "./core/links.js";
 import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
@@ -280,20 +281,35 @@ async function renderDoc(db, { code }, manifest) {
     else dd.innerHTML = renderField(v, manifest.schemes);
     fields.append(el("dt", {}, k), dd);
   }
+  // Each link under how it reads from here (core/links.js, luria ADR-174): an inbound
+  // `extends` is "Extended by", beside this document's own relations. One with no
+  // declared converse has no name read backwards, so it is listed as linking here.
+  const { named: readings, unnamed: backrefs } = groupLinks(links);
   const sections = [];
-  for (const [d, heading] of [["out", "Links"], ["in", "Linked from"]]) {
-    const mine = links.filter((l) => l.dir === d);
-    const sec = el("section", { "data-links": d });
-    sec.append(el("h2", {}, `${heading} (${mine.length})`));
+  const rel = el("section", { "data-links": "relations" });
+  rel.append(el("h2", {}, `Relations (${readings.reduce((n, g) => n + g.links.length, 0)})`));
+  if (!readings.length) rel.append(el("p", { class: "none" }, "No typed relations"));
+  for (const g of readings) {
+    rel.append(el("h3", { "data-reading": g.reading }, `${g.label} (${g.links.length})`));
     const ul = el("ul");
-    for (const l of mine) {
+    for (const l of g.links) {
       const li = el("li");
-      li.append(el("span", { class: "rel" }, l.relation), ...codeTitle(l.other, l.other_title));
+      li.append(...codeTitle(l.other, l.other_title));
       ul.append(li);
     }
-    sec.append(mine.length ? ul : el("p", { class: "none" }, d === "out" ? "No typed links from here" : "Nothing links here"));
-    sections.push(sec);
+    rel.append(ul);
   }
+  sections.push(rel);
+  const back = el("section", { "data-links": "in" });
+  back.append(el("h2", {}, `Linked from (${backrefs.length})`));
+  const backList = el("ul");
+  for (const l of backrefs) {
+    const li = el("li");
+    li.append(el("span", { class: "rel" }, l.relation), ...codeTitle(l.other, l.other_title));
+    backList.append(li);
+  }
+  back.append(backrefs.length ? backList : el("p", { class: "none" }, "Nothing else links here"));
+  sections.push(back);
   const text = body(doc.body, manifest.schemes);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);

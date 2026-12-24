@@ -100,7 +100,8 @@ export function openRecord(source, { refresh = 5 * 60_000, now = () => Date.now(
 
     /**
      * links(code, relation?, direction?): every typed link of a document, both ways. `in` links are
-     * derived: no source records them, the build computed them from the other end's fields.
+     * derived: no source records them, the build computed them from the other end's fields, and
+     * each carries the name its declared converse gives it here.
      */
     async links({ code, relation = null, direction = null }) {
       const b = await build();
@@ -112,7 +113,10 @@ export function openRecord(source, { refresh = 5 * 60_000, now = () => Date.now(
       const shown = all.filter((l) => (relation == null || l.relation === relation) && (direction == null || l.dir === direction));
       const body = {
         code: doc.code, title: doc.title, relations,
-        links: shown.map((l) => ({ dir: l.dir, relation: l.relation, code: l.other, title: l.other_title })),
+        // `reading`: how the link reads from this document, an `in` link as the converse its
+        // relation declares (readings.py, luria ADR-174); absent when it has none.
+        links: shown.map((l) => ({ dir: l.dir, relation: l.relation, ...(l.reading ? { reading: l.reading } : {}),
+          code: l.other, title: l.other_title })),
       };
       if (!shown.length) {
         body.why = !all.length ? `nothing links ${code} and it links nothing`
