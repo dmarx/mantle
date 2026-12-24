@@ -6,6 +6,10 @@ const SCHEMES = ["ADR", "LIT", "DP"];
 const md = (text) => renderMarkdown(text, SCHEMES);
 
 describe("renderMarkdown", () => {
+  it("routes a link to one of the site's own routes within the site (a page links its per-term pages)", () => {
+    expect(md("[Reading](#/page/backlog-method/reading)")).toContain('<a href="#/page/backlog-method/reading">Reading</a>');
+  });
+
   it("renders block markdown, tables included", () => {
     const html = md("# Head\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
     expect(html).toContain("<h1>Head</h1>");

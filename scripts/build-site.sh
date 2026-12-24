@@ -15,7 +15,9 @@
 #   3. mantle.make_data: the Parquet the lists, documents and graph views
 #      read, for the views in VIEWS, stamped with the commit RECORD_ROOT is
 #      at (what an answer read from the site is "as of")
-#   3a. mantle.manuscripts: the works VIEWS's `manuscripts` names, their
+#   3a. publish.mjs --pages: views.yaml's `pages`, compositions laid out
+#      into site/data/pages for the page to fetch (ADR-026)
+#   3b. mantle.manuscripts: the works VIEWS's `manuscripts` names, their
 #      chapters, and where each document is cited in them (ADR-023)
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25
 #      indexes, of the fields VIEWS's `search` names (ADR-021) (the model is downloaded to models/ the first time)
@@ -29,6 +31,8 @@ mkdir -p build
 (cd "$ROOT" && luria export -o "$MANTLE/build/record.sqlite")
 python -m mantle.record_meta --root "$ROOT" --out build/record-meta.json
 python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --views "$VIEWS" --out site/data --root "$ROOT"
+rm -rf site/data/pages
+node scripts/publish.mjs --data site/data --pages site/data/pages
 python -m mantle.manuscripts --root "$ROOT" --views "$VIEWS" --meta build/record-meta.json \
   --db build/record.sqlite --out site
 python -m mantle.search.index --db build/record.sqlite --out site/search --corpus build/corpus.json \

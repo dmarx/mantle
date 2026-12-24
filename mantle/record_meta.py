@@ -108,8 +108,14 @@ def describe(root: Path) -> dict:
             r.field: {"label": " ".join((r.label or "").split()), "schemes": list(r.scheme or ()),
                       "converse": r.converse or ""}
             for r in s.references or ()}
+    # Every vocabulary by name, as a composition per term walks it (ADR-026); a sourced term names its document.
+    vocabularies = {name: [{"value": str(k), "label": str((m or {}).get("label") or k),
+                            "blurb": " ".join(str((m or {}).get("blurb") or "").split()),
+                            **({"code": m["code"]} if (m or {}).get("code") else {})}
+                           for k, m in (values or {}).items()]
+                    for name, values in cfg.vocabularies.items()}
     return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
-            "generated": _generated(cfg)}
+            "generated": _generated(cfg), "vocabularies": vocabularies}
 
 
 def _generated(cfg) -> dict:

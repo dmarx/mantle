@@ -36,4 +36,30 @@ describe("compose", () => {
     const loop = { entry: (c) => ({ code: c, title: c, body: "", parts: [c === "A-1" ? "A-2" : "A-1"] }), query: () => null };
     expect(() => compose("A-1", loop)).toThrow("A-1 → A-2 → A-1");
   });
+
+  it("lays a passage's preface between its heading and its body, a level down", () => {
+    const brief = {
+      "B-1": { code: "B-1", title: "A brief", body: "# B-1: A brief\n\n## Task\n\nDo it.\n", preface: ["SEC-9"] },
+      "SEC-9": { code: "SEC-9", title: "Standing instructions", body: "Bind every brief.", parts: ["SEC-10"] },
+      "SEC-10": { code: "SEC-10", title: "Every worker", body: "Cite.", parts: [] },
+    };
+    expect(compose("B-1", { entry: (c) => brief[c] ?? null, query: () => null })).toBe(
+      "# A brief\n\n## Standing instructions\n\nBind every brief.\n\n### Every worker\n\nCite.\n\n## Task\n\nDo it.\n");
+  });
+
+  it("fills a page's term into its passages: `{term.label}`, `{term.value}` and `{term.blurb}`", () => {
+    const page = { "SEC-1": { code: "SEC-1", title: "Backlog: {term.label}", body: "Leads for {term.blurb} (`{term.value}`).",
+      parts: [], query: "rows" } };
+    const term = { value: "reading", label: "Reading", blurb: "read a work" };
+    const seen = [];
+    const out = compose("SEC-1", { entry: (c) => page[c], query: (name, e, t) => { seen.push(t); return "- row"; } }, term);
+    expect(out).toBe("# Backlog: Reading\n\nLeads for read a work (`reading`).\n\n- row\n");
+    expect(seen).toEqual([term]);
+  });
+
+  it("refuses a preface that names no document, naming both", () => {
+    const bad = { "B-1": { code: "B-1", title: "B", body: "", preface: ["SEC-404"] } };
+    expect(() => compose("B-1", { entry: (c) => bad[c] ?? null, query: () => null }))
+      .toThrow("B-1 lists preface SEC-404, which is no document here");
+  });
 });
