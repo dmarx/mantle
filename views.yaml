@@ -62,13 +62,20 @@ terms: [tags]
 # its depth, its body, the result of the query it names in `query:`, then
 # its parts. `queries` defines those names: `select: documents` lists one
 # scheme's documents as links (optionally one `group` of its status), and
-# `select: generated` the files luria writes. This record writes none; see
-# dmarx/luria's views.yaml for one that does.
+# `select: generated` the files luria writes. A `value-page` writes one file
+# per value of `each: SCHEME.field`, at `output` with `{term}` the value: the
+# value's label and blurb, its count, and the documents holding it as the
+# scheme's index rows, as luria's `luria:scheme-value.md.j2` view writes it.
+# This record writes none; see dmarx/luria's views.yaml for one that does.
 # files:
 #   bootloader:
 #     output: CLAUDE.md
 #     layout: composition
 #     root: SEC-001
+#   adr-tags:
+#     layout: value-page
+#     each: ADR.tags
+#     output: docs/decisions/tags/{term}.md
 # queries:
 #   principles-in-force:
 #     select: documents

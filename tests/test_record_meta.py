@@ -146,3 +146,20 @@ def test_generated_is_the_given_records_not_the_current_one(tmp_path, monkeypatc
     monkeypatch.chdir(MANTLE)
     gen = describe(tmp_path)["generated"]
     assert [s["prefix"] for s in gen["schemes"]] == ["NOTE"]
+
+
+def test_a_scheme_names_its_successor_field_index_and_directory() -> None:
+    """What a value page links: the scheme's index (luria's `index_path`), its documents' directory, and the
+    field a retiring document names its successor in."""
+    adr = describe(MANTLE)["schemes"]["ADR"]
+    assert adr["successor"] == "superseded_by"
+    assert adr["index"] == "docs/decisions/README.md"
+    assert adr["dir"] == "record/decisions.d"
+
+
+def test_a_vocabulary_says_what_it_is_about_only_when_it_has_a_blurb() -> None:
+    """luria's value page heads itself with the vocabulary's own label and blurb, its name in code when it has
+    no label; a vocabulary with no blurb says nothing, so `about` is None."""
+    fields = describe(MANTLE)["schemes"]["ADR"]["fields"]
+    assert all("about" in f for f in fields.values())
+    assert all(f["about"] is None or set(f["about"]) == {"label", "blurb"} for f in fields.values())
