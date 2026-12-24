@@ -17,7 +17,7 @@
 // GENERATED stamp, which is how a file luria still writes is checked
 // against the one mantle would (ADR-010 point 4).
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { compose } from "../src/core/compose.js";
@@ -97,6 +97,20 @@ const order = (d) => {
   return n ? `0${n[1].padStart(12, "0")}` : `1${String(d.frontmatter.date ?? "")}\u0000${d.path.split("/").pop()}`;
 };
 
+/**
+ * The pages in a value-page binding's directory that it did not write: a retired value's page, or a file
+ * someone wrote by hand where generated ones live. The binding owns the directory (its `{term}` is in the
+ * file name only), so these are its to sweep, as luria swept a view's directory. `.md` files only.
+ */
+export function orphans(root, file, written) {
+  if (file.layout !== "value-page") return [];
+  const dir = dirname(file.output);
+  if (!existsSync(join(root, dir))) return [];
+  const mine = new Set(written);
+  return readdirSync(join(root, dir)).filter((f) => f.endsWith(".md")).map((f) => `${dir}/${f}`)
+    .filter((f) => !mine.has(f)).sort();
+}
+
 /** The text below a first-line GENERATED stamp, whoever wrote it. */
 export function belowStamp(text) {
   const lines = text.split("\n");
@@ -116,31 +130,43 @@ async function main() {
   }
   const con = await open(values.data);
   let stale = 0;
-  for (const file of publication.files) for (const out of outputs(con, publication, file, values.root)) {
-    const path = join(values.root, out.output);
-    const onDisk = existsSync(path) ? readFileSync(path, "utf8") : null;
-    const text = values.parity ? belowStamp(out.text) : out.text;
-    const before = values.parity && onDisk !== null ? belowStamp(onDisk) : onDisk;
-    if (!values.check && !values.parity) {
-      if (before !== text) {
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, text);
+  for (const file of publication.files) {
+    const outs = outputs(con, publication, file, values.root);
+    for (const gone of orphans(values.root, file, outs.map((o) => o.output))) {
+      if (!values.check && !values.parity) {
+        unlinkSync(join(values.root, gone));
+        console.log(`publish: ${gone} removed: ${file.name} writes no page for it`);
+      } else {
+        stale += 1;
+        console.log(`publish: ${gone} is in ${file.name}'s directory, and ${file.name} writes no page for it`);
       }
-      console.log(`publish: ${out.output} ${before === text ? "unchanged" : "written"} (${file.name})`);
-      continue;
     }
-    if (before === text) {
-      console.log(`publish: ${out.output} is current (${file.name})`);
-      continue;
-    }
-    stale += 1;
-    const a = (before ?? "").split("\n");
-    const b = text.split("\n");
-    const at = a.findIndex((line, i) => line !== b[i]);
-    const first = at < 0 ? Math.min(a.length, b.length) : at;
-    console.log(`publish: ${out.output} differs from what ${file.name} writes, from line ${first + 1}:`);
-    for (let i = first; i < Math.min(first + 6, Math.max(a.length, b.length)); i += 1) {
-      console.log(`  on disk: ${a[i] ?? "(end)"}\n  written: ${b[i] ?? "(end)"}`);
+    for (const out of outs) {
+      const path = join(values.root, out.output);
+      const onDisk = existsSync(path) ? readFileSync(path, "utf8") : null;
+      const text = values.parity ? belowStamp(out.text) : out.text;
+      const before = values.parity && onDisk !== null ? belowStamp(onDisk) : onDisk;
+      if (!values.check && !values.parity) {
+        if (before !== text) {
+          mkdirSync(dirname(path), { recursive: true });
+          writeFileSync(path, text);
+        }
+        console.log(`publish: ${out.output} ${before === text ? "unchanged" : "written"} (${file.name})`);
+        continue;
+      }
+      if (before === text) {
+        console.log(`publish: ${out.output} is current (${file.name})`);
+        continue;
+      }
+      stale += 1;
+      const a = (before ?? "").split("\n");
+      const b = text.split("\n");
+      const at = a.findIndex((line, i) => line !== b[i]);
+      const first = at < 0 ? Math.min(a.length, b.length) : at;
+      console.log(`publish: ${out.output} differs from what ${file.name} writes, from line ${first + 1}:`);
+      for (let i = first; i < Math.min(first + 6, Math.max(a.length, b.length)); i += 1) {
+        console.log(`  on disk: ${a[i] ?? "(end)"}\n  written: ${b[i] ?? "(end)"}`);
+      }
     }
   }
   process.exit(stale ? 1 : 0);
