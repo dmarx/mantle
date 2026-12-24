@@ -21,7 +21,11 @@ need nothing else (ADR-001). Each scheme gets:
 - `plain`: each plain field, with `label`, `type`, `many`, `blurb`,
   `default`.
 Beside the schemes, `site` carries the record's own title (luria's
-`site.title`, the repository's name when undeclared).
+`site.title`, the repository's name when undeclared), and `generated` what
+luria writes, as luria's own view templates read it: each scheme's `dir`,
+`output` and `render`, each journal's, chain's and view's `output`, and the
+fixed paths. A composition's `generated` query lists these (MA-ADR-025);
+they are luria's for as long as luria writes them.
 A `default` is the value a document has when it doesn't write the field
 (LEAD's `priority` is 50 unset). The export holds only what is written, so
 without it a view would rank unset values last, not where luria puts them.
@@ -80,7 +84,26 @@ def describe(root: Path) -> dict:
             r.field: {"label": " ".join((r.label or "").split()), "schemes": list(r.scheme or ()),
                       "converse": r.converse or ""}
             for r in s.references or ()}
-    return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg)}
+    return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
+            "generated": _generated(cfg)}
+
+
+def _generated(cfg) -> dict:
+    """What luria writes, read through the record its view templates read, so this says what they say."""
+    from luria import views
+    with config.rooted(cfg.root):  # the templates' record is luria's current one, so make it this one
+        record = views._Record(cfg.root / "CLAUDE.md")
+        return _listed(record)
+
+
+def _listed(record) -> dict:
+    paths = record.paths()
+    return {"schemes": [{"prefix": s.prefix, "title": s.title or s.prefix, "dir": s.dir, "output": s.output,
+                         "render": s.render} for s in record.schemes()],
+            "journals": [{"name": j.name, "title": j.title, "output": j.output} for j in record.journals()],
+            "chains": [{"name": c.name, "title": c.title, "output": c.output} for c in record.chains()],
+            "views": [{"name": v.name, "output": v.output} for v in record.views()],
+            "paths": {"reports": paths.reports, "record": paths.record, "configuration": paths.configuration}}
 
 
 def _chains(cfg) -> dict:

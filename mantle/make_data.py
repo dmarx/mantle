@@ -27,7 +27,10 @@ A page computes which shard to read from its route alone.
   when it is a git checkout, and the export's own stamp), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
-  how its fields look (`display`) and its document page's layout (`document`).
+  how its fields look (`display`) and its document page's layout (`document`),
+  and `publication`: the markdown files views.yaml's `files` binds and the
+  queries their passages name (publication.py), which `scripts/publish.mjs`
+  writes.
 
 Ties break by number, ascending, and nulls sort last, so a descending page
 is exactly the ascending ranks read backwards.
@@ -52,6 +55,7 @@ from omegaconf import OmegaConf
 
 from mantle import graph_data
 from mantle.display import resolve_display
+from mantle.publication import resolve_publication
 from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
 
@@ -210,13 +214,15 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
         many |= {(sc, f) for f, x in {**spec["fields"], **spec["plain"]}.items() if x["many"]}
     spec = OmegaConf.to_container(OmegaConf.load(views))
     display = resolve_display(spec, record)  # refused by name before any view is written
+    publication = resolve_publication(spec, record)
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
-                "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target)}
+                "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
+                "publication": publication}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")
