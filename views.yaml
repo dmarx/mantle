@@ -36,6 +36,13 @@ fields:
   tags:
     display: pill
     palette: categorical
+# Optional: the text a link to a document shows when the pointer rests on
+# it, wherever prose links a code (mantle/hover.py). A format over the
+# document's fields: the export's columns (`code`, `title`, `status`,
+# `date`, `number`, `scheme`) or any frontmatter field (`{summary}`). A
+# scheme may give its own under `schemes`, or `hover: null` for none.
+# Without it, links show no hover text.
+hover: "{title}"
 # The site's own palettes, by name; mantle ships none.
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
@@ -80,17 +87,23 @@ terms: [tags]
 # filled in its passages, and the term passed to their queries. Its `root`
 # may be `term`, the term's own document, for a vocabulary read off a
 # scheme (ADR-026). `select: sql` runs `sql` over the record's tables
-# (`docs`, frontmatter as JSON; `nodes`, `edges`, `vals`; `terms`, each
-# vocabulary's terms with their `position`; and `tables:`, the record's own
-# named SQL, created as views first), with `:term` the
-# term and `:group(SCHEME.group)` a group's statuses, and lays the rows out:
+# (`docs`, frontmatter as JSON; `nodes`, `edges`, `vals`; `held`, each
+# relation read from either side; `terms`, each vocabulary's terms with
+# their `position`; and `tables:`, the record's own named SQL, created as
+# tables first), with `:term` the term, `:vocabulary` its vocabulary and
+# `:group(SCHEME.group)` a group's statuses, and lays the rows out:
 # `layout: table` with `columns` ({header, value}), `list` with an `item`,
-# or `sections` grouped `by` a column under an optional `heading` at a
+# `lines` with an `item` laid out as its own line (no bullet: the query
+# indents, nests and heads them, as a recursive one must), `tree` with an
+# `item`, an `again` and an optional `heading` (rows of `node` and `parent`,
+# walked depth-first, a node met again laid out by `again`), or `sections` grouped `by` a column under an optional `heading` at a
 # `level`, with an `intro` and `then`, another layout for the group's rows;
 # `members` names the column a LEFT JOIN leaves null on an empty group. `{column}` in a
 # format is the row's value. Any layout may say what it shows for no rows
 # in `empty`. A row's `path` column rebases its text's links from that
 # document.
+# `site`: the published site's URL, ending in `/`. A file writes a link to
+# one of the site's routes (`#/page/...`) against it.
 # `pages`: compositions the site shows at `#/page/NAME`, or once per term at
 # `#/page/NAME/TERM` with `each:`, laid out when the site is built and
 # written to no file (ADR-026). They take `root`, `each` and `title`.

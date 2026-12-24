@@ -7,7 +7,7 @@
 // `{column}` from a row: a list is joined by ", ", a null is nothing. Codes
 // are written bare; the caller links them for the surface it writes. Pure.
 
-const LAYOUTS = ["table", "list", "sections"];
+const LAYOUTS = ["table", "list", "lines", "sections", "tree"];
 
 /** `format` with each `{column}` filled from `row`. `strict` refuses a column the row lacks. */
 export function fill(format, row, { strict = false } = {}) {
@@ -30,6 +30,9 @@ export function sqlLayout(spec, rows) {
   if (!rows.length) return spec.empty ?? "";
   const strict = { strict: true };
   if (spec.layout === "list") return rows.map((r) => `- ${fill(spec.item, r, strict)}`).join("\n");
+  if (spec.layout === "tree") return treeLayout(spec, rows);
+  // Lines: each row is its own line, so a recursive query can indent, nest and head them itself.
+  if (spec.layout === "lines") return rows.map((r) => fill(spec.item, r, strict)).join("\n");
   if (spec.layout === "table") {
     const head = `| ${spec.columns.map((c) => c.header).join(" | ")} |`;
     const rule = `|${spec.columns.map(() => "---").join("|")}|`;
@@ -55,4 +58,43 @@ export function sqlLayout(spec, rows) {
     if (inner) blocks.push(inner);
   }
   return blocks.join("\n\n");
+}
+
+// A tree: one row per edge of the walk, `node` under `parent` (null for a root), walked depth-first
+// from the roots in the order the query returns them. A node is laid out by `item` the first time it
+// is met and by `again` (or `item`) after that, without its subtree, so a cycle ends; a root already
+// met is skipped. `heading`, at `level`, comes before each root laid out.
+function treeLayout(spec, rows) {
+  for (const column of ["node", "parent"]) {
+    if (!(column in rows[0])) throw new Error(`\`${column}\` is not a column of the query; it returns ${Object.keys(rows[0]).join(", ")}`);
+  }
+  const strict = { strict: true };
+  const roots = [];
+  const children = new Map();
+  for (const r of rows) {
+    if (r.parent === null || r.parent === undefined) roots.push(r);
+    else {
+      if (!children.has(r.parent)) children.set(r.parent, []);
+      children.get(r.parent).push(r);
+    }
+  }
+  const seen = new Set();
+  const walk = (r, depth, out) => {
+    const indent = "  ".repeat(depth);
+    if (seen.has(r.node)) {
+      out.push(`${indent}- ${fill(spec.again ?? spec.item, r, strict)}`);
+      return;
+    }
+    seen.add(r.node);
+    out.push(`${indent}- ${fill(spec.item, r, strict)}`);
+    for (const child of children.get(r.node) ?? []) walk(child, depth + 1, out);
+  };
+  const blocks = [];
+  for (const root of roots) {
+    if (seen.has(root.node)) continue;
+    const out = [];
+    walk(root, 0, out);
+    blocks.push((spec.heading ? `${"#".repeat(spec.level ?? 2)} ${fill(spec.heading, root, strict)}\n\n` : "") + out.join("\n"));
+  }
+  return blocks.join(spec.heading ? "\n\n" : "\n");
 }

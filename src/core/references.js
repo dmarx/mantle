@@ -47,7 +47,7 @@ function segments(text) {
 }
 
 /** `text`, written in `source`, as it reads from `output`; `paths` maps a code to its file. */
-export function rebase(text, { source, output, paths }) {
+export function rebase(text, { source, output, paths, site = null }) {
   const sourceDir = dirOf(source);
   const outDir = dirOf(output);
   const toCode = (code) => relativePath(outDir, paths.get(code));
@@ -63,8 +63,9 @@ export function rebase(text, { source, output, paths }) {
         parts.push({ done: paths.has(code) ? `[${label ?? code}](${toCode(code)}${section})` : whole });
       } else {
         const [, open, target, close] = m.slice(3);
-        parts.push({ done: EXTERNAL.test(target) ? m[0]
-          : `${open}${rebased(target)}${close}` });
+        // A site route (`#/page/...`) is the site's page: in a file it is written against the site (ADR-026).
+        parts.push({ done: site && target.startsWith("#/") ? `${open}${site}${target}${close}`
+          : EXTERNAL.test(target) ? m[0] : `${open}${rebased(target)}${close}` });
       }
       at = m.index + m[0].length;
     }
