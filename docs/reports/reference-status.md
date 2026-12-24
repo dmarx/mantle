@@ -11,7 +11,7 @@ Which citations of which documents are findings — a retired decision cited as 
 
 A reference the reader cannot follow: the code names no document in this record. A typo, a number carried in from another project, and an illustrative code in an example all look identical from here — telling them apart takes a human, so this is a report, not an error.
 
-**3 codes unaccounted for.** Not listed: 0 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
+**4 codes unaccounted for.** Not listed: 0 mentions marked deliberate with an `unresolved-ok:` comment, which covers its own line and the line below it, `unresolved-ok-block:` its paragraph and `unresolved-ok-file:` the whole page.
 
 
 ### ADR-202 — resolves to nothing (2 unmarked sites)
@@ -22,6 +22,10 @@ A reference the reader cannot follow: the code names no document in this record.
 ### ADR-068 — resolves to nothing (1 unmarked site)
 
 - [`record/decisions.d/ADR-003.md:34`](../../record/decisions.d/ADR-003.md)
+
+### ADR-163 — resolves to nothing (1 unmarked site)
+
+- [`record/decisions.d/ADR-027.md:26`](../../record/decisions.d/ADR-027.md)
 
 ### RETRO-020 — resolves to nothing (1 unmarked site)
 

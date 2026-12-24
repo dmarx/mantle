@@ -12,25 +12,26 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 - RETRO: `Draft`
 - POSTMORTEM: `Draft`
 
-**10 document(s) awaiting a decision.**
+**11 document(s) awaiting a decision.**
 
 ## ADRs
 
-7 of the 10.
+8 of the 11.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
+| 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 6 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
 | 2026-12-21 | Proposed | [ADR-015](../../record/decisions.d/ADR-015.md) | 5 | A mantle site has one publisher, a GitHub Actions workflow, and a deploy isn't done until the published site renders |
-| 2026-12-21 | Proposed | [ADR-016](../../record/decisions.d/ADR-016.md) | 5 | How a field's values look is site configuration, set on the field: pills, their words and colours, and palettes, with no vocabulary of mantle's own |
 | 2026-12-22 | Proposed | [ADR-021](../../record/decisions.d/ADR-021.md) | 3 | The fields search reads are the site's: views.yaml's `search` names them, read between a document's title and its body |
 | 2026-12-22 | Proposed | [ADR-017](../../record/decisions.d/ADR-017.md) | 2 | The document page keeps one layout, and the site binds fields into it per scheme: the header's single-valued fields, and what the facts hide |
 | 2026-12-23 | Proposed | [ADR-024](../../record/decisions.d/ADR-024.md) | 2 | A record server answers an agent's questions with the site's own search and queries, over MCP |
 | 2026-12-24 | Proposed | [ADR-025](../../record/decisions.d/ADR-025.md) | 5 | A publication binds parameterized views to web routes and markdown files, and mantle writes both |
-| 2026-12-24 | Proposed | [ADR-026](../../record/decisions.d/ADR-026.md) | 0 | A passage's query is SQL laid out by a generic layout, and a composition can be a page of the site |
+| 2026-12-24 | Proposed | [ADR-026](../../record/decisions.d/ADR-026.md) | 1 | A passage's query is SQL laid out by a generic layout, and a composition can be a page of the site |
+| 2026-12-24 | Proposed | [ADR-027](../../record/decisions.d/ADR-027.md) | 0 | Hover text on document links is a format filled at build time |
 
 ## RETROs
 
-2 of the 10.
+2 of the 11.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -39,7 +40,7 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 ## POSTMORTEMs
 
-1 of the 10.
+1 of the 11.
 
 | Open since | Status | Code | Cited | Title |
 |---|---|---|--:|---|
@@ -47,4 +48,4 @@ A document is awaiting a decision when its status is in its scheme's `undecided`
 
 The citation count is the second axis, and it flips the priority: an old proposal nothing references is a stalled idea worth closing, while an old proposal many files cite is a decision the codebase has already made and hasn't written down.
 
-**Cited nowhere at all** (2): [RETRO-002](../../record/retrospectives.d/RETRO-002.md), [ADR-026](../../record/decisions.d/ADR-026.md) — these are the cheapest to close, since nothing depends on the answer.
+**Cited nowhere at all** (2): [RETRO-002](../../record/retrospectives.d/RETRO-002.md), [ADR-027](../../record/decisions.d/ADR-027.md) — these are the cheapest to close, since nothing depends on the answer.
