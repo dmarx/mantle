@@ -6,6 +6,8 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 05:50 — Scheme index pages at parity, on luria and nucleation](2026-12.md#scheme-index-pages-at-parity-on-luria-and-nucleation)
+- [24 Dec 05:42 — Value pages: the first kind of luria page mantle writes](2026-12.md#value-pages-the-first-kind-of-luria-page-mantle-writes)
 - [24 Dec 04:47 — Back references read as their converse](2026-12.md#back-references-read-as-their-converse)
 - [24 Dec 01:57 — First file mantle writes: luria's CLAUDE.md, composed, at parity](2026-12.md#first-file-mantle-writes-lurias-claudemd-composed-at-parity)
 - [23 Dec 20:06 — The record server on nucleation's live site: three queries, parity with the page, and why WORK is missing](2026-12.md#the-record-server-on-nucleations-live-site-three-queries-parity-with-the-page-and-why-work-is-missing)
@@ -41,9 +43,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-35 entries across 2 books, newest first.
+37 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 32 | 2026-12-20 | 2026-12-24 |
+| [2026-12](2026-12.md) | 34 | 2026-12-20 | 2026-12-24 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
