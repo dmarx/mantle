@@ -255,3 +255,18 @@ def test_a_site_is_passed_on_so_a_file_links_a_site_route_against_it():
     for bad in ("e.org/r/", "https://e.org/r", 3):
         with pytest.raises(ValueError, match="site"):
             resolve_publication({"site": bad}, RECORD)
+
+
+def test_a_journal_book_binding_writes_a_journal_into_a_directory():
+    """`journal-book`: a journal's books and index, into the directory `output` names (luria's journal books)."""
+    record = {**RECORD, "journals": {"devlog": {"title": "Development log", "blurb": "", "granularity": "month",
+                                                "dir": "record/devlog.d", "output": "docs/devlog"}}}
+    spec = {"files": {"log": {"layout": "journal-book", "journal": "devlog", "output": "docs/devlog"}}}
+    [f] = resolve_publication(spec, record)["files"]
+    assert f == {"name": "log", "output": "docs/devlog", "layout": "journal-book",
+                 "journal": {"name": "devlog", "title": "Development log", "blurb": "", "granularity": "month",
+                             "dir": "record/devlog.d"}}
+    for bad, why in (({"journal": "nope", "output": "d"}, "devlog"), ({"output": "d"}, "names no `journal`"),
+                     ({"journal": "devlog", "output": "d/x.md"}, "directory")):
+        with pytest.raises(ValueError, match=why):
+            resolve_publication({"files": {"log": {"layout": "journal-book", **bad}}}, record)

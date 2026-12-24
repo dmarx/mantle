@@ -24,7 +24,8 @@ Beside the schemes, `site` carries the record's own title (luria's
 `site.title`, the repository's name when undeclared), and `generated` what
 luria writes, as luria's own view templates read it: each scheme's `dir`,
 `output` and `render`, each journal's, chain's and view's `output`, and the
-fixed paths. A composition's `generated` query lists these (MA-ADR-025);
+fixed paths. `journals` describes each journal as a `journal-book` binding
+needs it: `title`, `blurb`, `granularity`, `dir` and `output`. A composition's `generated` query lists these (MA-ADR-025);
 they are luria's for as long as luria writes them.
 A `default` is the value a document has when it doesn't write the field
 (LEAD's `priority` is 50 unset). The export holds only what is written, so
@@ -115,7 +116,14 @@ def describe(root: Path) -> dict:
                            for k, m in (values or {}).items()]
                     for name, values in cfg.vocabularies.items()}
     return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
-            "generated": _generated(cfg), "vocabularies": vocabularies}
+            "generated": _generated(cfg), "vocabularies": vocabularies, "journals": _journals(cfg)}
+
+
+def _journals(cfg) -> dict:
+    """Each journal as a book layout needs it: its title, blurb, period, and where its entries and books live."""
+    return {j.name: {"title": j.title, "blurb": j.blurb or "", "granularity": j.granularity,
+                     "dir": str(cfg.rel(j.dir)), "output": str(cfg.rel(j.output))}
+            for j in cfg.journals.values()}
 
 
 def _generated(cfg) -> dict:

@@ -165,6 +165,23 @@ def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
     return {k: str(v) for k, v in stamp.items() if v}
 
 
+def write_journals(con: duckdb.DuckDBPyConnection, publication: dict, target: Path) -> list[str]:
+    """`journal.entries.parquet`: every entry of each journal a `journal-book` binding names, with its tags in
+    the order the entry writes them (the export inserts them so; it stores no position), for `scripts/publish.mjs` to lay its books out. Only bound journals: an entry's body is
+    the largest thing a record holds, and the site needs none it does not publish."""
+    names = sorted({f["journal"]["name"] for f in publication.get("files", []) if f.get("layout") == "journal-book"})
+    if not names:
+        return []
+    target.mkdir(parents=True, exist_ok=True)
+    wanted = ", ".join("'" + n.replace("'", "''") + "'" for n in names)
+    con.execute(f"""COPY (SELECT e.journal, e.created, e.title, e.path, e.body,
+            coalesce((SELECT list(t.tag ORDER BY t.rowid) FROM s.journal_tags t
+                      WHERE t.journal = e.journal AND t.created = e.created), []) AS tags
+        FROM s.journal_entries e WHERE e.journal IN ({wanted}) ORDER BY e.journal, e.created, e.path)
+        TO '{target / "journal.entries.parquet"}' (FORMAT parquet)""")
+    return ["journal.entries.parquet"]
+
+
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
          shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256,
          root: str = "") -> None:
@@ -222,6 +239,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
+    write_journals(con, publication, target)  # the entries a journal-book binding lays out
     manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
                 "publication": publication, "hover": hover}

@@ -81,6 +81,10 @@ terms: [tags]
 # and an `outline` the outline of one or more patterns merged by position
 # (`patterns:`): the queries and layouts the site's graph routes run. A step
 # in a loop is written flat and says so.
+# A `journal-book` writes a journal's books and its index (`journal:` names
+# one luria.yaml declares) into the directory `output` names, as `luria
+# index` does: a book per period, and a README with the current book first.
+# An entry's links are read in its book's frame, where luria links them.
 # A passage's `preface:` lists passages laid out between its heading and its
 # body. A composition with `each: VOCABULARY` is written once per term, with
 # `{term}` in `output`, `{term.value}`, `{term.label}` and `{term.blurb}`

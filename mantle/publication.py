@@ -40,7 +40,8 @@ from mantle.graph_sql import held_sql
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"},
-               "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
+               "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
+               "journal-book": {"output", "layout", "journal"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
               "sql": {"select", "sql", "layout", "columns", "item", "again", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
@@ -69,6 +70,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _scheme_index(name, spec, output, record)
     if layout in ("chain", "outline"):
         return _graph(name, layout, spec, output, record)
+    if layout == "journal-book":
+        return _journal_book(name, spec, output, record)
     return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
 
 
@@ -191,6 +194,23 @@ def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
     return {"name": name, "output": output, "layout": "scheme-index",
             "scheme": {"prefix": prefix, **{k: scheme[k] for k in ("dir", "index", "successor", "axis", "legend", "stub")}},
             "fields": fields, "valuePages": dict(scheme["value_pages"])}
+
+
+def _journal_book(name: str, spec: dict, output: str, record: dict) -> dict:
+    """A journal's books and its index, written into the directory `output` names, as luria's `index` wrote
+    them: one book per period and a README. The binding owns that directory."""
+    journal = spec.get("journal")
+    if not journal:
+        raise ValueError(f"files.{name}: a journal-book binding names no `journal`")
+    journals = record.get("journals", {})
+    if journal not in journals:
+        raise ValueError(f"files.{name}: journal `{journal}` is not one of this record's: {', '.join(journals) or 'none'}")
+    if output.endswith(".md"):
+        raise ValueError(f"files.{name}: a journal's books are a directory of files, so `output` names the "
+                         f"directory, not `{output}`")
+    j = journals[journal]
+    return {"name": name, "output": output.rstrip("/"), "layout": "journal-book",
+            "journal": {"name": journal, **{k: j[k] for k in ("title", "blurb", "granularity", "dir")}}}
 
 
 def _query(name: str, spec: dict, record: dict) -> dict:
