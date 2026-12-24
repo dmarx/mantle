@@ -278,4 +278,15 @@ def resolve_publication(spec: dict, record: dict) -> dict:
         out["pages"] = [_page(n, s or {}, record) for n, s in spec["pages"].items()]
     if any(q["select"] == "generated" for q in queries.values()):
         out["generated"] = record["generated"]
+    if "site" in spec:
+        out["site"] = _site(spec["site"])
     return out
+
+
+def _site(url) -> str:
+    """`site:`, the published site's URL, against which a file writes a link to one of the site's routes
+    (`#/page/...`, ADR-026). An absolute http(s) URL ending in `/`, so a route is appended to it as written."""
+    if not (isinstance(url, str) and re.match(r"https?://", url) and url.endswith("/")):
+        raise ValueError(f"site: {url!r} is not the site's URL: give an absolute http(s) URL ending in `/`, "
+                         "such as https://example.org/record/")
+    return url

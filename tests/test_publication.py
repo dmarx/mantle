@@ -245,3 +245,13 @@ def test_a_query_reads_relations_from_either_side_in_held() -> None:
 def test_a_table_is_refused_by_name(tables, message) -> None:
     with pytest.raises(ValueError, match=message):
         resolve_publication({"tables": tables}, VOCAB)
+
+
+def test_a_site_is_passed_on_so_a_file_links_a_site_route_against_it():
+    """`site:` is the published site's URL: in a file, a link to one of its
+    routes (`#/page/...`) is written against it (ADR-026)."""
+    assert resolve_publication({"site": "https://e.org/r/"}, RECORD)["site"] == "https://e.org/r/"
+    assert "site" not in resolve_publication({}, RECORD)
+    for bad in ("e.org/r/", "https://e.org/r", 3):
+        with pytest.raises(ValueError, match="site"):
+            resolve_publication({"site": bad}, RECORD)

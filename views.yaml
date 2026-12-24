@@ -102,6 +102,8 @@ terms: [tags]
 # format is the row's value. Any layout may say what it shows for no rows
 # in `empty`. A row's `path` column rebases its text's links from that
 # document.
+# `site`: the published site's URL, ending in `/`. A file writes a link to
+# one of the site's routes (`#/page/...`) against it.
 # `pages`: compositions the site shows at `#/page/NAME`, or once per term at
 # `#/page/NAME/TERM` with `each:`, laid out when the site is built and
 # written to no file (ADR-026). They take `root`, `each` and `title`.

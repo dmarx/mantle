@@ -10,6 +10,9 @@
   record's converses.
 - `:vocabulary` in a query's SQL: the vocabulary of the page's term, so one
   query serves the pages of two vocabularies.
+- `site:` in views.yaml, the published site's URL: in a file, a link to
+  one of the site's routes (`#/page/...`) is written against it, so a
+  composition bound both as a page and as a file links the same pages.
 
 ### Changed
 

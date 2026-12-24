@@ -80,7 +80,7 @@ const rowsOf = (con, sql) => con.query(sql).toArray().map((r) => plainRow(r.toJS
  */
 export function composed(con, publication, { root, output = null, term = null }) {
   const paths = new Map(rowsOf(con, "SELECT code, path FROM nodes").map((r) => [r.code, r.path]));
-  const frame = output ? { output, paths } : null;
+  const frame = output ? { output, paths, site: publication.site ?? null } : null;
   const link = (code) => (output ? relativePath(dirname(output) === "." ? "" : dirname(output), paths.get(code))
     : `#/doc/${encodeURIComponent(code)}`);
   const linked = (text, source) => (frame ? rebase(text, { ...frame, source: source ?? output }) : text);
