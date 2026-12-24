@@ -1,11 +1,16 @@
 // src/core/compose.js
 // The `composition` layout (MA-ADR-025 point 5): a tree of passages, walked
 // from its root down each passage's `parts:`, laid out as one markdown file.
-// A passage is its title as a heading at its depth, then its body, then the
-// result of the query it names, if any, then its parts. Each block is
-// trimmed, and blocks are joined by one blank line. A part that names no
-// document, a query the publication does not define and a cycle are refused
-// by name. Pure: the caller supplies the entries and the queries.
+// A passage is its title as a heading at its depth, then its `preface:`
+// passages a level down, then its body, then the result of the query it
+// names, if any, then its parts a level down. A preface is what must come
+// before a passage's own text, such as a brief's standing instructions.
+// Each block is trimmed, and blocks are joined by one blank line. A page laid
+// out once per term of a vocabulary fills the term into each title and body
+// (`{term.value}`, `{term.label}`, `{term.blurb}`) and hands it to each query.
+// A part or preface that names no document, a query the publication does not
+// define and a cycle are refused by name. Pure: the caller supplies the
+// entries and the queries.
 
 /** The body below its `# CODE: title` heading, as luria's template reads a body. */
 export function withoutTitle(body) {
@@ -14,29 +19,37 @@ export function withoutTitle(body) {
   return i >= 0 && lines[i].startsWith("# ") ? lines.slice(i + 1).join("\n") : body;
 }
 
+/** `text` with a term's `{term.value}`, `{term.label}` and `{term.blurb}` filled in; as it is without one. */
+export function fillTerm(text, term) {
+  if (!term) return text;
+  return text.replace(/\{term\.(value|label|blurb)\}/g, (_, key) => String(term[key] ?? ""));
+}
+
 /**
  * @param {string} root the root passage's code
- * @param {{entry: (code: string) => ({code, title, body, parts?: string[], query?: string} | null),
- *          query: (name: string, entry: object) => (string | null)}} source
+ * @param {{entry: (code: string) => ({code, title, body, parts?: string[], preface?: string[], query?: string} | null),
+ *          query: (name: string, entry: object, term?: object) => (string | null)}} source
+ * @param {{value: string, label: string, blurb: string}} [term] the vocabulary term this page is laid out for
  */
-export function compose(root, { entry, query }) {
-  const lay = (code, depth, path) => {
+export function compose(root, { entry, query }, term = null) {
+  const lay = (code, depth, path, how) => {
     if (path.includes(code)) throw new Error(`the composition has a cycle: ${[...path, code].join(" → ")}`);
     const e = entry(code);
-    if (!e) throw new Error(path.length ? `${path[path.length - 1]} lists part ${code}, which is no document here`
+    if (!e) throw new Error(path.length ? `${path[path.length - 1]} lists ${how} ${code}, which is no document here`
       : `the composition's root ${code} is no document here`);
-    const blocks = [`${"#".repeat(depth)} ${e.title}`];
-    const body = withoutTitle(e.body ?? "").trim();
+    const blocks = [`${"#".repeat(depth)} ${fillTerm(e.title, term)}`];
+    for (const p of e.preface ?? []) blocks.push(lay(p, depth + 1, [...path, code], "preface"));
+    const body = fillTerm(withoutTitle(e.body ?? ""), term).trim();
     if (body) blocks.push(body);
     if (e.query) {
-      const result = query(e.query, e);
+      const result = query(e.query, e, term);
       if (result === null || result === undefined) {
         throw new Error(`${code} names the query \`${e.query}\`, which this publication does not define`);
       }
       if (result.trim()) blocks.push(result.trim());
     }
-    for (const part of e.parts ?? []) blocks.push(lay(part, depth + 1, [...path, code]));
+    for (const part of e.parts ?? []) blocks.push(lay(part, depth + 1, [...path, code], "part"));
     return blocks.join("\n\n");
   };
-  return `${lay(root, 1, [])}\n`;
+  return `${lay(root, 1, [], "part")}\n`;
 }

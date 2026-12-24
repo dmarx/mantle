@@ -247,3 +247,23 @@ describe("cellValues", () => {
     expect(cellValues(view, col("tags", true, true), null, manifest)).toEqual([]);
   });
 });
+
+describe("a page's route (ADR-026)", () => {
+  const manifest = { views: [], publication: { files: [], queries: {}, pages: [
+    { name: "account", title: "The current account", root: "SEC-1" },
+    { name: "backlog", title: "Backlog", root: "SEC-2", each: "lead-methods",
+      terms: [{ value: "reading", label: "Reading", blurb: "" }] }] } };
+
+  it("names a page, and a page per term by its term", () => {
+    expect(parseRoute("#/page/account", manifest)).toEqual({ kind: "page", name: "account", term: null, path: "account.md" });
+    expect(parseRoute("#/page/backlog/reading", manifest))
+      .toEqual({ kind: "page", name: "backlog", term: "reading", path: "backlog/reading.md" });
+  });
+
+  it("refuses a page the site does not show, and a term the page has no page for", () => {
+    expect(() => parseRoute("#/page/nope", manifest)).toThrow("no page `nope`; the site's are account, backlog");
+    expect(() => parseRoute("#/page/backlog/nope", manifest)).toThrow("page `backlog` has no term `nope`; its terms are reading");
+    expect(() => parseRoute("#/page/backlog", manifest)).toThrow("page `backlog` is one page per term of `lead-methods`: name one, such as #/page/backlog/reading");
+    expect(() => parseRoute("#/page/account/x", manifest)).toThrow("page `account` takes no term");
+  });
+});

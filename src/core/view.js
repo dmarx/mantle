@@ -35,6 +35,23 @@ export function graphNamed(manifest, name) {
 
 export const GRAPH_TABLES = ["nodes", "edges", "vals"];
 
+/** A page's route (ADR-026): a composition laid out at build time, once or once per term of a vocabulary. */
+export function pageRoute(manifest, name, term) {
+  const pages = manifest.publication?.pages ?? [];
+  const page = pages.find((p) => p.name === name);
+  if (!page) throw new Error(`no page \`${name}\`; the site's are ${pages.map((p) => p.name).join(", ") || "none"}`);
+  if (!page.each) {
+    if (term !== null) throw new Error(`page \`${name}\` takes no term`);
+    return { kind: "page", name, term: null, path: `${name}.md` };
+  }
+  const values = page.terms.map((t) => t.value);
+  if (term === null) {
+    throw new Error(`page \`${name}\` is one page per term of \`${page.each}\`: name one, such as #/page/${name}/${values[0]}`);
+  }
+  if (!values.includes(term)) throw new Error(`page \`${name}\` has no term \`${term}\`; its terms are ${values.join(", ")}`);
+  return { kind: "page", name, term, path: `${name}/${term}.md` };
+}
+
 /**
  * The queries a graph view runs: the three graph files loaded whole, once per visit, as the tables its SQL
  * reads (they are small, and every view reads most of them), then the view's own SQL and its counts, as
@@ -72,6 +89,8 @@ export function parseRoute(hash, manifest) {
   if (term) return term;
   const manuscript = parseManuscriptRoute(path); // checked against the published works by the page (ADR-023)
   if (manuscript) return manuscript;
+  const page = path.match(/^\/page\/([^/]+)(?:\/([^/]+))?$/);
+  if (page) return pageRoute(manifest, decodeURIComponent(page[1]), page[2] ? decodeURIComponent(page[2]) : null);
   const graph = path.match(/^\/graph\/([^/]+)$/);
   if (graph) return { kind: "graph", name: graphNamed(manifest, decodeURIComponent(graph[1])).name };
   const named = path === "/literature" ? "LIT" : path.match(/^\/list\/([^/]+)$/)?.[1];

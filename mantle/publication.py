@@ -34,10 +34,17 @@ it, so the query needs no record-meta.
 """
 from __future__ import annotations
 
-LAYOUT_KEYS = {"composition": {"output", "layout", "root"}, "value-page": {"output", "layout", "each"},
+import re
+
+LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
-QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"}}
+QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
+              "sql": {"select", "sql", "layout", "columns", "item", "by", "heading", "level", "intro", "then", "empty"}}
+# What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
+SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"),
+               "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty"}, "by")}
+PAGE_KEYS = {"root", "each", "title"}
 
 
 def _file(name: str, spec: dict, record: dict) -> dict:
@@ -59,9 +66,62 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _scheme_index(name, spec, output, record)
     if layout in ("chain", "outline"):
         return _graph(name, layout, spec, output, record)
+    return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
+
+
+def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
+    """A composition's root and, with `each: VOCABULARY`, the terms it is laid out once for (ADR-026). `root:
+    term` lays each term out from its own document, for a vocabulary read off a scheme's documents."""
     if not spec.get("root"):
-        raise ValueError(f"files.{name}: a composition names no `root` passage")
-    return {"name": name, "output": output, "layout": "composition", "root": str(spec["root"])}
+        raise ValueError(f"{where}: a composition names no `root` passage")
+    out = {"root": str(spec["root"])}
+    each = spec.get("each")
+    if output is not None and "{term}" in output and not each:
+        raise ValueError(f"{where}: `{{term}}` in its `output` but no `each`: the vocabulary it is written once per term of")
+    if not each:
+        if out["root"] == "term":
+            raise ValueError(f"{where}: `root: term` names the root of each term's page, so it needs an `each`")
+        return out
+    vocabularies = record.get("vocabularies", {})
+    if each not in vocabularies:
+        raise ValueError(f"{where}: vocabulary `{each}` is not one of this record's: {', '.join(sorted(vocabularies))}")
+    if output is not None and "{term}" not in output.rpartition("/")[2]:
+        raise ValueError(f"{where}: a composition per term writes one file per term, so its file name names `{{term}}`")
+    terms = vocabularies[each]
+    if out["root"] == "term" and not all(t.get("code") for t in terms):
+        raise ValueError(f"{where}: `root: term` needs a vocabulary read off a scheme's documents; `{each}` is not")
+    return {**out, "each": each, "terms": terms}
+
+
+def _page(name: str, spec: dict, record: dict) -> dict:
+    """A composition the site shows at `#/page/NAME`, or `#/page/NAME/TERM` once per term (ADR-026)."""
+    extra = set(spec) - PAGE_KEYS
+    if extra:
+        raise ValueError(f"pages.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a page; "
+                         f"the keys are {', '.join(sorted(PAGE_KEYS))}")
+    return {"name": name, **_composed(f"pages.{name}", spec, None, record), "title": str(spec.get("title") or name)}
+
+
+def _sql_layout(where: str, spec: dict) -> dict:
+    layout = spec.get("layout")
+    if layout not in SQL_LAYOUTS:
+        raise ValueError(f"{where}: layout `{layout}` is not one of {', '.join(SQL_LAYOUTS)}")
+    keys, needs = SQL_LAYOUTS[layout]
+    extra = set(spec) - keys
+    if extra:
+        raise ValueError(f"{where}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a {layout} layout; "
+                         f"the keys are {', '.join(sorted(keys))}")
+    if not spec.get(needs):
+        raise ValueError(f"{where}: a {layout} layout names its `{needs}`")
+    out = dict(spec)
+    if layout == "table" and not all(isinstance(c, dict) and set(c) == {"header", "value"} for c in spec["columns"]):
+        raise ValueError(f"{where}: each column is a `header` and a `value`, such as {{header: status, value: '{{status}}'}}")
+    if layout == "sections":
+        if not spec.get("heading"):
+            raise ValueError(f"{where}: a sections layout names its `heading`")
+        if spec.get("then"):
+            out["then"] = _sql_layout(f"{where} then", spec["then"])
+    return out
 
 
 def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
@@ -137,25 +197,44 @@ def _query(name: str, spec: dict, record: dict) -> dict:
     if select not in QUERY_KEYS:
         raise ValueError(f"queries.{name}: selects `{select}`; a query selects one of {', '.join(QUERY_KEYS)}")
     extra = set(spec) - QUERY_KEYS[select]
-    if extra:
+    if extra and select != "sql":  # a sql query's layout names its own keys (_sql_layout)
         raise ValueError(f"queries.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a "
                          f"`{select}` query")
     if select == "generated":
         return {"select": "generated"}
+    if select == "sql":
+        if not spec.get("sql"):
+            raise ValueError(f"queries.{name}: a `sql` query names no `sql`")
+        layout = _sql_layout(f"queries.{name}", {k: v for k, v in spec.items() if k not in ("select", "sql")})
+        sql = re.sub(r":group\((\w+)\.(\w+)\)",
+                     lambda m: "(" + ", ".join(_sql_literal(v) for v in _statuses(name, m[1], m[2], record)) + ")",
+                     str(spec["sql"]))
+        return {"select": "sql", "sql": sql, **layout}
     scheme = spec.get("scheme")
     if scheme not in record["schemes"]:
         raise ValueError(f"queries.{name}: scheme `{scheme}` is not one of this record's: "
                          f"{', '.join(record['schemes'])}")
     out = {"select": "documents", "scheme": scheme}
     if spec.get("group"):
-        values = (record["schemes"][scheme]["fields"].get("status") or {}).get("values", [])
-        statuses = [v["value"] for v in values if spec["group"] in v.get("groups", ())]
-        if not statuses:
-            groups = sorted({g for v in values for g in v.get("groups", ())})
-            raise ValueError(f"queries.{name}: group `{spec['group']}` is not declared on {scheme}'s status"
-                             f"{'; its groups are ' + ', '.join(groups) if groups else ', which declares none'}")
-        out["statuses"] = statuses
+        out["statuses"] = _statuses(name, scheme, spec["group"], record)
     return out
+
+
+def _statuses(name: str, scheme: str, group: str, record: dict) -> list[str]:
+    """The statuses in a group the record declares on a scheme's `status`, refused by name when it declares none."""
+    if scheme not in record["schemes"]:
+        raise ValueError(f"queries.{name}: scheme `{scheme}` is not one of this record's: {', '.join(record['schemes'])}")
+    values = (record["schemes"][scheme]["fields"].get("status") or {}).get("values", [])
+    statuses = [v["value"] for v in values if group in v.get("groups", ())]
+    if not statuses:
+        groups = sorted({g for v in values for g in v.get("groups", ())})
+        raise ValueError(f"queries.{name}: group `{group}` is not declared on {scheme}'s status"
+                         f"{'; its groups are ' + ', '.join(groups) if groups else ', which declares none'}")
+    return statuses
+
+
+def _sql_literal(value: str) -> str:
+    return "'" + str(value).replace("'", "''") + "'"
 
 
 def resolve_publication(spec: dict, record: dict) -> dict:
@@ -167,6 +246,8 @@ def resolve_publication(spec: dict, record: dict) -> dict:
             f["valuePages"].update({v["field"]["name"]: v["output"] for v in files
                                     if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
     out = {"files": files, "queries": queries}
+    if spec.get("pages"):
+        out["pages"] = [_page(n, s or {}, record) for n, s in spec["pages"].items()]
     if any(q["select"] == "generated" for q in queries.values()):
         out["generated"] = record["generated"]
     return out

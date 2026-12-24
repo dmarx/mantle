@@ -1,0 +1,54 @@
+// src/core/sql-layout.js
+// The layouts of a `select: sql` query (ADR-026): the rows a passage's
+// query returns, laid out as a table, a list, or sections grouped by a
+// column, each section's rows laid out in turn. A format string fills
+// `{column}` from a row: a list is joined by ", ", a null is nothing. Codes
+// are written bare; the caller links them for the surface it writes. Pure.
+
+const LAYOUTS = ["table", "list", "sections"];
+
+/** `format` with each `{column}` filled from `row`. `strict` refuses a column the row lacks. */
+export function fill(format, row, { strict = false } = {}) {
+  return String(format).replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
+    if (!(name in row)) {
+      if (strict) throw new Error(`\`${name}\` is not a column of the query; it returns ${Object.keys(row).join(", ")}`);
+      return "";
+    }
+    const v = row[name];
+    if (v === null || v === undefined) return "";
+    return Array.isArray(v) ? v.join(", ") : String(v);
+  });
+}
+
+const cell = (text) => text.replaceAll("|", "\\|").replace(/\s*\n\s*/g, " ");
+
+/** The markdown `spec` lays `rows` out as. */
+export function sqlLayout(spec, rows) {
+  if (!LAYOUTS.includes(spec.layout)) throw new Error(`layout \`${spec.layout}\` is not one of ${LAYOUTS.join(", ")}`);
+  if (!rows.length) return spec.empty ?? "";
+  const strict = { strict: true };
+  if (spec.layout === "list") return rows.map((r) => `- ${fill(spec.item, r, strict)}`).join("\n");
+  if (spec.layout === "table") {
+    const head = `| ${spec.columns.map((c) => c.header).join(" | ")} |`;
+    const rule = `|${spec.columns.map(() => "---").join("|")}|`;
+    const body = rows.map((r) => `| ${spec.columns.map((c) => cell(fill(c.value, r, strict))).join(" | ")} |`);
+    return [head, rule, ...body].join("\n");
+  }
+  // Sections: in the order the query returns their first rows, so the SQL decides the order.
+  const groups = new Map();
+  for (const r of rows) {
+    if (!(spec.by in r)) throw new Error(`\`${spec.by}\` is not a column of the query; it returns ${Object.keys(r).join(", ")}`);
+    const key = JSON.stringify(r[spec.by]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const blocks = [];
+  for (const group of groups.values()) {
+    blocks.push(`${"#".repeat(spec.level ?? 2)} ${fill(spec.heading, group[0], strict)}`);
+    const intro = spec.intro ? fill(spec.intro, group[0], strict).trim() : "";
+    if (intro) blocks.push(intro);
+    const inner = spec.then ? sqlLayout(spec.then, group).trim() : "";
+    if (inner) blocks.push(inner);
+  }
+  return blocks.join("\n\n");
+}

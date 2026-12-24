@@ -114,8 +114,39 @@ function renderViews(manifest) {
     nodes.push(el("h2", {}, "Lines and outlines"),
       el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
   }
+  const pages = manifest.publication?.pages ?? [];
+  if (pages.length) {
+    const list = el("ul", { class: "pages" });
+    for (const p of pages) {
+      const li = el("li");
+      if (!p.each) li.append(el("a", { href: `#/page/${encodeURIComponent(p.name)}` }, p.title));
+      else {
+        li.append(`${p.title}: `);
+        p.terms.forEach((t, i) => {
+          if (i) li.append(", ");
+          li.append(el("a", { href: `#/page/${encodeURIComponent(p.name)}/${encodeURIComponent(t.value)}` }, t.label));
+        });
+      }
+      list.append(li);
+    }
+    nodes.push(el("h2", {}, "Pages"),
+      el("p", {}, "Pages composed from the record's passages and queries, laid out when the site was built."), list);
+  }
   nodes.push(...termIndexesSection(manifest));
   return { title: "Browse", nodes };
+}
+
+// A composition the site shows (ADR-026): laid out when the site was built, by the code that writes the
+// record's markdown files, and rendered by the page's one markdown pipeline, which routes its codes.
+async function renderPage({ name, term, path }, manifest) {
+  const r = await fetch(new URL(`pages/${path}`, dataURL));
+  if (!r.ok) throw new Error(`pages/${path}: HTTP ${r.status}`);
+  const md = await r.text();
+  const article = el("article", { class: "body page" });
+  article.innerHTML = renderMarkdown(md, manifest.schemes);
+  const heading = /^# (.*)$/m.exec(md)?.[1] ?? name;
+  article.querySelector("h1")?.remove(); // the page's title is the route's heading
+  return { title: heading, nodes: [article] };
 }
 
 // A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
@@ -515,6 +546,7 @@ async function render() {
       page = renderViews(manifest);
       page.nodes.push(...await works.browse());
     } else if (route.kind === "terms") page = renderTermIndex(route, manifest);
+    else if (route.kind === "page") page = await renderPage(route, manifest);
     else if (route.kind === "manuscript") page = await works.render(route, manifest);
     else {
       status.textContent = timings.engine ? "" : "Loading the query engine…";

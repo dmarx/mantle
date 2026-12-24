@@ -113,3 +113,89 @@ def test_a_graph_binding_names_what_luria_declares(spec, message) -> None:
     record = {**RECORD, **META}
     with pytest.raises(ValueError, match=message):
         resolve_publication(spec, record)
+
+
+# --- sql queries, a composition per term, and pages (ADR-026) -----------------------------------------------
+
+VOCAB = {**RECORD, "vocabularies": {
+    "lead-methods": [{"value": "reading", "label": "Reading", "blurb": "read a work"},
+                     {"value": "conceptual", "label": "Conceptual", "blurb": "think it through"}],
+    "briefs": [{"value": "file-reading", "label": "File a reading", "blurb": "", "code": "BRIEF-001"}]}}
+
+
+def test_a_sql_query_carries_its_sql_and_its_layout() -> None:
+    spec = {"queries": {"rows": {"select": "sql", "sql": "SELECT code FROM docs WHERE scheme = :term",
+                                 "layout": "sections", "by": "line", "heading": "{line}", "level": 2,
+                                 "then": {"layout": "table", "columns": [{"header": "entry", "value": "{code}"}]}}}}
+    q = resolve_publication(spec, VOCAB)["queries"]["rows"]
+    assert q["select"] == "sql" and q["sql"].startswith("SELECT") and q["layout"] == "sections"
+    assert q["then"] == {"layout": "table", "columns": [{"header": "entry", "value": "{code}"}]}
+
+
+@pytest.mark.parametrize("query, message", [
+    ({"select": "sql", "layout": "list", "item": "{code}"}, "names no `sql`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "grid"}, "layout `grid` is not one of table, list, sections"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "list"}, "a list layout names its `item`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": []}, "a table layout names its `columns`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "table", "columns": [{"header": "a"}]}, "each column is a `header` and a `value`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "sections", "heading": "{x}"}, "a sections layout names its `by`"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "list", "item": "{x}", "colour": "red"}, "`colour` is not a key of a list layout"),
+    ({"select": "sql", "sql": "SELECT 1", "layout": "sections", "by": "x", "heading": "{x}",
+      "then": {"layout": "list"}}, "then: a list layout names its `item`"),
+])
+def test_a_sql_query_is_refused_by_name(query, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        resolve_publication({"queries": {"q": query}}, VOCAB)
+
+
+def test_a_composition_per_term_writes_a_file_per_term_of_its_vocabulary() -> None:
+    spec = {"files": {"backlog": {"layout": "composition", "root": "SEC-001", "each": "lead-methods",
+                                  "output": "docs/backlog/{term}.md"}}}
+    [f] = resolve_publication(spec, VOCAB)["files"]
+    assert f["each"] == "lead-methods" and [t["value"] for t in f["terms"]] == ["reading", "conceptual"]
+
+
+def test_a_composition_rooted_at_each_term_s_own_document() -> None:
+    """`root: term`: each term of a vocabulary read off a scheme is laid out from its own document."""
+    spec = {"files": {"briefs": {"layout": "composition", "root": "term", "each": "briefs",
+                                 "output": "docs/briefs/{term}.md"}}}
+    [f] = resolve_publication(spec, VOCAB)["files"]
+    assert f["root"] == "term" and f["terms"][0]["code"] == "BRIEF-001"
+
+
+@pytest.mark.parametrize("binding, message", [
+    ({"layout": "composition", "root": "SEC-1", "each": "nope", "output": "a/{term}.md"}, "vocabulary `nope` is not one of"),
+    ({"layout": "composition", "root": "SEC-1", "each": "lead-methods", "output": "a/b.md"}, "names `{term}`"),
+    ({"layout": "composition", "root": "SEC-1", "output": "a/{term}.md"}, "`{term}` in its `output` but no `each`"),
+    ({"layout": "composition", "root": "term", "each": "lead-methods", "output": "a/{term}.md"},
+     "`root: term` needs a vocabulary read off a scheme's documents; `lead-methods` is not"),
+])
+def test_a_composition_per_term_is_refused_by_name(binding, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        resolve_publication({"files": {"x": binding}}, VOCAB)
+
+
+def test_a_page_is_a_composition_the_site_shows() -> None:
+    """`pages:` binds a composition to the site's `#/page/NAME` (and `#/page/NAME/TERM`), not to a file."""
+    spec = {"pages": {"backlog": {"root": "SEC-001", "each": "lead-methods", "title": "Backlog"},
+                      "account": {"root": "SEC-002"}}}
+    pub = resolve_publication(spec, VOCAB)
+    assert pub["files"] == []
+    backlog, account = pub["pages"]
+    assert backlog["name"] == "backlog" and backlog["title"] == "Backlog" and len(backlog["terms"]) == 2
+    assert account == {"name": "account", "root": "SEC-002", "title": "account"}
+
+
+def test_a_page_is_refused_a_key_it_does_not_take() -> None:
+    with pytest.raises(ValueError, match="pages.x: `output` is not a key of a page"):
+        resolve_publication({"pages": {"x": {"root": "SEC-1", "output": "a.md"}}}, VOCAB)
+
+
+def test_a_sql_query_names_a_status_group_rather_than_its_statuses() -> None:
+    """`:group(SCHEME.group)` is the group's statuses, as the record declares them, so the SQL keeps no copy."""
+    spec = {"queries": {"q": {"select": "sql", "layout": "list", "item": "{code}",
+                              "sql": "SELECT code FROM docs WHERE status IN :group(DP.in_force)"}}}
+    assert resolve_publication(spec, VOCAB)["queries"]["q"]["sql"] == "SELECT code FROM docs WHERE status IN ('Active')"
+    bad = {"queries": {"q": {**spec["queries"]["q"], "sql": "SELECT 1 WHERE x IN :group(DP.gone)"}}}
+    with pytest.raises(ValueError, match="group `gone` is not declared on DP's status"):
+        resolve_publication(bad, VOCAB)

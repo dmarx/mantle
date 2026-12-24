@@ -23,4 +23,12 @@ describe("orphans", () => {
     expect(orphans(root, { ...binding, layout: "scheme-index", output: "docs/decisions/README.md" }, [])).toEqual([]);
     expect(orphans(root, { ...binding, output: "docs/decisions/status/{term}.md" }, [])).toEqual([]);
   });
+
+  it("sweeps a composition per term's directory too, sparing what another binding writes there", () => {
+    mkdirSync(join(root, "docs/briefs"), { recursive: true });
+    for (const f of ["README.md", "kept.md", "retired.md"]) writeFileSync(join(root, "docs/briefs", f), "x");
+    const briefs = { name: "briefs", layout: "composition", each: "briefs", output: "docs/briefs/{term}.md" };
+    expect(orphans(root, briefs, ["docs/briefs/kept.md", "docs/briefs/README.md"])).toEqual(["docs/briefs/retired.md"]);
+    expect(orphans(root, { ...briefs, each: undefined, output: "docs/briefs/README.md" }, [])).toEqual([]);
+  });
 });
