@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 06:21 — Value-page directories are swept by the binding that owns them](2026-12.md#value-page-directories-are-swept-by-the-binding-that-owns-them)
 - [24 Dec 05:50 — Scheme index pages at parity, on luria and nucleation](2026-12.md#scheme-index-pages-at-parity-on-luria-and-nucleation)
 - [24 Dec 05:42 — Value pages: the first kind of luria page mantle writes](2026-12.md#value-pages-the-first-kind-of-luria-page-mantle-writes)
 - [24 Dec 04:47 — Back references read as their converse](2026-12.md#back-references-read-as-their-converse)
@@ -43,9 +44,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-37 entries across 2 books, newest first.
+38 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 34 | 2026-12-20 | 2026-12-24 |
+| [2026-12](2026-12.md) | 35 | 2026-12-20 | 2026-12-24 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
