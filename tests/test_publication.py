@@ -270,3 +270,24 @@ def test_a_journal_book_binding_writes_a_journal_into_a_directory():
                      ({"journal": "devlog", "output": "d/x.md"}, "directory")):
         with pytest.raises(ValueError, match=why):
             resolve_publication({"files": {"log": {"layout": "journal-book", **bad}}}, record)
+
+
+def test_a_value_page_links_the_index_this_publication_binds() -> None:
+    """luria 3.0 writes no index, so the record names none: the index a value page links back to is the
+    scheme-index binding's, wherever the publication puts it."""
+    record = {**RECORD, "schemes": {"DP": {**RECORD["schemes"]["DP"], "index": "", "value_pages": {}}}}
+    spec = {"files": {"dp-index": {"layout": "scheme-index", "scheme": "DP", "output": "docs/principles/README.md"},
+                      "dp-status": {"layout": "value-page", "each": "DP.status",
+                                    "output": "docs/principles/status/{term}.md"}}}
+    index, page = resolve_publication(spec, record)["files"]
+    assert page["scheme"]["index"] == "docs/principles/README.md"
+    assert index["valuePages"] == {"status": "docs/principles/status/{term}.md"}
+
+
+def test_a_value_page_over_a_field_no_vocabulary_declares_is_open() -> None:
+    """luria grouped a field it had no vocabulary for (the axis, or a plain `tags`) by the values the documents
+    hold, and wrote a page for each: so does a value page."""
+    spec = {"files": {"dp-tags": {"layout": "value-page", "each": "DP.tags", "output": "docs/dp/tags/{term}.md"}}}
+    [page] = resolve_publication(spec, RECORD)["files"]
+    assert page["field"]["name"] == "tags" and page["field"]["closed"] is False
+    assert page["field"]["values"] == [] and page["field"]["many"] is True

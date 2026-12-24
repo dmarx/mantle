@@ -29,6 +29,11 @@ describe("rebase", () => {
     expect(rebase(text, frame)).toBe(text);
   });
 
+  it("keeps a relative target as written when the frame does not move", () => {
+    const same = { source: "docs/devlog/README.md", output: "docs/devlog/2026-09.md", paths };
+    expect(rebase("[the source](../../docs/constitution.md)", same)).toBe("[the source](../../docs/constitution.md)");
+  });
+
   it("writes a link to a site route against the site, when there is one", () => {
     // In a file, `#/page/work/x` is a dead anchor: the page is the site's (ADR-026).
     expect(rebase("[a](#/page/work/x) [b](#here)", { ...frame, site: "https://e.org/r/" }))

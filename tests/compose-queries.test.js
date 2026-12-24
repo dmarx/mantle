@@ -34,4 +34,28 @@ describe("generatedList", () => {
       "- the configuration reference: `docs/configuration.md`",
     ].join("\n"));
   });
+
+  it("names nothing luria 3.0 no longer writes, and nothing twice", () => {
+    // luria 3.0: a scheme it renders no page for says so (`render: ""`), a chain has no page, and a journal's
+    // books are this publication's when a binding covers them (luria ADR-171).
+    const gen = {
+      schemes: [{ prefix: "ADR", title: "Decisions", dir: "record/decisions.d", output: null, render: "" },
+        { prefix: "DP", title: "Design principles", dir: "record/principles.d", output: "docs/design-principles.md", render: "document" }],
+      journals: [{ name: "devlog", title: "Development log", output: "docs/devlog" },
+        { name: "notes", title: "Notes", output: "docs/notes" }],
+      chains: [{ name: "lines", title: "Lines", output: "" }],
+      views: [],
+      paths: { reports: "docs/reports", record: "docs/record.md", configuration: "docs/configuration.md" },
+    };
+    const files = [{ name: "adr-index", output: "docs/decisions/README.md" }, { name: "devlog-books", output: "docs/devlog" }];
+    expect(generatedList(gen, files)).toBe([
+      "- the Design principles document: `docs/design-principles.md`",
+      "- the Notes books: `docs/notes`",
+      "- the `adr-index` file mantle writes: `docs/decisions/README.md`",
+      "- the `devlog-books` file mantle writes: `docs/devlog`",
+      "- the status reports: `docs/reports`",
+      "- the record description: `docs/record.md`",
+      "- the configuration reference: `docs/configuration.md`",
+    ].join("\n"));
+  });
 });
