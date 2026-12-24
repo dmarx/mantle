@@ -6,6 +6,8 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 19:34 — mantle reads luria 3.0, which writes no views](2026-12.md#mantle-reads-luria-30-which-writes-no-views)
+- [24 Dec 18:59 — Journal books written by mantle, at parity on luria and nucleation](2026-12.md#journal-books-written-by-mantle-at-parity-on-luria-and-nucleation)
 - [24 Dec 09:38 — SQL queries and pages, fired on nucleation's style guide](2026-12.md#sql-queries-and-pages-fired-on-nucleations-style-guide)
 - [24 Dec 07:26 — Chain and outline pages written by mantle publish](2026-12.md#chain-and-outline-pages-written-by-mantle-publish)
 - [24 Dec 06:21 — Value-page directories are swept by the binding that owns them](2026-12.md#value-page-directories-are-swept-by-the-binding-that-owns-them)
@@ -46,9 +48,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-40 entries across 2 books, newest first.
+42 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 37 | 2026-12-20 | 2026-12-24 |
+| [2026-12](2026-12.md) | 39 | 2026-12-20 | 2026-12-24 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
