@@ -131,10 +131,11 @@ def _listed(record) -> dict:
 
 
 def _chains(cfg) -> dict:
-    """Each declared chain as the config states it: what a graph view walks and where luria writes it."""
+    """Each declared chain as the config states it: what a graph view walks, and where luria writes its page
+    ("" when luria writes none and a publication binding says where the page goes)."""
     return {name: {"scheme": c.scheme, "relation": list(c.relation), "sibling": c.sibling or "",
                    "invariant": c.invariant or "", "facet_by": list(c.facet_by), "title": c.title or name,
-                   "blurb": " ".join((c.blurb or "").split()), "output": cfg.rel(c.output)}
+                   "blurb": " ".join((c.blurb or "").split()), "output": cfg.rel(c.output) if c.output else ""}
             for name, c in cfg.chains.items()}
 
 
