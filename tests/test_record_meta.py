@@ -35,7 +35,7 @@ def test_defaults_are_text_as_the_export_writes_values() -> None:
 
 def test_references_chains_and_patterns_are_described() -> None:
     meta = describe(MANTLE)
-    assert set(meta) == {"site", "schemes", "chains", "patterns", "generated"}
+    assert set(meta) == {"site", "schemes", "chains", "patterns", "generated", "vocabularies"}
     refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
     assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
 
@@ -176,3 +176,13 @@ def test_an_index_scheme_says_what_its_index_is_written_from() -> None:
     assert [r["value"] for r in adr["legend"]][:2] == ["Active", "Proposed"]
     assert all(set(r) == {"value", "label", "blurb"} for r in adr["legend"])
     assert isinstance(adr["value_pages"], dict)
+
+
+def test_every_vocabulary_is_listed_by_name_with_its_terms(tmp_path) -> None:
+    """What a composition per term (`each:`) is laid out over (ADR-026): every vocabulary, its terms in
+    declared order, a sourced term with the document defining it."""
+    (tmp_path / "luria.yaml").write_text(SOURCED, encoding="utf-8")
+    _doc(tmp_path / "record/topics.d/TOPIC-001.md", "title: Ecology\nslug: ecology\n")
+    vocabularies = describe(tmp_path)["vocabularies"]
+    assert vocabularies["topics"] == [{"value": "ecology", "label": "Ecology", "blurb": "", "code": "TOPIC-001"}]
+    assert vocabularies["statuses"] == [{"value": "Active", "label": "Active", "blurb": ""}]
