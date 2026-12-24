@@ -33,7 +33,18 @@ const require = createRequire(import.meta.url);
 const duckdb = require("@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs");
 const dist = dirname(require.resolve("@duckdb/duckdb-wasm/dist/duckdb-eh.wasm"));
 
-async function open(data) {
+const literal = (s) => `'${String(s).replaceAll("'", "''")}'`;
+
+/**
+ * The `terms` table a `sql` query reads (ADR-026): one row per term of each vocabulary, in declared order
+ * (`position`), with the document that defines it (`code`) for a vocabulary read off a scheme.
+ */
+export function termsRows(vocabularies = {}) {
+  return Object.entries(vocabularies).flatMap(([vocabulary, terms]) => terms.map((t, i) =>
+    ({ vocabulary, position: i, value: t.value, label: t.label, blurb: t.blurb ?? "", code: t.code ?? null })));
+}
+
+async function open(data, vocabularies = {}, tables = {}) {
   const db = await duckdb.createDuckDB({
     mvp: { mainModule: join(dist, "duckdb-mvp.wasm"), mainWorker: join(dist, "duckdb-node-mvp.worker.cjs") },
     eh: { mainModule: join(dist, "duckdb-eh.wasm"), mainWorker: join(dist, "duckdb-node-eh.worker.cjs") },
@@ -46,11 +57,19 @@ async function open(data) {
   con.query(`CREATE TABLE docs AS SELECT * FROM read_parquet([${shards.map((f) => `'${f}'`).join(", ")}])`);
   // The graph tables a chain's or an outline's SQL reads (graph_sql.py), as the page's graph route loads them.
   for (const t of ["nodes", "edges", "vals"]) con.query(`CREATE TABLE ${t} AS SELECT * FROM 'graph.${t}.parquet'`);
+  con.query("CREATE TABLE terms (vocabulary VARCHAR, position INTEGER, value VARCHAR, label VARCHAR, blurb VARCHAR, code VARCHAR)");
+  const rows = termsRows(vocabularies);
+  for (let i = 0; i < rows.length; i += 500) {
+    const values = rows.slice(i, i + 500).map((r) => `(${literal(r.vocabulary)}, ${r.position}, ${literal(r.value)}, ` +
+      `${literal(r.label)}, ${literal(r.blurb)}, ${r.code === null ? "NULL" : literal(r.code)})`);
+    con.query(`INSERT INTO terms VALUES ${values.join(", ")}`);
+  }
+  // The record's `tables:`, in the order views.yaml gives them, so one may read another declared before it.
+  for (const [name, sql] of Object.entries(tables)) con.query(`CREATE VIEW ${name} AS ${sql}`);
   return con;
 }
 
 const rowsOf = (con, sql) => con.query(sql).toArray().map((r) => plainRow(r.toJSON()));
-const literal = (s) => `'${String(s).replaceAll("'", "''")}'`;
 
 /**
  * A composition laid out once, for one surface: a file at `output`, its references relative to it, or the
@@ -182,7 +201,7 @@ async function main() {
   const { publication = { files: [], queries: {} } } = JSON.parse(readFileSync(join(values.data, "manifest.json"), "utf8"));
   if (values.pages) {
     // The site's pages (ADR-026): each composition laid out here, at build time, and fetched by the page.
-    const con = await open(values.data);
+    const con = await open(values.data, publication.vocabularies, publication.tables);
     const out = pages(con, publication);
     for (const p of out) {
       mkdirSync(dirname(join(values.pages, p.path)), { recursive: true });
@@ -196,7 +215,7 @@ async function main() {
     console.log("publish: views.yaml binds no files; nothing to write");
     return;
   }
-  const con = await open(values.data);
+  const con = await open(values.data, publication.vocabularies, publication.tables);
   let stale = 0;
   const all = publication.files.map((file) => [file, outputs(con, publication, file, values.root)]);
   const written = all.flatMap(([, outs]) => outs.map((o) => o.output));

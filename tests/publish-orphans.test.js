@@ -32,3 +32,12 @@ describe("orphans", () => {
     expect(orphans(root, { ...briefs, each: undefined, output: "docs/briefs/README.md" }, [])).toEqual([]);
   });
 });
+
+describe("termsRows", () => {
+  it("is a row per term, in declared order, with its defining document when it has one", async () => {
+    const { termsRows } = await import("../scripts/publish.mjs");
+    expect(termsRows({ m: [{ value: "a", label: "A" }, { value: "b", label: "B", blurb: "bee", code: "X-1" }] })).toEqual([
+      { vocabulary: "m", position: 0, value: "a", label: "A", blurb: "", code: null },
+      { vocabulary: "m", position: 1, value: "b", label: "B", blurb: "bee", code: "X-1" }]);
+  });
+});

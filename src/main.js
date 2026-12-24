@@ -144,8 +144,7 @@ async function renderPage({ name, term, path }, manifest) {
   const md = await r.text();
   const article = el("article", { class: "body page" });
   article.innerHTML = renderMarkdown(md, manifest.schemes);
-  const heading = /^# (.*)$/m.exec(md)?.[1] ?? name;
-  article.querySelector("h1")?.remove(); // the page's title is the route's heading
+  const heading = /^# (.*)$/m.exec(md)?.[1] ?? name; // the composition's root title, kept as the page's h1
   return { title: heading, nodes: [article] };
 }
 

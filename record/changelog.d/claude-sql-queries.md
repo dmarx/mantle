@@ -12,3 +12,5 @@
 - `pages:` in views.yaml puts a composition on the site at `#/page/NAME`
   (or `#/page/NAME/TERM`), with no markdown file. The site build lays it
   out, and the views index lists it under "Pages".
+- A `sql` query can read `terms` (every vocabulary's terms, in order) and
+  the record's own `tables:`, named SQL shared by several queries.

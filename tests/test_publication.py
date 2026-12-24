@@ -199,3 +199,25 @@ def test_a_sql_query_names_a_status_group_rather_than_its_statuses() -> None:
     bad = {"queries": {"q": {**spec["queries"]["q"], "sql": "SELECT 1 WHERE x IN :group(DP.gone)"}}}
     with pytest.raises(ValueError, match="group `gone` is not declared on DP's status"):
         resolve_publication(bad, VOCAB)
+
+
+def test_a_publication_carries_the_record_s_vocabularies_for_the_terms_table() -> None:
+    """publish.mjs loads them as `terms`, so SQL can follow a vocabulary's order without a copy of it."""
+    pub = resolve_publication({"queries": {}}, VOCAB)
+    assert pub["vocabularies"]["lead-methods"][0]["value"] == "reading"
+
+
+def test_tables_are_named_sql_every_query_can_read() -> None:
+    """`tables:` names SQL created as a view before any query runs, so queries share it, not copy it."""
+    pub = resolve_publication({"tables": {"open_leads": "SELECT code FROM docs WHERE status IN :group(DP.in_force)"}}, VOCAB)
+    assert pub["tables"] == {"open_leads": "SELECT code FROM docs WHERE status IN ('Active')"}
+
+
+@pytest.mark.parametrize("tables, message", [
+    ({"docs": "SELECT 1"}, "`docs` is one of mantle's own tables"),
+    ({"open-leads": "SELECT 1"}, "`open-leads` is not a SQL name"),
+    ({"t": ""}, "`t` names no SQL"),
+])
+def test_a_table_is_refused_by_name(tables, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        resolve_publication({"tables": tables}, VOCAB)

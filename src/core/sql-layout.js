@@ -1,7 +1,9 @@
 // src/core/sql-layout.js
 // The layouts of a `select: sql` query (ADR-026): the rows a passage's
 // query returns, laid out as a table, a list, or sections grouped by a
-// column, each section's rows laid out in turn. A format string fills
+// column, each section's rows laid out in turn. A section's heading is
+// optional; `members` names the column a LEFT JOIN leaves null on a group
+// with no members, so that group lays out no rows. A format string fills
 // `{column}` from a row: a list is joined by ", ", a null is nothing. Codes
 // are written bare; the caller links them for the surface it writes. Pure.
 
@@ -44,10 +46,12 @@ export function sqlLayout(spec, rows) {
   }
   const blocks = [];
   for (const group of groups.values()) {
-    blocks.push(`${"#".repeat(spec.level ?? 2)} ${fill(spec.heading, group[0], strict)}`);
+    if (spec.heading) blocks.push(`${"#".repeat(spec.level ?? 2)} ${fill(spec.heading, group[0], strict)}`);
     const intro = spec.intro ? fill(spec.intro, group[0], strict).trim() : "";
     if (intro) blocks.push(intro);
-    const inner = spec.then ? sqlLayout(spec.then, group).trim() : "";
+    // `members`: a group a LEFT JOIN keeps with no members has one row, null in this column; it lays out none.
+    const members = spec.members ? group.filter((r) => r[spec.members] !== null && r[spec.members] !== undefined) : group;
+    const inner = spec.then ? sqlLayout(spec.then, members).trim() : "";
     if (inner) blocks.push(inner);
   }
   return blocks.join("\n\n");

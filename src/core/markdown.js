@@ -9,6 +9,7 @@
 //   document's page;
 // - a bare code of a known scheme is a citation, as luria reads it, and is
 //   linked; a code in backticks is a mention and is left alone;
+// - a link to one of the site's routes (`#/page/...`) stays in the site;
 // - an external link opens in a new tab;
 // - any other relative link or image names a file this site does not
 //   publish, so it is shown as text that says so, never fetched.
@@ -71,6 +72,10 @@ function rewriteLinks(md) {
     if (code) {
       env.closes.push("</a>");
       return `<a href="#/doc/${esc(code)}" data-doc="${esc(code)}">`;
+    }
+    if (href.startsWith("#/")) { // one of the site's own routes, such as a page's per-term pages (ADR-026)
+      env.closes.push("</a>");
+      return `<a href="${esc(href)}">`;
     }
     if (EXTERNAL.test(href)) {
       env.closes.push("</a>");

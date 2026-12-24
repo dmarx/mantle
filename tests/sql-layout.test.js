@@ -47,4 +47,14 @@ describe("sqlLayout", () => {
   it("refuses a layout it does not know, naming the ones it does", () => {
     expect(() => sqlLayout({ layout: "grid" }, rows)).toThrow("layout `grid` is not one of table, list, sections");
   });
+
+  it("lays a section out with no heading, for a line above a table", () => {
+    const spec = { layout: "sections", by: "n", intro: "{n} leads:", then: { layout: "list", item: "{code}" } };
+    expect(sqlLayout(spec, [{ n: 2, code: "A" }, { n: 2, code: "B" }])).toBe("2 leads:\n\n- A\n- B");
+  });
+
+  it("lays out no rows for a group whose `members` column is null, as a LEFT JOIN keeps an empty group", () => {
+    const spec = { layout: "sections", by: "m", heading: "{m}", members: "code", then: { layout: "list", item: "{code}", empty: "none" } };
+    expect(sqlLayout(spec, [{ m: "x", code: "A" }, { m: "y", code: null }])).toBe("## x\n\n- A\n\n## y\n\nnone");
+  });
 });

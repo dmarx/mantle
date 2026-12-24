@@ -80,11 +80,14 @@ terms: [tags]
 # filled in its passages, and the term passed to their queries. Its `root`
 # may be `term`, the term's own document, for a vocabulary read off a
 # scheme (ADR-026). `select: sql` runs `sql` over the record's tables
-# (`docs`, frontmatter as JSON; `nodes`, `edges`, `vals`), with `:term` the
+# (`docs`, frontmatter as JSON; `nodes`, `edges`, `vals`; `terms`, each
+# vocabulary's terms with their `position`; and `tables:`, the record's own
+# named SQL, created as views first), with `:term` the
 # term and `:group(SCHEME.group)` a group's statuses, and lays the rows out:
 # `layout: table` with `columns` ({header, value}), `list` with an `item`,
-# or `sections` grouped `by` a column under a `heading` at a `level`, with an
-# `intro` and `then`, another layout for the group's rows. `{column}` in a
+# or `sections` grouped `by` a column under an optional `heading` at a
+# `level`, with an `intro` and `then`, another layout for the group's rows;
+# `members` names the column a LEFT JOIN leaves null on an empty group. `{column}` in a
 # format is the row's value. Any layout may say what it shows for no rows
 # in `empty`. A row's `path` column rebases its text's links from that
 # document.

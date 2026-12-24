@@ -40,10 +40,10 @@ LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page"
                "scheme-index": {"output", "layout", "scheme"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
-              "sql": {"select", "sql", "layout", "columns", "item", "by", "heading", "level", "intro", "then", "empty"}}
+              "sql": {"select", "sql", "layout", "columns", "item", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
 SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"),
-               "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty"}, "by")}
+               "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by")}
 PAGE_KEYS = {"root", "each", "title"}
 
 
@@ -117,8 +117,6 @@ def _sql_layout(where: str, spec: dict) -> dict:
     if layout == "table" and not all(isinstance(c, dict) and set(c) == {"header", "value"} for c in spec["columns"]):
         raise ValueError(f"{where}: each column is a `header` and a `value`, such as {{header: status, value: '{{status}}'}}")
     if layout == "sections":
-        if not spec.get("heading"):
-            raise ValueError(f"{where}: a sections layout names its `heading`")
         if spec.get("then"):
             out["then"] = _sql_layout(f"{where} then", spec["then"])
     return out
@@ -206,10 +204,7 @@ def _query(name: str, spec: dict, record: dict) -> dict:
         if not spec.get("sql"):
             raise ValueError(f"queries.{name}: a `sql` query names no `sql`")
         layout = _sql_layout(f"queries.{name}", {k: v for k, v in spec.items() if k not in ("select", "sql")})
-        sql = re.sub(r":group\((\w+)\.(\w+)\)",
-                     lambda m: "(" + ", ".join(_sql_literal(v) for v in _statuses(name, m[1], m[2], record)) + ")",
-                     str(spec["sql"]))
-        return {"select": "sql", "sql": sql, **layout}
+        return {"select": "sql", "sql": _groups(name, str(spec["sql"]), record), **layout}
     scheme = spec.get("scheme")
     if scheme not in record["schemes"]:
         raise ValueError(f"queries.{name}: scheme `{scheme}` is not one of this record's: "
@@ -233,6 +228,30 @@ def _statuses(name: str, scheme: str, group: str, record: dict) -> list[str]:
     return statuses
 
 
+# The tables publish.mjs loads itself, which a record's `tables:` may not shadow.
+OWN_TABLES = {"docs", "nodes", "edges", "vals", "terms"}
+
+
+def _groups(name: str, sql: str, record: dict) -> str:
+    """`sql` with each `:group(SCHEME.group)` replaced by the group's statuses as a SQL list."""
+    return re.sub(r":group\((\w+)\.(\w+)\)",
+                  lambda m: "(" + ", ".join(_sql_literal(v) for v in _statuses(name, m[1], m[2], record)) + ")", sql)
+
+
+def _tables(spec: dict, record: dict) -> dict[str, str]:
+    """`tables:`: named SQL, created as views before any query runs, so queries share it (ADR-026)."""
+    out = {}
+    for name, sql in (spec or {}).items():
+        if name in OWN_TABLES:
+            raise ValueError(f"tables: `{name}` is one of mantle's own tables ({', '.join(sorted(OWN_TABLES))}); name it otherwise")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise ValueError(f"tables: `{name}` is not a SQL name: letters, digits and underscores")
+        if not sql:
+            raise ValueError(f"tables: `{name}` names no SQL")
+        out[name] = _groups(f"tables.{name}", str(sql), record)
+    return out
+
+
 def _sql_literal(value: str) -> str:
     return "'" + str(value).replace("'", "''") + "'"
 
@@ -246,6 +265,10 @@ def resolve_publication(spec: dict, record: dict) -> dict:
             f["valuePages"].update({v["field"]["name"]: v["output"] for v in files
                                     if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
     out = {"files": files, "queries": queries}
+    if spec.get("tables"):
+        out["tables"] = _tables(spec["tables"], record)
+    if record.get("vocabularies"):
+        out["vocabularies"] = record["vocabularies"]  # the `terms` table SQL reads (ADR-026)
     if spec.get("pages"):
         out["pages"] = [_page(n, s or {}, record) for n, s in spec["pages"].items()]
     if any(q["select"] == "generated" for q in queries.values()):
