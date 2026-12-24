@@ -29,6 +29,16 @@ describe("graph layout", () => {
       "*(Active)* — through [A-1](#/doc/A-1) — also carries further P-2; also drawn from P-3, P-2\n");
   });
 
+  it("lays out a step no root reaches flat, and says why it has no place in the order", () => {
+    const md = chainMarkdown(view, [
+      row({ code: "P-1", title: "One" }),
+      row({ code: "P-7", title: "Seven", depth: 5, cycle: true }), row({ code: "P-6", title: "Six", depth: 9, cycle: true }),
+    ], { link });
+    expect(md.split("\n").slice(4, 8)).toEqual(["## From One", "", "- [P-1](#/doc/P-1) — One *(Active)*",
+      "- [P-7](#/doc/P-7) — Seven *(Active)* — in a loop, so no step of it comes first"]);
+    expect(md).toContain("\n- [P-6](#/doc/P-6) — Six *(Active)* — in a loop, so no step of it comes first\n");
+  });
+
   it("lists a line under every value it shares, and a line sharing none last", () => {
     const md = chainMarkdown({ ...view, invariant: "tags" }, [
       row({ code: "P-1", title: "One", common: ["y", "x"] }), row({ line: "P-6", code: "P-6", title: "Six" }),

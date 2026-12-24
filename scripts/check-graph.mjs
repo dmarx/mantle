@@ -18,9 +18,9 @@
 // Exits 1 on any difference, after printing the first few lines of each.
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { chainMarkdown, outlineMarkdown } from "../src/core/graph-layout.js";
+import { chainMarkdown, fileLinks, outlineMarkdown } from "../src/core/graph-layout.js";
 import { plainRow } from "../src/core/plain.js";
 
 const require = createRequire(import.meta.url);
@@ -41,6 +41,7 @@ export async function open(data) {
   return con;
 }
 
+const LOOP = " — in a loop, so no step of it comes first";
 const rowsOf = (con, sql) => con.query(sql).toArray().map((r) => r.toJSON());
 export function run(con, view) {
   const t = performance.now();
@@ -50,11 +51,7 @@ export function run(con, view) {
 }
 
 function framed(con, output) {
-  const paths = new Map(rowsOf(con, "SELECT code, path FROM nodes").map((r) => [r.code, r.path]));
-  const link = (code) => (paths.has(code) ? relative(dirname(output), paths.get(code)) : code);
-  const prose = (text) => text.replace(/(?<![\w[/-])([A-Z][A-Z0-9]*-\d+)(?![\w\]-])/g,
-    (m, code) => (paths.has(code) ? `[${code}](${link(code)})` : m));
-  return { link, prose };
+  return fileLinks(new Map(rowsOf(con, "SELECT code, path FROM nodes").map((r) => [r.code, r.path])), output);
 }
 
 function body(text) {
@@ -79,17 +76,19 @@ async function main() {
     }
     const theirs = body(readFileSync(join(values.record, view.output), "utf8"));
     const a = mine.split("\n"), b = theirs.split("\n");
-    // A line both sides spend on the same member of a cycle differs only in a depth neither defines.
+    // A member of a cycle has no depth either side defines: luria indents it by its relaxation passes, mantle
+    // writes it flat and says it is in a loop. Those lines are named, not compared.
     const cyclic = new Set(rows.filter((r) => r.cycle).map((r) => r.code));
     const codeOf = (line) => (line ?? "").match(/^\s*- \[([^\]]+)\]/)?.[1];
     const diff = [], cycle = [];
     for (let i = 0; i < Math.max(a.length, b.length); i++) {
       if (a[i] === b[i]) continue;
-      const same = codeOf(a[i]) && codeOf(a[i]) === codeOf(b[i]) && a[i].trim() === b[i].trim();
+      const same = codeOf(a[i]) && codeOf(a[i]) === codeOf(b[i])
+        && a[i].trim().replace(LOOP, "") === b[i].trim();
       (same && cyclic.has(codeOf(a[i])) ? cycle : diff).push(i);
     }
     const status = diff.length ? `DIFFERS at ${diff.length} of ${b.length} lines` : `identical (${b.length} lines)`;
-    const note = cycle.length ? `; ${cycle.length} line(s) indent a cycle's members (${[...cyclic].join(", ")}) differently` : "";
+    const note = cycle.length ? `; ${cycle.length} line(s) lay out a cycle's members (${[...cyclic].join(", ")}) differently` : "";
     console.log(`${view.name} → ${view.output}: ${status}${note}, ${rows.length} rows in ${ms.toFixed(0)} ms`);
     for (const i of diff.slice(0, 4)) console.log(`  line ${i + 1}\n    mantle: ${a[i]}\n    luria:  ${b[i]}`);
     if (diff.length) failed++;

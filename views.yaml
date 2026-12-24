@@ -70,6 +70,10 @@ terms: [tags]
 # README.stub (or luria's default) with `{categories}` a block per grouped
 # field, axis first, and `{table}` the status legend and every document's
 # row. The stub keeps its own GENERATED marker, so no stamp is added.
+# A `chain` writes a chain's lines (`chain:` names one luria.yaml declares),
+# and an `outline` the outline of one or more patterns merged by position
+# (`patterns:`): the queries and layouts the site's graph routes run. A step
+# in a loop is written flat and says so.
 # This record writes none; see dmarx/luria's views.yaml for one that does.
 # files:
 #   bootloader:

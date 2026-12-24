@@ -10,7 +10,21 @@
 // `prose(text)` renders a blurb's bare codes; the page leaves them for its
 // markdown renderer, a committed page has `luria link --fix` link them.
 
+import { relativePath } from "./references.js";
+
 const same = (text) => text;
+
+/**
+ * `link` and `prose` for a committed page at `output`: a code links to its file relative to the page, and a
+ * blurb's bare codes are linked as `luria link --fix` links them. `paths` maps each code to its file.
+ */
+export function fileLinks(paths, output) {
+  const here = output.includes("/") ? output.slice(0, output.lastIndexOf("/")) : "";
+  const link = (code) => (paths.has(code) ? relativePath(here, paths.get(code)) : code);
+  const prose = (text) => text.replace(/(?<![\w[/-])([A-Z][A-Z0-9]*-\d+)(?![\w\]-])/g,
+    (m, code) => (paths.has(code) ? `[${code}](${link(code)})` : m));
+  return { link, prose };
+}
 
 export function step(row, link, lead = "") {
   const facets = row.facets ? ` *(${row.facets})*` : "";
@@ -55,7 +69,10 @@ function lineBlock(view, line, heading, link) {
   for (const row of line.spine) {
     const went = row.through ?? [];
     const through = went.length ? ` — through ${went.map((c) => `[${c}](${link(c)})`).join(", ")}` : "";
-    out.push("  ".repeat(Number(row.depth)) + "- " + step(row, link) + through + also(view, row));
+    // A step no root reaches is in a loop (luria's lint reports it): it has no depth, so it is not indented
+    // under a step it does not follow, and the page says why it has no place in the order.
+    const loop = row.cycle ? " — in a loop, so no step of it comes first" : "";
+    out.push("  ".repeat(row.cycle ? 0 : Number(row.depth)) + "- " + step(row, link) + through + also(view, row) + loop);
   }
   for (const row of line.alongside) out.push(step(row, link, "- alongside: "));
   out.push("");

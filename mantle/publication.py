@@ -10,6 +10,10 @@
         layout: scheme-index   # a scheme's index page (scheme-index.js)
         scheme: ADR
         output: docs/decisions/README.md
+      lineage:
+        layout: chain          # a chain's lines (graph_sql.py, graph-layout.js)
+        chain: lineage
+        output: docs/lineage.md
       adr-tags:
         layout: value-page     # one file per value of a field (value-page.js)
         each: ADR.tags         # SCHEME.field
@@ -31,7 +35,8 @@ it, so the query needs no record-meta.
 from __future__ import annotations
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root"}, "value-page": {"output", "layout", "each"},
-               "scheme-index": {"output", "layout", "scheme"}}
+               "scheme-index": {"output", "layout", "scheme"},
+               "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"}}
 
 
@@ -52,6 +57,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _value_page(name, spec, output, record)
     if layout == "scheme-index":
         return _scheme_index(name, spec, output, record)
+    if layout in ("chain", "outline"):
+        return _graph(name, layout, spec, output, record)
     if not spec.get("root"):
         raise ValueError(f"files.{name}: a composition names no `root` passage")
     return {"name": name, "output": output, "layout": "composition", "root": str(spec["root"])}
@@ -80,6 +87,31 @@ def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
             "scheme": {"prefix": prefix, "dir": scheme["dir"], "index": scheme["index"],
                        "successor": scheme["successor"]},
             "field": {"name": field, **scheme["fields"][field]}}
+
+
+def _graph(name: str, layout: str, spec: dict, output: str, record: dict) -> dict:
+    """A chain's lines, or patterns' outline, written where the binding says: the same query and layout the
+    page's graph route runs (graph_sql.py, graph-layout.js). What the chain walks and what a pattern matches
+    are luria's declarations; only where the page lands is the publication's (luria ADR-171)."""
+    from mantle import graph_sql
+    if layout == "chain":
+        chain = spec.get("chain")
+        if not chain:
+            raise ValueError(f"files.{name}: a chain binding names no `chain`")
+        if chain not in record.get("chains", {}):
+            raise ValueError(f"files.{name}: chain `{chain}` is not one luria.yaml declares: "
+                             f"{', '.join(record.get('chains', {})) or 'none'}")
+        view = {**graph_sql.chain_view(record, chain), "output": output}
+    else:
+        names = [str(n) for n in spec.get("patterns") or []]
+        if not names:
+            raise ValueError(f"files.{name}: an outline names no `patterns`")
+        for n in names:
+            if n not in record.get("patterns", {}):
+                raise ValueError(f"files.{name}: pattern `{n}` is not one luria.yaml declares: "
+                                 f"{', '.join(record.get('patterns', {})) or 'none'}")
+        view = graph_sql.outline_view(record, names, output)
+    return {"name": name, "output": output, "layout": layout, "view": view}
 
 
 def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
