@@ -55,3 +55,22 @@ terms: [tags]
 # manuscripts:
 #   dir: scratch/manuscripts
 #   field: works
+
+# `files`: markdown files mantle writes into the record (ADR-025), each laid
+# out by `scripts/publish.mjs`. A `composition` is walked from its `root`
+# passage down each passage's `parts:`: the passage's title as a heading at
+# its depth, its body, the result of the query it names in `query:`, then
+# its parts. `queries` defines those names: `select: documents` lists one
+# scheme's documents as links (optionally one `group` of its status), and
+# `select: generated` the files luria writes. This record writes none; see
+# dmarx/luria's views.yaml for one that does.
+# files:
+#   bootloader:
+#     output: CLAUDE.md
+#     layout: composition
+#     root: SEC-001
+# queries:
+#   principles-in-force:
+#     select: documents
+#     scheme: DP
+#     group: in_force

@@ -32,12 +32,14 @@ where the record declares chains or patterns, and search by meaning
 - `scripts/`: `build-site.sh` builds a record's site (this one by
   default), as the action does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
   the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
-  built site against Node and the Python reference.
+  built site against Node and the Python reference; `publish.mjs` writes
+  the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)).
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search
   reads ([ADR-021](record/decisions.d/ADR-021.md)), and which manuscripts it publishes, with each document's
-  "Cited in" ([ADR-023](record/decisions.d/ADR-023.md)).
+  "Cited in" ([ADR-023](record/decisions.d/ADR-023.md)), and which markdown files mantle writes into the
+  record, with the queries their passages name ([ADR-025](record/decisions.d/ADR-025.md)).
 - `experiments/`: what each spike measured, and the harnesses that measured
   it. Features are built in the tree above, not here ([ADR-012](record/decisions.d/ADR-012.md)).
 
@@ -73,6 +75,17 @@ views and term indexes go in its own `views.yaml`. Locally, from this repository
 ```bash
 scripts/build-site.sh PATH/TO/RECORD
 ```
+
+A record whose `views.yaml` binds `files` (a composition of its passages,
+such as its CLAUDE.md) has them written into it from the same build:
+
+```bash
+node scripts/publish.mjs --data site/data --root PATH/TO/RECORD
+```
+
+`--check` exits 1 when a file on disk differs from what would be written.
+`--parity` compares below each side's first-line `GENERATED` stamp, which is
+how a file luria still writes is checked against mantle's ([ADR-010](record/decisions.d/ADR-010.md) point 4).
 
 ## Querying a record from an agent (MCP)
 
