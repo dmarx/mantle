@@ -24,6 +24,11 @@ describe("rebase", () => {
     expect(rebase(text, frame)).toBe(text);
   });
 
+  it("leaves an HTML comment alone: a directive in one names a code, it does not cite it", () => {
+    const text = "<!-- inactive-ok: DP-001 — about it --> and <!--\nDP-001\n-->";
+    expect(rebase(text, frame)).toBe(text);
+  });
+
   it("writes a link to a site route against the site, when there is one", () => {
     // In a file, `#/page/work/x` is a dead anchor: the page is the site's (ADR-026).
     expect(rebase("[a](#/page/work/x) [b](#here)", { ...frame, site: "https://e.org/r/" }))

@@ -62,3 +62,21 @@ def test_the_manifest_says_which_build_of_the_record_it_is(tmp_path: Path) -> No
     head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     assert build_stamp(con, record) == {"commit": head, "committed": "2026-12-23T06:40:14+00:00",
                                         "exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0"}
+
+
+def test_a_bound_journal_s_entries_are_written_with_their_tags_and_no_other(tmp_path: Path) -> None:
+    """The entries of a journal a `journal-book` binding names, and only those: an unbound journal's bodies
+    stay out of the site's data. Tags keep the order the entry writes them in."""
+    from mantle.make_data import write_journals
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA s")
+    con.execute("CREATE TABLE s.journal_entries (journal TEXT, created TEXT, title TEXT, path TEXT, body TEXT)")
+    con.execute("CREATE TABLE s.journal_tags (journal TEXT, created TEXT, tag TEXT)")
+    con.execute("""INSERT INTO s.journal_entries VALUES ('devlog', '2026-12-05T12:00:00', 'A', 'record/devlog.d/a.md', 'x'),
+        ('curation', '2026-12-05T12:00:00', 'B', 'record/curation.d/b.md', 'y')""")
+    con.execute("INSERT INTO s.journal_tags VALUES ('devlog', '2026-12-05T12:00:00', 'b'), ('devlog', '2026-12-05T12:00:00', 'a')")
+    publication = {"files": [{"layout": "journal-book", "journal": {"name": "devlog"}}, {"layout": "composition"}]}
+    assert write_journals(con, publication, tmp_path) == ["journal.entries.parquet"]
+    rows = duckdb.sql(f"SELECT * FROM '{tmp_path / 'journal.entries.parquet'}'").fetchall()
+    assert rows == [("devlog", "2026-12-05T12:00:00", "A", "record/devlog.d/a.md", "x", ["b", "a"])]  # as written
+    assert write_journals(con, {"files": []}, tmp_path / "none") == []
