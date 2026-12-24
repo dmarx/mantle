@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [24 Dec 04:47 — Back references read as their converse](2026-12.md#back-references-read-as-their-converse)
 - [24 Dec 01:57 — First file mantle writes: luria's CLAUDE.md, composed, at parity](2026-12.md#first-file-mantle-writes-lurias-claudemd-composed-at-parity)
 - [23 Dec 20:06 — The record server on nucleation's live site: three queries, parity with the page, and why WORK is missing](2026-12.md#the-record-server-on-nucleations-live-site-three-queries-parity-with-the-page-and-why-work-is-missing)
 - [22 Dec 20:03 — A page that failed and then loaded on refresh: the cause was a background download, not a timeout](2026-12.md#a-page-that-failed-and-then-loaded-on-refresh-the-cause-was-a-background-download-not-a-timeout)
@@ -40,9 +41,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-34 entries across 2 books, newest first.
+35 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 31 | 2026-12-20 | 2026-12-24 |
+| [2026-12](2026-12.md) | 32 | 2026-12-20 | 2026-12-24 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
