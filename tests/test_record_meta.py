@@ -146,3 +146,33 @@ def test_generated_is_the_given_records_not_the_current_one(tmp_path, monkeypatc
     monkeypatch.chdir(MANTLE)
     gen = describe(tmp_path)["generated"]
     assert [s["prefix"] for s in gen["schemes"]] == ["NOTE"]
+
+
+def test_a_scheme_names_its_successor_field_index_and_directory() -> None:
+    """What a value page links: the scheme's index (luria's `index_path`), its documents' directory, and the
+    field a retiring document names its successor in."""
+    adr = describe(MANTLE)["schemes"]["ADR"]
+    assert adr["successor"] == "superseded_by"
+    assert adr["index"] == "docs/decisions/README.md"
+    assert adr["dir"] == "record/decisions.d"
+
+
+def test_a_vocabulary_says_what_it_is_about_only_when_it_has_a_blurb() -> None:
+    """luria's value page heads itself with the vocabulary's own label and blurb, its name in code when it has
+    no label; a vocabulary with no blurb says nothing, so `about` is None."""
+    fields = describe(MANTLE)["schemes"]["ADR"]["fields"]
+    assert all("about" in f for f in fields.values())
+    assert all(f["about"] is None or set(f["about"]) == {"label", "blurb"} for f in fields.values())
+
+
+def test_an_index_scheme_says_what_its_index_is_written_from() -> None:
+    """luria's index page: the stub, the axis first and then the other grouped fields, the status legend the
+    scheme declares, and where a view writes each field's value pages."""
+    adr = describe(MANTLE)["schemes"]["ADR"]
+    assert adr["render"] == "index"
+    assert adr["stub"] == ("record/decisions.d/README.stub"
+                           if (MANTLE / "record/decisions.d/README.stub").exists() else "")
+    assert adr["axis"] == "tags" and adr["grouped"][0] == "tags" and "status" in adr["grouped"]
+    assert [r["value"] for r in adr["legend"]][:2] == ["Active", "Proposed"]
+    assert all(set(r) == {"value", "label", "blurb"} for r in adr["legend"])
+    assert isinstance(adr["value_pages"], dict)

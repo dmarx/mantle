@@ -64,18 +64,42 @@ def _default(value) -> str | list[str] | None:
     return [str(v) for v in value] if isinstance(value, (list, tuple)) else str(value)
 
 
+def _legend(scheme) -> list[dict]:
+    """The statuses the scheme declares, which luria's index explains above its table; none when it declares
+    none, as luria then writes no legend (`statuses.legend`)."""
+    from luria import statuses, vocabularies
+    return [{"value": k, "label": vocabularies.label_of(m, k), "blurb": str(m.get("blurb", ""))}
+            for k, m in statuses.declared(scheme).items()]
+
+
+def _about(v) -> dict | None:
+    """A vocabulary's account of itself, as luria's value page heads itself with it: its label, or its name in
+    code; None when it has no blurb, since luria's page then says nothing (`vocabularies.value_context`)."""
+    if not v.blurb:
+        return None
+    return {"label": v.label or f"`{v.name}`", "blurb": v.blurb}
+
+
 def describe(root: Path) -> dict:
     cfg = config.load(Path(root))
     schemes = {}
     for prefix, s in cfg.schemes.items():
         schemes[prefix] = {
             "title": s.title or prefix,
+            # Where a value page links: the documents' directory, the index, and the successor field.
+            "dir": cfg.rel(s.dir), "index": cfg.rel(s.index_path) if s.render == "index" else "",
+            "successor": s.successor or "",
+            # What luria's index page is written from (`adr_index.render_index`).
+            "render": s.render or "", "stub": cfg.rel(s.stub) if s.stub.exists() else "",
+            "axis": s.axis or "", "grouped": list(s.grouped_fields), "legend": _legend(s),
+            "value_pages": {f: cfg.rel(v.output) for f in s.grouped_fields
+                            if (v := cfg.value_view(prefix, f)) is not None},
             "blurb": " ".join((s.blurb or "").split()),
             # A sourced vocabulary's label and blurb are its scheme's, unless it declares its own (LU-ADR-156).
             "fields": {v.field: {"label": v.label or v.field, "vocabulary": v.name or "",
                                  "blurb": " ".join((v.blurb or "").split()), "many": bool(v.many),
                                  "closed": v.closed is not False, "default": _default(v.default),
-                                 "values": _values(v, _groups(s, v.field))}
+                                 "values": _values(v, _groups(s, v.field)), "about": _about(v)}
                        for v in s.vocabularies or ()},
             "plain": {f.field: {"label": f.label or f.field, "type": f.type or "", "many": bool(f.many),
                                 "blurb": f.blurb or "", "default": _default(f.default)} for f in s.plain_fields or ()},
