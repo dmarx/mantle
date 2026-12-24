@@ -24,7 +24,8 @@ Beside the schemes, `site` carries the record's own title (luria's
 `site.title`, the repository's name when undeclared), and `generated` what
 luria writes, as luria's own view templates read it: each scheme's `dir`,
 `output` and `render`, each journal's, chain's and view's `output`, and the
-fixed paths. A composition's `generated` query lists these (MA-ADR-025);
+fixed paths. `journals` describes each journal as a `journal-book` binding
+needs it: `title`, `blurb`, `granularity`, `dir` and `output`. A composition's `generated` query lists these (MA-ADR-025);
 they are luria's for as long as luria writes them.
 A `default` is the value a document has when it doesn't write the field
 (LEAD's `priority` is 50 unset). The export holds only what is written, so
@@ -87,13 +88,15 @@ def describe(root: Path) -> dict:
         schemes[prefix] = {
             "title": s.title or prefix,
             # Where a value page links: the documents' directory, the index, and the successor field.
+            # luria 3.0 writes no index and names none: a value page links the publication's own then.
             "dir": cfg.rel(s.dir), "index": cfg.rel(s.index_path) if s.render == "index" else "",
             "successor": s.successor or "",
             # What luria's index page is written from (`adr_index.render_index`).
             "render": s.render or "", "stub": cfg.rel(s.stub) if s.stub.exists() else "",
             "axis": s.axis or "", "grouped": list(s.grouped_fields), "legend": _legend(s),
+            # luria's own value views; luria 3.0 has none (`value_view` is gone with `views:`).
             "value_pages": {f: cfg.rel(v.output) for f in s.grouped_fields
-                            if (v := cfg.value_view(prefix, f)) is not None},
+                            if (v := _value_view(cfg, prefix, f)) is not None},
             "blurb": " ".join((s.blurb or "").split()),
             # A sourced vocabulary's label and blurb are its scheme's, unless it declares its own (LU-ADR-156).
             "fields": {v.field: {"label": v.label or v.field, "vocabulary": v.name or "",
@@ -115,7 +118,14 @@ def describe(root: Path) -> dict:
                            for k, m in (values or {}).items()]
                     for name, values in cfg.vocabularies.items()}
     return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
-            "generated": _generated(cfg), "vocabularies": vocabularies}
+            "generated": _generated(cfg), "vocabularies": vocabularies, "journals": _journals(cfg)}
+
+
+def _journals(cfg) -> dict:
+    """Each journal as a book layout needs it: its title, blurb, period, and where its entries and books live."""
+    return {j.name: {"title": j.title, "blurb": j.blurb or "", "granularity": j.granularity,
+                     "dir": str(cfg.rel(j.dir)), "output": str(cfg.rel(j.output))}
+            for j in cfg.journals.values()}
 
 
 def _generated(cfg) -> dict:
@@ -141,8 +151,20 @@ def _chains(cfg) -> dict:
     ("" when luria writes none and a publication binding says where the page goes)."""
     return {name: {"scheme": c.scheme, "relation": list(c.relation), "sibling": c.sibling or "",
                    "invariant": c.invariant or "", "facet_by": list(c.facet_by), "title": c.title or name,
-                   "blurb": " ".join((c.blurb or "").split()), "output": cfg.rel(c.output) if c.output else ""}
+                   "blurb": " ".join((c.blurb or "").split()), "output": _output(cfg, c)}
             for name, c in cfg.chains.items()}
+
+
+def _value_view(cfg, prefix: str, field: str):
+    """luria's view of a field's values, before 3.0 removed `views:` (luria ADR-171); None after."""
+    find = getattr(cfg, "value_view", None)
+    return find(prefix, field) if find else None
+
+
+def _output(cfg, declared) -> str:
+    """Where luria wrote a chain's or a pattern's page; "" when it writes none, as 3.0 never does."""
+    output = getattr(declared, "output", None)
+    return cfg.rel(output) if output else ""
 
 
 def _node(n) -> dict:
@@ -162,7 +184,7 @@ def _patterns(cfg) -> dict:
     paths. A pattern outside what this carries is listed with `refused` and the reason, not dropped."""
     out = {}
     for name, p in cfg.patterns.items():
-        entry = {"match": " ".join(p.match.split()), "output": cfg.rel(p.output) if p.output else "",
+        entry = {"match": " ".join(p.match.split()), "output": _output(cfg, p),
                  "title": p.title or "", "blurb": " ".join((p.blurb or "").split()), "layout": p.layout,
                  "facet_by": list(p.facet_by), "report": bool(p.report)}
         try:

@@ -36,7 +36,9 @@ export function relativePath(fromDir, to) {
 /** Split text into prose and the spans that are not references (fences, code spans). */
 function segments(text) {
   const out = [];
-  const re = /(^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\2[^\n]*$)|(`+)[^`]*?\3/gm;
+  // A fenced block, a code span, or an HTML comment: a directive in a comment names a code, it does not
+  // cite it, and luria's linking leaves comments as written.
+  const re = /(^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\2[^\n]*$)|(`+)[^`]*?\3|<!--[\s\S]*?-->/gm;
   let at = 0;
   for (const m of text.matchAll(re)) {
     out.push({ prose: true, text: text.slice(at, m.index) }, { prose: false, text: m[0] });
@@ -73,6 +75,8 @@ export function rebase(text, { source, output, paths, site = null }) {
     return parts.map((p) => p.done ?? p.bare.replace(CODE, (c) => (paths.has(c) ? `[${c}](${toCode(c)})` : c))).join("");
   };
   const rebased = (target) => {
+    // Written in the frame it is read in, a target already resolves; its spelling is the author's.
+    if (sourceDir === outDir) return target;
     const [path, ...fragment] = target.split("#");
     const resolved = path ? relativePath(outDir, normalize(sourceDir ? `${sourceDir}/${path}` : path)) : "";
     return resolved + (fragment.length ? `#${fragment.join("#")}` : "");

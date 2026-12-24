@@ -35,7 +35,7 @@ def test_defaults_are_text_as_the_export_writes_values() -> None:
 
 def test_references_chains_and_patterns_are_described() -> None:
     meta = describe(MANTLE)
-    assert set(meta) == {"site", "schemes", "chains", "patterns", "generated", "vocabularies"}
+    assert set(meta) == {"site", "schemes", "chains", "patterns", "generated", "vocabularies", "journals"}
     refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
     assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
 
@@ -186,3 +186,12 @@ def test_every_vocabulary_is_listed_by_name_with_its_terms(tmp_path) -> None:
     vocabularies = describe(tmp_path)["vocabularies"]
     assert vocabularies["topics"] == [{"value": "ecology", "label": "Ecology", "blurb": "", "code": "TOPIC-001"}]
     assert vocabularies["statuses"] == [{"value": "Active", "label": "Active", "blurb": ""}]
+
+
+def test_journals_are_described_as_a_book_layout_needs_them() -> None:
+    """A journal's books are mantle's to write (`journal-book`): its title, blurb, period and where its entries
+    and books live."""
+    devlog = describe(MANTLE)["journals"]["devlog"]
+    assert devlog["dir"] == "record/devlog.d" and devlog["output"] == "docs/devlog"
+    assert devlog["granularity"] in {"year", "month", "day"}
+    assert devlog["title"] and isinstance(devlog["blurb"], str)

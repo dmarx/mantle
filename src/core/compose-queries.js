@@ -14,12 +14,16 @@ export function documentsList(rows, link) {
  * files this publication writes (`files`), after luria's views.
  */
 export function generatedList({ schemes, journals, chains, views, paths }, files = []) {
+  // Only what luria still writes: a scheme it renders (`document`, or before luria 3.0 `index`), a chain
+  // page it writes, and a journal's books no binding here writes in its place (luria ADR-171).
+  const rendered = schemes.filter((s) => s.render === "index" || s.render === "document");
+  const ours = new Set(files.map((f) => f.output));
   const lines = [
-    ...schemes.filter((s) => s.output).map((s) => `- the ${s.title || s.prefix} ${s.render === "index"
+    ...rendered.filter((s) => s.output).map((s) => `- the ${s.title || s.prefix} ${s.render === "index"
       ? "index and its per-value pages" : "document"}: \`${s.output}\``),
-    ...schemes.filter((s) => !s.output).map((s) => `- the ${s.title || s.prefix} index: \`${s.dir}/README.md\``),
-    ...journals.map((j) => `- the ${j.title} books: \`${j.output}\``),
-    ...chains.map((c) => `- the ${c.title} chain page: \`${c.output}\``),
+    ...rendered.filter((s) => !s.output).map((s) => `- the ${s.title || s.prefix} index: \`${s.dir}/README.md\``),
+    ...journals.filter((j) => !ours.has(j.output)).map((j) => `- the ${j.title} books: \`${j.output}\``),
+    ...chains.filter((c) => c.output).map((c) => `- the ${c.title} chain page: \`${c.output}\``),
     ...views.map((v) => `- the \`${v.name}\` view: \`${v.output}\``),
     ...files.map((f) => `- the \`${f.name}\` file mantle writes: \`${f.output}\``),
     `- the status reports: \`${paths.reports}\``,

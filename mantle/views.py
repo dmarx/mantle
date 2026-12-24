@@ -137,8 +137,15 @@ def _check_default_hide(config: dict, schemes: dict, present: dict[str, set[str]
                              f"declares it and no document carries it")
 
 
+# The list view a publication that writes none gets: a record that binds only files still has a site, and a
+# column no document carries is left out like any default one.
+DEFAULT_LIST = {"columns": ["code", "title", "status"], "sorts": ["number", "title", "status"],
+                "filters": ["status"]}
+
+
 def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lambda message: None) -> list[View]:
     """One View per scheme of the record, in the record's order."""
+    config = {**config, "default": config.get("default") or DEFAULT_LIST}
     schemes = meta["schemes"]
     for name in config.get("schemes") or {}:
         if name not in schemes:

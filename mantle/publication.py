@@ -40,7 +40,8 @@ from mantle.graph_sql import held_sql
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"},
-               "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"}}
+               "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
+               "journal-book": {"output", "layout", "journal"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
               "sql": {"select", "sql", "layout", "columns", "item", "again", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
@@ -69,6 +70,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _scheme_index(name, spec, output, record)
     if layout in ("chain", "outline"):
         return _graph(name, layout, spec, output, record)
+    if layout == "journal-book":
+        return _journal_book(name, spec, output, record)
     return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
 
 
@@ -141,13 +144,18 @@ def _value_page(name: str, spec: dict, output: str, record: dict) -> dict:
     scheme = record["schemes"].get(prefix)
     if scheme is None:
         raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
-    if field not in scheme["fields"]:
-        raise ValueError(f"files.{name}: `{field}` is not a vocabulary field of {prefix}; its fields are "
-                         f"{', '.join(scheme['fields']) or 'none'}")
+    # A field no vocabulary declares is grouped by the values its documents hold, as luria grouped it (an
+    # axis, or a plain `tags`): open, with no declared values.
+    grouped = set(scheme["fields"]) | set(scheme.get("grouped") or ())
+    if field not in grouped:
+        raise ValueError(f"files.{name}: `{field}` is not a field {prefix} groups by; those are "
+                         f"{', '.join(sorted(grouped)) or 'none'}")
+    declared = scheme["fields"].get(field) or {
+        "label": field, "vocabulary": "", "blurb": "", "about": None, **OPEN_FIELD}
     return {"name": name, "output": output, "layout": "value-page",
             "scheme": {"prefix": prefix, "dir": scheme["dir"], "index": scheme["index"],
                        "successor": scheme["successor"]},
-            "field": {"name": field, **scheme["fields"][field]}}
+            "field": {"name": field, **declared}}
 
 
 def _graph(name: str, layout: str, spec: dict, output: str, record: dict) -> dict:
@@ -175,6 +183,10 @@ def _graph(name: str, layout: str, spec: dict, output: str, record: dict) -> dic
     return {"name": name, "output": output, "layout": layout, "view": view}
 
 
+# A field the scheme groups by and no vocabulary declares: open, many, no default, no declared values.
+OPEN_FIELD = {"closed": False, "many": True, "default": None, "values": []}
+
+
 def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
     """A scheme's index page, as luria's `luria index` writes it. Its grouped fields come axis first; a field
     no vocabulary declares is open with no declared values, as luria reads it. `valuePages` is filled in by
@@ -185,12 +197,28 @@ def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
     scheme = record["schemes"].get(prefix)
     if scheme is None:
         raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
-    open_field = {"closed": False, "many": True, "default": None, "values": []}
-    fields = [{"name": f, **{k: scheme["fields"].get(f, open_field)[k] for k in ("closed", "many", "default", "values")}}
+    fields = [{"name": f, **{k: scheme["fields"].get(f, OPEN_FIELD)[k] for k in ("closed", "many", "default", "values")}}
               for f in scheme["grouped"]]
     return {"name": name, "output": output, "layout": "scheme-index",
             "scheme": {"prefix": prefix, **{k: scheme[k] for k in ("dir", "index", "successor", "axis", "legend", "stub")}},
             "fields": fields, "valuePages": dict(scheme["value_pages"])}
+
+
+def _journal_book(name: str, spec: dict, output: str, record: dict) -> dict:
+    """A journal's books and its index, written into the directory `output` names, as luria's `index` wrote
+    them: one book per period and a README. The binding owns that directory."""
+    journal = spec.get("journal")
+    if not journal:
+        raise ValueError(f"files.{name}: a journal-book binding names no `journal`")
+    journals = record.get("journals", {})
+    if journal not in journals:
+        raise ValueError(f"files.{name}: journal `{journal}` is not one of this record's: {', '.join(journals) or 'none'}")
+    if output.endswith(".md"):
+        raise ValueError(f"files.{name}: a journal's books are a directory of files, so `output` names the "
+                         f"directory, not `{output}`")
+    j = journals[journal]
+    return {"name": name, "output": output.rstrip("/"), "layout": "journal-book",
+            "journal": {"name": journal, **{k: j[k] for k in ("title", "blurb", "granularity", "dir")}}}
 
 
 def _query(name: str, spec: dict, record: dict) -> dict:
@@ -263,10 +291,15 @@ def resolve_publication(spec: dict, record: dict) -> dict:
     files = [_file(n, s or {}, record) for n, s in (spec.get("files") or {}).items()]
     queries = {n: _query(n, s or {}, record) for n, s in (spec.get("queries") or {}).items()}
     # An index links each value to its page: luria's view's, or this publication's own value-page binding.
+    # And a value page links back to its index: the one this publication binds for the scheme, since luria
+    # 3.0 writes none and names none (luria ADR-171).
+    indexes = {f["scheme"]["prefix"]: f["output"] for f in files if f["layout"] == "scheme-index"}
     for f in files:
         if f["layout"] == "scheme-index":
             f["valuePages"].update({v["field"]["name"]: v["output"] for v in files
                                     if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
+        if f["layout"] == "value-page" and f["scheme"]["prefix"] in indexes:
+            f["scheme"]["index"] = indexes[f["scheme"]["prefix"]]
     out = {"files": files, "queries": queries}
     if spec.get("tables") or any(q["select"] == "sql" for q in queries.values()):
         # `held` first: each relation read from either side, the reading chains and patterns start from,
