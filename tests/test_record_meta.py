@@ -35,7 +35,7 @@ def test_defaults_are_text_as_the_export_writes_values() -> None:
 
 def test_references_chains_and_patterns_are_described() -> None:
     meta = describe(MANTLE)
-    assert set(meta) == {"site", "schemes", "chains", "patterns"}
+    assert set(meta) == {"site", "schemes", "chains", "patterns", "generated"}
     refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
     assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
 
@@ -128,3 +128,21 @@ def test_mantles_decision_tags_are_sourced_from_its_tag_documents() -> None:
     assert tags["values"] and all(v["code"].startswith("TAG-") for v in tags["values"])
     assert tags["label"] == describe(MANTLE)["schemes"]["TAG"]["title"]
     assert tags["blurb"] == describe(MANTLE)["schemes"]["TAG"]["blurb"]
+
+
+def test_generated_lists_what_luria_writes_as_its_templates_read_it() -> None:
+    gen = describe(MANTLE)["generated"]
+    assert set(gen) == {"schemes", "journals", "chains", "views", "paths"}
+    adr = next(s for s in gen["schemes"] if s["prefix"] == "ADR")
+    assert set(adr) == {"prefix", "title", "dir", "output", "render"}
+    assert adr["output"] == "docs/decisions"
+    assert set(gen["paths"]) == {"reports", "record", "configuration"}
+
+
+def test_generated_is_the_given_records_not_the_current_one(tmp_path, monkeypatch) -> None:
+    """record_meta runs from mantle's checkout over another record: what it lists is that record's."""
+    (tmp_path / "luria.yaml").write_text("schemes:\n  NOTE:\n    dir: notes\n    output: docs/notes\n")
+    (tmp_path / "notes").mkdir()
+    monkeypatch.chdir(MANTLE)
+    gen = describe(tmp_path)["generated"]
+    assert [s["prefix"] for s in gen["schemes"]] == ["NOTE"]

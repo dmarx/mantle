@@ -1,0 +1,59 @@
+# publish/action.yml
+# Write, or check, the markdown files a luria record's views.yaml binds under
+# `files` (ADR-025), with scripts/publish.mjs. A record's CI uses it after
+# installing luria, as it does for its own checks:
+#
+#   - uses: actions/setup-python@v5
+#     with: { python-version: "3.12" }
+#   - run: pip install luria          # or the record's own pin
+#   - uses: dmarx/mantle/publish@REF
+#     with: { mode: write }           # write | check
+#
+# It builds only what the files need: the export, record-meta and the
+# Parquet make_data writes. It builds no search index and no page. mantle's
+# Python is installed without its dependencies' luria pin, so the files are
+# laid out from the luria the record runs.
+name: mantle publish
+description: Write or check the markdown files a luria record's views.yaml binds.
+inputs:
+  root:
+    description: The record's repository checkout.
+    default: "."
+  views:
+    description: The record's publication, relative to `root`.
+    default: views.yaml
+  mode:
+    description: >-
+      `write` writes each file into `root`; `check` writes nothing and fails
+      when a file on disk differs from what would be written.
+    default: write
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: |
+        pip install --no-deps -e .
+        pip install duckdb==2.0.1 pyarrow==26.0.1 omegaconf==2.4.0 loguru==0.8.0 fire==0.7.1
+        npm ci --omit=dev
+    - shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        VIEWS: ${{ inputs.views }}
+        MODE: ${{ inputs.mode }}
+      run: |
+        case "$MODE" in write) FLAG="" ;; check) FLAG="--check" ;;
+          *) echo "mantle publish: mode is write or check, not \`$MODE\`" >&2; exit 1 ;; esac
+        ROOT="$(cd "$ROOT" && pwd)"
+        MANTLE="$(cd "$GITHUB_ACTION_PATH/.." && pwd)"
+        BUILD="$RUNNER_TEMP/mantle-publish"
+        mkdir -p "$BUILD"
+        (cd "$ROOT" && luria export -o "$BUILD/record.sqlite")
+        cd "$MANTLE"
+        python -m mantle.record_meta --root "$ROOT" --out "$BUILD/record-meta.json"
+        python -m mantle.make_data --db "$BUILD/record.sqlite" --meta "$BUILD/record-meta.json" \
+          --views "$ROOT/$VIEWS" --out "$BUILD/data" --root "$ROOT"
+        node scripts/publish.mjs --data "$BUILD/data" --root "$ROOT" $FLAG
