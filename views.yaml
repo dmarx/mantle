@@ -36,6 +36,13 @@ fields:
   tags:
     display: pill
     palette: categorical
+# Optional: the text a link to a document shows when the pointer rests on
+# it, wherever prose links a code (mantle/hover.py). A format over the
+# document's fields: the export's columns (`code`, `title`, `status`,
+# `date`, `number`, `scheme`) or any frontmatter field (`{summary}`). A
+# scheme may give its own under `schemes`, or `hover: null` for none.
+# Without it, links show no hover text.
+hover: "{title}"
 # The site's own palettes, by name; mantle ships none.
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
