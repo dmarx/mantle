@@ -66,12 +66,20 @@ terms: [tags]
 # per value of `each: SCHEME.field`, at `output` with `{term}` the value: the
 # value's label and blurb, its count, and the documents holding it as the
 # scheme's index rows, as luria's `luria:scheme-value.md.j2` view writes it.
+# A `scheme-index` writes a scheme's index page, as `luria index` does: its
+# README.stub (or luria's default) with `{categories}` a block per grouped
+# field, axis first, and `{table}` the status legend and every document's
+# row. The stub keeps its own GENERATED marker, so no stamp is added.
 # This record writes none; see dmarx/luria's views.yaml for one that does.
 # files:
 #   bootloader:
 #     output: CLAUDE.md
 #     layout: composition
 #     root: SEC-001
+#   adr-index:
+#     layout: scheme-index
+#     scheme: ADR
+#     output: docs/decisions/README.md
 #   adr-tags:
 #     layout: value-page
 #     each: ADR.tags
