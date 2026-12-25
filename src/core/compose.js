@@ -9,8 +9,11 @@
 // Each block is trimmed, and blocks are joined by one blank line. A page laid
 // out once per term of a vocabulary fills the term into each title and body
 // (`{term.value}`, `{term.label}`, `{term.blurb}`) and hands it to each query.
-// A part or preface that names no document, a query the publication does not
-// define and a cycle are refused by name. Pure: the caller supplies the
+// A passage with `heading: false` lays out no heading of its own, and its
+// prefaces and parts at its own depth: a page whose top is not a heading,
+// such as a README that opens on a logo and badges, then its own `# Title`
+// in its body. A part or preface that names no document, a query the
+// publication does not define and a cycle are refused by name. Pure: the caller supplies the
 // entries and the queries.
 
 /** The body below its `# CODE: title` heading, as luria's template reads a body. */
@@ -28,7 +31,8 @@ export function fillTerm(text, term) {
 
 /**
  * @param {string} root the root passage's code
- * @param {{entry: (code: string) => ({code, title, body, parts?: string[], preface?: string[], query?: string} | null),
+ * @param {{entry: (code: string) => ({code, title, body, parts?: string[], preface?: string[], query?: string,
+ *          heading?: boolean} | null),
  *          query: (name: string, entry: object, term?: object) => (string | null)}} source
  * @param {{value: string, label: string, blurb: string}} [term] the vocabulary term this page is laid out for
  */
@@ -38,8 +42,10 @@ export function compose(root, { entry, query }, term = null) {
     const e = entry(code);
     if (!e) throw new Error(path.length ? `${path[path.length - 1]} lists ${how} ${code}, which is no document here`
       : `the composition's root ${code} is no document here`);
-    const blocks = [`${"#".repeat(depth)} ${fillTerm(e.title, term)}`];
-    for (const p of e.preface ?? []) blocks.push(lay(p, depth + 1, [...path, code], "preface"));
+    const headless = e.heading === false;
+    const blocks = headless ? [] : [`${"#".repeat(depth)} ${fillTerm(e.title, term)}`];
+    const below = headless ? depth : depth + 1;
+    for (const p of e.preface ?? []) blocks.push(lay(p, below, [...path, code], "preface"));
     const body = fillTerm(withoutTitle(e.body ?? ""), term).trim();
     if (body) blocks.push(body);
     // `query:` names one query, or a list of them laid out in order, such as a report's count and then its rows.
@@ -50,7 +56,7 @@ export function compose(root, { entry, query }, term = null) {
       }
       if (result.trim()) blocks.push(result.trim());
     }
-    for (const part of e.parts ?? []) blocks.push(lay(part, depth + 1, [...path, code], "part"));
+    for (const part of e.parts ?? []) blocks.push(lay(part, below, [...path, code], "part"));
     return blocks.join("\n\n");
   };
   return `${lay(root, 1, [], "part")}\n`;

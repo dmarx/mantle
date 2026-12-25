@@ -104,6 +104,8 @@ terms: [tags]
 # one, by code or by a link to its source, lands on the written file from
 # every file mantle writes. Two documents on one file, or one naming a file
 # outside the record, are refused by name.
+# A passage with `heading: false` lays out no heading, and its prefaces and
+# parts at its own depth (a README that opens on a logo, not a heading).
 # A passage's `preface:` lists passages laid out between its heading and its
 # body. A composition with `each: VOCABULARY` is written once per term, with
 # `{term}` in `output`, `{term.value}`, `{term.label}` and `{term.blurb}`
