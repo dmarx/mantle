@@ -67,7 +67,8 @@ terms: [tags]
 # out by `scripts/publish.mjs`. A `composition` is walked from its `root`
 # passage down each passage's `parts:`: the passage's title as a heading at
 # its depth, its body, the result of the query it names in `query:`, then
-# its parts. `queries` defines those names: `select: documents` lists one
+# its parts (`query:` may name a list, laid out in order). `queries`
+# defines those names: `select: documents` lists one
 # scheme's documents as links (optionally one `group` of its status), and
 # `select: generated` the files luria writes. A `value-page` writes one file
 # per value of `each: SCHEME.field`, at `output` with `{term}` the value: the
@@ -93,8 +94,10 @@ terms: [tags]
 # scheme (ADR-026). `select: sql` runs `sql` over the record's tables
 # (`docs`, frontmatter as JSON; `nodes`, `edges`, `vals`; `held`, each
 # relation read from either side; `terms`, each vocabulary's terms with
-# their `position`; and `tables:`, the record's own named SQL, created as
-# tables first), with `:term` the term, `:vocabulary` its vocabulary and
+# their `position`; `groups`, each value of each group a scheme declares on
+# a field, as `scheme`, `field`, `name` and `value`; `citations`, the
+# export's citation sites; and `tables:`, the record's own named SQL,
+# created as tables first), with `:term` the term, `:vocabulary` its vocabulary and
 # `:group(SCHEME.group)` a group's statuses, and lays the rows out:
 # `layout: table` with `columns` ({header, value}), `list` with an `item`,
 # `lines` with an `item` laid out as its own line (no bullet: the query

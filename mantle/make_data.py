@@ -182,6 +182,18 @@ def write_journals(con: duckdb.DuckDBPyConnection, publication: dict, target: Pa
     return ["journal.entries.parquet"]
 
 
+def write_citations(con: duckdb.DuckDBPyConnection, publication: dict, target: Path) -> list[str]:
+    """`citations.parquet`: every citation site the export counts (path, line, code, whether the code resolves,
+    whether a directive excuses it), for `scripts/publish.mjs` to load as `citations`, such as a query that
+    counts what cites a document. Only for a publication that runs SQL: no page of the site reads it."""
+    if "tables" not in publication:
+        return []
+    target.mkdir(parents=True, exist_ok=True)
+    con.execute(f"""COPY (SELECT path, line, code, resolves, excused FROM s.citations ORDER BY path, line, code)
+        TO '{target / "citations.parquet"}' (FORMAT parquet)""")
+    return ["citations.parquet"]
+
+
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
          shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256,
          root: str = "") -> None:
@@ -240,6 +252,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
+    write_citations(con, publication, target)  # the citation sites a publication's SQL may count
     manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
                 "publication": publication, "hover": hover}

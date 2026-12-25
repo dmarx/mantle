@@ -11,6 +11,13 @@ describe("documentsList", () => {
 });
 
 describe("generatedList", () => {
+  it("names no status reports where luria writes none (luria 3.0)", () => {
+    const gen = { schemes: [], journals: [], chains: [], views: [],
+      paths: { reports: "", record: "docs/record.md", configuration: "docs/configuration.md" } };
+    expect(generatedList(gen)).toBe(
+      "- the record description: `docs/record.md`\n- the configuration reference: `docs/configuration.md`");
+  });
+
   it("names what luria writes, in the order and words of luria's bootloader template, and then the files mantle writes", () => {
     const gen = {
       schemes: [{ prefix: "ADR", title: "Decisions", dir: "record/decisions.d", output: "docs/decisions", render: "index" },

@@ -259,14 +259,28 @@ def _statuses(name: str, scheme: str, group: str, record: dict) -> list[str]:
     return statuses
 
 
-# The tables publish.mjs loads itself, and `held`, which a record's `tables:` may not shadow.
-OWN_TABLES = {"docs", "nodes", "edges", "vals", "terms", "held"}
+# The tables publish.mjs loads itself, and `held` and `groups`, which a record's `tables:` may not shadow.
+OWN_TABLES = {"docs", "nodes", "edges", "vals", "terms", "held", "groups", "citations"}
 
 
 def _groups(name: str, sql: str, record: dict) -> str:
     """`sql` with each `:group(SCHEME.group)` replaced by the group's statuses as a SQL list."""
     return re.sub(r":group\((\w+)\.(\w+)\)",
                   lambda m: "(" + ", ".join(_sql_literal(v) for v in _statuses(name, m[1], m[2], record)) + ")", sql)
+
+
+def groups_sql(record: dict) -> str:
+    """`groups` as one statement: a row (scheme, field, name, value) for each value of each group the record
+    declares on a scheme's field. A record that declares none still gets the table, with no rows."""
+    rows = [(prefix, field, group, v["value"])
+            for prefix, scheme in record["schemes"].items()
+            for field, spec in (scheme.get("fields") or {}).items()
+            for v in spec.get("values", []) for group in v.get("groups", ())]
+    if not rows:
+        return ("SELECT NULL::VARCHAR AS scheme, NULL::VARCHAR AS field, NULL::VARCHAR AS name, "
+                "NULL::VARCHAR AS value WHERE false")
+    values = ", ".join("(" + ", ".join(_sql_literal(x) for x in r) + ")" for r in sorted(rows))
+    return f"SELECT * FROM (VALUES {values}) t(scheme, field, name, value)"
 
 
 def _tables(spec: dict, record: dict) -> dict[str, str]:
@@ -304,7 +318,8 @@ def resolve_publication(spec: dict, record: dict) -> dict:
     if spec.get("tables") or any(q["select"] == "sql" for q in queries.values()):
         # `held` first: each relation read from either side, the reading chains and patterns start from,
         # so a query never copies the record's converses (graph_sql.held_cte).
-        out["tables"] = {"held": held_sql(record), **_tables(spec.get("tables"), record)}
+        # `groups` next: each field's groups per scheme, so a query selects a group in each scheme's own words.
+        out["tables"] = {"held": held_sql(record), "groups": groups_sql(record), **_tables(spec.get("tables"), record)}
     if record.get("vocabularies"):
         out["vocabularies"] = record["vocabularies"]  # the `terms` table SQL reads (ADR-026)
     if spec.get("pages"):

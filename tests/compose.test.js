@@ -22,6 +22,18 @@ describe("compose", () => {
       "# Root\n\nIntro.\n\n## Rules\n\n- one\n- two\n\n## Listed\n\nThese:\n\n- a\n- b\n");
   });
 
+  it("lays out each query a passage names in a list, in order, after its body", () => {
+    const many = { "SEC-1": { code: "SEC-1", title: "Report", body: "Prose.", parts: [], query: ["count", "rows"] } };
+    const out = compose("SEC-1", { entry: (c) => many[c], query: (name) => ({ count: "**2 rows.**", rows: "- a\n- b" })[name] ?? null });
+    expect(out).toBe("# Report\n\nProse.\n\n**2 rows.**\n\n- a\n- b\n");
+  });
+
+  it("refuses a query in a list the publication does not define, naming it", () => {
+    const many = { "SEC-1": { code: "SEC-1", title: "Report", body: "", parts: [], query: ["count", "gone"] } };
+    expect(() => compose("SEC-1", { entry: (c) => many[c], query: (n) => (n === "count" ? "x" : null) }))
+      .toThrow("SEC-1 names the query `gone`, which this publication does not define");
+  });
+
   it("refuses a part that names no document, naming both", () => {
     const bad = { ...source, entry: (c) => (c === "SEC-2" ? null : entries[c]) };
     expect(() => compose("SEC-1", bad)).toThrow("SEC-1 lists part SEC-2, which is no document here");

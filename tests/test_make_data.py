@@ -80,3 +80,17 @@ def test_a_bound_journal_s_entries_are_written_with_their_tags_and_no_other(tmp_
     rows = duckdb.sql(f"SELECT * FROM '{tmp_path / 'journal.entries.parquet'}'").fetchall()
     assert rows == [("devlog", "2026-12-05T12:00:00", "A", "record/devlog.d/a.md", "x", ["b", "a"])]  # as written
     assert write_journals(con, {"files": []}, tmp_path / "none") == []
+
+
+def test_a_publication_s_sql_reads_the_export_s_citations(tmp_path: Path) -> None:
+    """`citations.parquet`: every citation site the export counts, for a query that counts a document's citations
+    (luria's pending-decisions report, LU-ADR-171). Written only for a publication that runs SQL."""
+    from mantle.make_data import write_citations
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA s")
+    con.execute("CREATE TABLE s.citations (path TEXT, line INTEGER, code TEXT, resolves INTEGER, excused INTEGER)")
+    con.execute("INSERT INTO s.citations VALUES ('b.py', 3, 'ADR-1', 1, 0), ('a.md', 9, 'ADR-1', 1, 1), ('a.md', 2, 'ADR-9', 0, 0)")
+    assert write_citations(con, {"tables": {"held": "SELECT 1"}}, tmp_path) == ["citations.parquet"]
+    rows = duckdb.sql(f"SELECT * FROM '{tmp_path / 'citations.parquet'}'").fetchall()
+    assert rows == [("a.md", 2, "ADR-9", 0, 0), ("a.md", 9, "ADR-1", 1, 1), ("b.py", 3, "ADR-1", 1, 0)]
+    assert write_citations(con, {"files": []}, tmp_path / "none") == []
