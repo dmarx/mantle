@@ -9,5 +9,11 @@
 - A passage's `query:` may name a list of queries, laid out in order after
   its body: for example a report's count, then its rows.
 
+### Fixed
+
+- The record meta reads luria 3.0, which has no `paths.reports`. A
+  bootloader's generated-files list names the status reports only where
+  luria still writes them.
+
 Together these let luria's pending-decisions report be a composition of
 the record's own passage and SQL (luria ADR-171).
