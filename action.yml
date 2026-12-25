@@ -14,7 +14,10 @@
 #     with: { path: "${{ steps.mantle.outputs.path }}" }
 #
 # The record supplies its list views in `views` (views.py says what each
-# key means). The embedding model the search is built with is cached by its
+# key means). The record is exported with the luria mantle pins unless
+# `luria` names the record's own, a pip spec installed from `root` after
+# mantle (`-e .` for luria's own record, `luria==3.0.0` for a pinned one),
+# so a record that runs a newer luria than mantle's pin is read by it. The embedding model the search is built with is cached by its
 # pinned revision (mantle/search/models.py).
 name: mantle site
 description: Build a luria record into a static site that queries it in the browser.
@@ -25,6 +28,11 @@ inputs:
   views:
     description: The record's list views, relative to `root`.
     default: views.yaml
+  luria:
+    description: >-
+      A pip spec for the luria to export the record with, installed from
+      `root` after mantle; empty for the luria mantle pins.
+    default: ""
 outputs:
   path:
     description: The built site, a directory to publish as it is.
@@ -48,6 +56,12 @@ runs:
       run: |
         pip install -e .
         npm ci
+    - if: inputs.luria != ''
+      shell: bash
+      working-directory: ${{ inputs.root }}
+      env:
+        LURIA: ${{ inputs.luria }}
+      run: pip install $LURIA
     - id: build
       shell: bash
       env:
