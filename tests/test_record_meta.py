@@ -55,8 +55,10 @@ def test_a_field_with_no_groups_carries_none() -> None:
     assert tags and all("groups" not in v for v in tags)
 
 
-def test_the_site_title_is_the_records_own() -> None:
-    assert describe(MANTLE)["site"] == {"title": "mantle"}
+def test_the_site_title_is_the_repository_s_name() -> None:
+    """luria 3.0 has no `site.title` (luria ADR-178): the record's title is its repository's name, which
+    views.yaml `title` overrides when the site is built."""
+    assert describe(MANTLE)["site"] == {"title": MANTLE.name}
 
 
 def test_a_vocabulary_field_names_its_vocabulary_and_says_what_it_is() -> None:
@@ -77,15 +79,11 @@ schemes:
     title: Topics
     blurb: what an entry is about
     dir: record/topics.d
-    output: docs/topics
-    render: index
     fields:
       status: {vocabulary: statuses}
       slug: {unique: true}
   NOTE:
     dir: record/notes.d
-    output: docs/notes
-    render: index
     fields:
       status: {vocabulary: statuses}
       tags: {vocabulary: topics, many: true}
@@ -135,13 +133,16 @@ def test_generated_lists_what_luria_writes_as_its_templates_read_it() -> None:
     assert set(gen) == {"schemes", "journals", "chains", "views", "paths"}
     adr = next(s for s in gen["schemes"] if s["prefix"] == "ADR")
     assert set(adr) == {"prefix", "title", "dir", "output", "render"}
-    assert adr["output"] == "docs/decisions"
+    # luria 3.0 writes no scheme index (luria ADR-171): only a `render: document` scheme has an output.
+    assert adr["output"] == "" and adr["render"] == ""
+    dp = next(s for s in gen["schemes"] if s["prefix"] == "DP")
+    assert (dp["output"], dp["render"]) == ("docs/design-principles.md", "document")
     assert set(gen["paths"]) == {"reports", "record", "configuration"}
 
 
 def test_generated_is_the_given_records_not_the_current_one(tmp_path, monkeypatch) -> None:
     """record_meta runs from mantle's checkout over another record: what it lists is that record's."""
-    (tmp_path / "luria.yaml").write_text("schemes:\n  NOTE:\n    dir: notes\n    output: docs/notes\n")
+    (tmp_path / "luria.yaml").write_text("schemes:\n  NOTE:\n    dir: notes\n")
     (tmp_path / "notes").mkdir()
     monkeypatch.chdir(MANTLE)
     gen = describe(tmp_path)["generated"]
@@ -149,11 +150,12 @@ def test_generated_is_the_given_records_not_the_current_one(tmp_path, monkeypatc
 
 
 def test_a_scheme_names_its_successor_field_index_and_directory() -> None:
-    """What a value page links: the scheme's index (luria's `index_path`), its documents' directory, and the
-    field a retiring document names its successor in."""
+    """What a value page links: the scheme's index, its documents' directory, and the field a retiring document
+    names its successor in. luria 3.0 writes no index and names none, so a value page links the publication's
+    own (views.yaml `files.adr-index`)."""
     adr = describe(MANTLE)["schemes"]["ADR"]
     assert adr["successor"] == "superseded_by"
-    assert adr["index"] == "docs/decisions/README.md"
+    assert adr["index"] == ""
     assert adr["dir"] == "record/decisions.d"
 
 
@@ -169,7 +171,7 @@ def test_an_index_scheme_says_what_its_index_is_written_from() -> None:
     """luria's index page: the stub, the axis first and then the other grouped fields, the status legend the
     scheme declares, and where a view writes each field's value pages."""
     adr = describe(MANTLE)["schemes"]["ADR"]
-    assert adr["render"] == "index"
+    assert adr["render"] == ""  # luria 3.0: the index is mantle's scheme-index binding, not a `render:` key
     assert adr["stub"] == ("record/decisions.d/README.stub"
                            if (MANTLE / "record/decisions.d/README.stub").exists() else "")
     assert adr["axis"] == "tags" and adr["grouped"][0] == "tags" and "status" in adr["grouped"]

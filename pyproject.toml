@@ -9,7 +9,7 @@ requires-python = ">=3.12"
 # Pinned to the versions the build was checked with, so a release
 # elsewhere does not change a site build.
 dependencies = [
-  "luria==2.5.0",
+  "luria==3.0.0",
   "duckdb==2.0.1",
   "pyarrow==26.0.1",
   "omegaconf==2.4.0",

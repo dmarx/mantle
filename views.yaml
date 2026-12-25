@@ -27,12 +27,12 @@ fields:
   status:
     display: pill
     colors:
-      - group: citable
-        color: "#3b7d3a"
-      - group: undecided
-        color: "#b07d1a"
-      - values: [Superseded, Rejected]
-        color: "#8a8478"
+    - group: citable
+      color: "#3b7d3a"
+    - group: undecided
+      color: "#b07d1a"
+    - values: [Superseded, Rejected]
+      color: "#8a8478"
   tags:
     display: pill
     palette: categorical
@@ -50,6 +50,31 @@ hover: "{title}"
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
 terms: [tags]
+files:
+  adr-index:
+    layout: scheme-index
+    scheme: ADR
+    output: docs/decisions/README.md
+  sop-index:
+    layout: scheme-index
+    scheme: SOP
+    output: docs/procedures/README.md
+  tag-index:
+    layout: scheme-index
+    scheme: TAG
+    output: docs/tags/README.md
+  retro-index:
+    layout: scheme-index
+    scheme: RETRO
+    output: docs/retrospectives/README.md
+  postmortem-index:
+    layout: scheme-index
+    scheme: POSTMORTEM
+    output: docs/postmortems/README.md
+  devlog-books:
+    layout: journal-book
+    journal: devlog
+    output: docs/devlog
 # Optional: the fields search reads, by meaning and by keyword, between a
 # document's title and its body, in this order (ADR-021). Without it,
 # `[summary]`; `[]` reads title and body alone.
