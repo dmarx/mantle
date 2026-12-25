@@ -156,6 +156,11 @@ def _head(root: str | Path | None) -> dict[str, str]:
     return {"commit": out[0], "committed": datetime.fromisoformat(out[1]).isoformat()}
 
 
+def site_of(record: dict, spec: dict) -> dict:
+    """The site's own facts: the record's (its title), with views.yaml's `title` over it."""
+    return {**record.get("site", {}), **({"title": str(spec["title"])} if spec.get("title") else {})}
+
+
 def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
     """Which build of the record this is, for anything that answers from the site to say what its answer
     is as of: the commit the record's checkout (`root`) is at, with its date, and the export's own
@@ -257,7 +262,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
-    manifest = {"build": build_stamp(con, root), "site": record.get("site", {}), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
+    manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
                 "publication": publication, "hover": hover, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -118,7 +118,10 @@ def describe(root: Path) -> dict:
                             **({"code": m["code"]} if (m or {}).get("code") else {})}
                            for k, m in (values or {}).items()]
                     for name, values in cfg.vocabularies.items()}
-    return {"site": {"title": cfg.site.title}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
+    # luria 3.0 has no `site:` (its site is mantle's, luria ADR-171): the repository's name, which views.yaml
+    # `title` overrides.
+    site = getattr(cfg, "site", None)
+    return {"site": {"title": getattr(site, "title", None) or cfg.root.name}, "schemes": schemes, "chains": _chains(cfg), "patterns": _patterns(cfg),
             "generated": _generated(cfg), "vocabularies": vocabularies, "journals": _journals(cfg)}
 
 
