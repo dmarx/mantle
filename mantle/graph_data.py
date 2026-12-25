@@ -31,7 +31,8 @@ def fields_read(meta: dict) -> set[str]:
     """Every field a graph view reads from `vals`."""
     out = {f for c in meta["chains"].values() for f in [*c["facet_by"], c["invariant"]] if f}
     for p in meta["patterns"].values():
-        out |= set(p["facet_by"]) if p["output"] else set()
+        # Read whether or not luria names a page for it: from luria 3.0 an outline binding does (ADR-171).
+        out |= set(p["facet_by"])
         for path in [p.get("path"), *p.get("negations", [])]:
             out |= {k for n in (path or {}).get("nodes", []) for k, _ in n["props"]}
     return out - {"status"}
