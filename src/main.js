@@ -23,7 +23,8 @@ import { manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
-import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillsOf, siteTitle, viewNamed } from "./core/view.js";
+import { withoutTitle } from "./core/compose.js";
+import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -86,7 +87,8 @@ async function workLink({ field, value }) {
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
   const cards = el("ul", { class: "kinds" });
-  for (const v of manifest.views) {
+  // The docs are the site's other part (views.yaml `docs`), not a kind of record entry to browse.
+  for (const v of manifest.views.filter((x) => x.scheme !== manifest.docs?.scheme)) {
     const li = el("li", { "data-view": v.name, title: v.blurb });
     if (!v.n) li.classList.add("empty");
     const head = el("div", { class: "head" });
@@ -95,7 +97,7 @@ function renderViews(manifest) {
     li.append(head, el("span", { class: "scheme" }, v.scheme), el("p", { class: "about" }, v.blurb));
     cards.append(li);
   }
-  const nodes = [el("h1", {}, "Browse"),
+  const nodes = [el("h1", {}, manifest.docs ? "Record" : "Browse"),
     el("p", { class: "blurb" }, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), cards];
   if (manifest.graphs?.length) {
     const lines = el("table", { class: "views" });
@@ -266,16 +268,37 @@ async function renderList(db, state, manifest) {
 
 // The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
 // links, so its output is safe to set as innerHTML.
-function body(text, schemes) {
+function body(text, schemes, source = null) {
   const div = el("div", { class: "body" });
-  div.innerHTML = renderMarkdown(text, schemes);
+  div.innerHTML = renderMarkdown(text, schemes, source);
   return div;
+}
+
+// A page of the docs (views.yaml `docs`): the page itself, read as documentation rather than as a
+// record entry, so no facts and no relations. A link to a file the site does not publish opens where
+// the repository shows it, read from the page's source (docs.source_url).
+function renderDocsPage(doc, manifest) {
+  const { home, paths, sourceUrl } = manifest.docs;
+  const source = sourceUrl && paths[doc.code] ? { path: paths[doc.code], url: sourceUrl } : null;
+  // Titled by its title alone: the code is the record's address for the page, not part of its name.
+  const text = body(withoutTitle(doc.body), manifest.schemes, source);
+  const head = el("header", { class: "doc-head" });
+  if (doc.code !== home) {
+    const crumbs = el("p", { class: "crumbs" });
+    crumbs.append(el("a", { href: "#/docs" }, "Docs"), " / ", doc.title);
+    head.append(crumbs);
+  }
+  head.append(el("h1", {}, doc.title));
+  const article = el("article", { class: "docs-page" });
+  article.append(text);
+  return { title: doc.title, nodes: [head, article] };
 }
 
 async function renderDoc(db, { code }, manifest) {
   const [[doc], links] = await Promise.all([
     db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest))]);
   if (!doc) throw new Error(`no document has code \`${code}\``);
+  if (partOf({ kind: "doc", code }, manifest) === "docs") return renderDocsPage(doc, manifest);
   const head = el("header", { class: "doc-head" });
   const kind = manifest.views.find((v) => v.scheme === doc.scheme);
   const line = el("p", { class: "crumbs" });
@@ -566,6 +589,17 @@ async function render() {
     nearHere.dataset.code = route.code;
     nearHere.querySelector("span").textContent = route.code;
   } else nearHere.querySelector("input").checked = false;
+  // Which part the reader is in, where the site keeps its docs apart from its record (views.yaml `docs`).
+  const part = site ? partOf(route, site) : null;
+  const docsLink = document.querySelector("#bar nav a[data-part=docs]");
+  const recordLink = document.querySelector("#bar nav a[data-part=record]");
+  docsLink.hidden = !site?.docs;
+  recordLink.textContent = site?.docs ? "Record" : "Browse";
+  for (const a of [docsLink, recordLink]) {
+    if (a.dataset.part === part) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  main.dataset.part = part ?? "";
   document.title = pageTitle(page.title, site);
   document.querySelector("#bar .brand").textContent = siteTitle(site);
   content.replaceChildren(...page.nodes);

@@ -12,7 +12,10 @@
 // - a link to one of the site's routes (`#/page/...`) stays in the site;
 // - an external link opens in a new tab;
 // - any other relative link or image names a file this site does not
-//   publish, so it is shown as text that says so, never fetched.
+//   publish, so it is shown as text that says so, never fetched; unless the
+//   caller says where the body's source is and where its repository shows a
+//   file (a docs page, views.yaml `docs.source_url`), when the link is read
+//   from the source and opens there.
 import MarkdownIt from "markdown-it";
 
 const CODE_FILE = /(?:^|\/)([A-Z][A-Z0-9]*-[A-Za-z0-9]+)\.md(?:#.*)?$/;
@@ -81,6 +84,11 @@ function rewriteLinks(md) {
       env.closes.push("</a>");
       return `<a href="${esc(href)}" rel="noopener" target="_blank">`;
     }
+    const shown = env.source?.url && !href.startsWith("#") ? atSource(href, env.source) : null;
+    if (shown) {
+      env.closes.push("</a>");
+      return `<a href="${esc(shown)}" class="source" rel="noopener" target="_blank">`;
+    }
     env.closes.push("</span>");
     return `<span class="unpublished" title="not published here: ${esc(href)}">`;
   };
@@ -90,6 +98,21 @@ function rewriteLinks(md) {
     const alt = tok.children ? md.renderer.renderInlineAsText(tok.children, md.options, {}) : tok.content;
     return `<span class="unpublished" title="not published here: ${esc(tok.attrGet("src") ?? "")}">${esc(alt)}</span>`;
   };
+}
+
+/** A relative `href` written in the file at `source.path`, as the URL `source.url` shows it at. */
+export function atSource(href, source) {
+  const [path, ...fragment] = href.split("#");
+  const dir = source.path.includes("/") ? source.path.slice(0, source.path.lastIndexOf("/")) : "";
+  const out = [];
+  for (const part of `${dir}/${path}`.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") {
+      if (!out.length) return null; // above the repository: nothing there to show
+      out.pop();
+    } else out.push(part);
+  }
+  return `${source.url}${out.join("/")}${fragment.length ? `#${fragment.join("#")}` : ""}`;
 }
 
 const cache = new Map();
@@ -110,8 +133,11 @@ function parser(schemes, { linkify = false } = {}) {
   return cache.get(key);
 }
 
-/** A body as HTML, with bare codes of `schemes` linked. */
-export const renderMarkdown = (text, schemes) => parser(schemes).render(text, {});
+/**
+ * A body as HTML, with bare codes of `schemes` linked. `source` ({path, url}) is where the body was
+ * written and where its repository shows a file, for a link to a file the site does not publish.
+ */
+export const renderMarkdown = (text, schemes, source = null) => parser(schemes).render(text, source ? { source } : {});
 
 /**
  * A frontmatter value as inline HTML: a string as inline markdown, a list

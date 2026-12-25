@@ -53,6 +53,17 @@ terms: [tags]
 # search:
 #   fields: [summary]
 
+# `docs`: the record's documents that are the site's documentation, kept
+# apart from the record (docs_part.py). The site opens on `home`, a page of
+# them; the nav has a Docs and a Record part, and Record's lists leave the
+# docs out. A docs page reads as a page: no facts, no relations. With
+# `source_url`, a link in one to a file the site does not publish opens
+# where the repository shows it. This record has no docs.
+# docs:
+#   scheme: DOC
+#   home: DOC-001
+#   source_url: https://github.com/OWNER/REPO/blob/HEAD/
+
 # `manuscripts`: works written from the record, published beside it (ADR-023).
 # `dir` holds one folder per work, under the record's root; a work's chapters
 # are the markdown files directly in it whose names begin with a digit, in

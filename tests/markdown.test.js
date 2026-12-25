@@ -123,3 +123,18 @@ describe("renderField", () => {
     expect(renderField({ a: "<x>" }, SCHEMES)).toBe("{&quot;a&quot;:&quot;&lt;x&gt;&quot;}");
   });
 });
+
+describe("a docs page's links to files the site does not publish", () => {
+  const source = { path: "record/docs.d/DOC-005.md", url: "https://github.com/o/r/blob/HEAD/" };
+
+  it("opens them where the repository shows them, read from the page's source", () => {
+    const html = renderMarkdown("See [the config](../../luria/config.py#L10) and [ADR](../decisions.d/ADR-001.md).", ["ADR"], source);
+    expect(html).toContain('<a href="https://github.com/o/r/blob/HEAD/luria/config.py#L10" class="source" rel="noopener" target="_blank">the config</a>');
+    expect(html).toContain('<a href="#/doc/ADR-001" data-doc="ADR-001">ADR</a>');
+  });
+
+  it("still shows one above the repository, and every one without a source, as unpublished", () => {
+    expect(renderMarkdown("[x](../../../x.md)", [], source)).toContain('class="unpublished"');
+    expect(renderMarkdown("[x](../../luria/config.py)", [])).toContain('class="unpublished"');
+  });
+});
