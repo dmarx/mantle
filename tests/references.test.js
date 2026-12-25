@@ -62,3 +62,35 @@ describe("rebase", () => {
       "`DP-001` and [DP-001](record/principles.d/DP-001.md)\n\n```\nDP-001 [[ADR-013]]\n```");
   });
 });
+
+describe("rebase with documents a binding writes elsewhere", () => {
+  const docs = new Map([...paths, ["DOC-002", "record/docs.d/DOC-002.md"]]);
+  const published = new Map([["record/docs.d/DOC-002.md", "docs/how-to/ci.md"]]);
+  const from = { source: "record/docs.d/DOC-001.md", output: "docs/quickstart.md", paths: docs, published };
+
+  it("lands a code, a wikilink with its section, and a link to the source on the written file", () => {
+    expect(rebase("See DOC-002, [[DOC-002#inputs|the inputs]] and [CI](DOC-002.md#cache).", from)).toBe(
+      "See [DOC-002](how-to/ci.md), [the inputs](how-to/ci.md#inputs) and [CI](how-to/ci.md#cache).");
+  });
+
+  it("still lands a document no binding writes on its source", () => {
+    expect(rebase("DP-001", from)).toBe("[DP-001](../record/principles.d/DP-001.md)");
+  });
+
+  it("moves a link to a written document even when the frames are the same", () => {
+    const same = { ...from, output: "record/docs.d/x.md" };
+    expect(rebase("[CI](DOC-002.md)", same)).toBe("[CI](../../docs/how-to/ci.md)");
+  });
+});
+
+describe("rebase of a link whose label is code", () => {
+  it("rebases the target of a link labelled with a code span, and leaves a bare code span alone", () => {
+    expect(rebase("[`luria lint`](../../docs/cli.md#luria-lint) and `ADR-013`", frame))
+      .toBe("[`luria lint`](docs/cli.md#luria-lint) and `ADR-013`");
+  });
+
+  it("leaves a link inside a fenced block as written", () => {
+    const text = "```\n[`x`](../../docs/cli.md)\n```";
+    expect(rebase(text, frame)).toBe(text);
+  });
+});

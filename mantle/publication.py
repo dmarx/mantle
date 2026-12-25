@@ -18,6 +18,10 @@
         layout: value-page     # one file per value of a field (value-page.js)
         each: ADR.tags         # SCHEME.field
         output: docs/decisions/tags/{term}.md
+      docs:
+        layout: documents      # each document of a scheme, to the file it names (documents.js)
+        scheme: DOC
+        field: path            # optional: the frontmatter field naming the file (default `path`)
     queries:
       principles-in-force:     # the name a passage's `query:` gives
         select: documents      # documents of one scheme, as a list of links
@@ -41,7 +45,7 @@ from mantle.graph_sql import held_sql
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
-               "journal-book": {"output", "layout", "journal"}}
+               "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
               "sql": {"select", "sql", "layout", "columns", "item", "again", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
@@ -61,6 +65,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
     if extra:
         raise ValueError(f"files.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a "
                          f"{layout} binding; the keys are {', '.join(sorted(keys))}")
+    if layout == "documents":
+        return _documents(name, spec, record)
     output = str(spec.get("output") or "")
     if not output or output.startswith("/") or ".." in output.split("/"):
         raise ValueError(f"files.{name}: `output` must be a path relative to the record's root, not `{output}`")
@@ -73,6 +79,20 @@ def _file(name: str, spec: dict, record: dict) -> dict:
     if layout == "journal-book":
         return _journal_book(name, spec, output, record)
     return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
+
+
+def _documents(name: str, spec: dict, record: dict) -> dict:
+    """Each document of `scheme` written to the file its frontmatter's `field` names: where each one goes
+    is the document's to say, so it is read at publish time, and refused there by name (documents.js)."""
+    prefix = str(spec.get("scheme") or "")
+    if not prefix:
+        raise ValueError(f"files.{name}: a documents binding names no `scheme`: the scheme whose documents it writes")
+    if prefix not in record["schemes"]:
+        raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
+    field = str(spec.get("field") or "path")
+    if not re.fullmatch(r"[A-Za-z_][\w-]*", field):
+        raise ValueError(f"files.{name}: `field` names a frontmatter field, not `{field}`")
+    return {"name": name, "layout": "documents", "scheme": prefix, "field": field}
 
 
 def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:

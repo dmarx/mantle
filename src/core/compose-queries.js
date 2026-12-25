@@ -25,7 +25,9 @@ export function generatedList({ schemes, journals, chains, views, paths }, files
     ...journals.filter((j) => !ours.has(j.output)).map((j) => `- the ${j.title} books: \`${j.output}\``),
     ...chains.filter((c) => c.output).map((c) => `- the ${c.title} chain page: \`${c.output}\``),
     ...views.map((v) => `- the \`${v.name}\` view: \`${v.output}\``),
-    ...files.map((f) => `- the \`${f.name}\` file mantle writes: \`${f.output}\``),
+    ...files.map((f) => (f.layout === "documents"
+      ? `- the ${f.scheme} documents mantle writes (\`${f.name}\`), each to the file its \`${f.field}\` names`
+      : `- the \`${f.name}\` file mantle writes: \`${f.output}\``)),
     // luria 3.0 writes no status reports: its record meta names no path for them.
     ...(paths.reports ? [`- the status reports: \`${paths.reports}\``] : []),
     `- the record description: \`${paths.record}\``,

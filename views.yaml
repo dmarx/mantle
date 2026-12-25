@@ -86,6 +86,13 @@ terms: [tags]
 # one luria.yaml declares) into the directory `output` names, as `luria
 # index` does: a book per period, and a README with the current book first.
 # An entry's links are read in its book's frame, where luria links them.
+# A `documents` binding writes every document of `scheme:` to the file its
+# own frontmatter names (`path:`, or the field `field:` names), each laid out
+# as a composition rooted at itself, so a record's hand-written docs can be
+# documents of it and still be read where they always were. A reference to
+# one, by code or by a link to its source, lands on the written file from
+# every file mantle writes. Two documents on one file, or one naming a file
+# outside the record, are refused by name.
 # A passage's `preface:` lists passages laid out between its heading and its
 # body. A composition with `each: VOCABULARY` is written once per term, with
 # `{term}` in `output`, `{term.value}`, `{term.label}` and `{term.blurb}`
