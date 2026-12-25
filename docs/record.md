@@ -16,12 +16,12 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 
 | a code looks like | filed in | rendered to |
 |---|---|---|
-| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` + tag pages |
+| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` (an index mantle writes) |
 | `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
-| `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` + tag pages |
-| `TAG-001` | `record/tags.d/` | `docs/tags/README.md` + tag pages |
-| `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` + tag pages |
-| `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` + tag pages |
+| `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` (an index mantle writes) |
+| `TAG-001` | `record/tags.d/` | `docs/tags/README.md` (an index mantle writes) |
+| `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` (an index mantle writes) |
+| `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` (an index mantle writes) |
 
 ## What each family is
 
