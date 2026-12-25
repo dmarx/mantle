@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, pillOf, pillsOf, shardOf } from "../src/core/view.js";
+import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -21,6 +21,29 @@ const LIT = {
 const DP = { ...LIT, name: "DP", scheme: "DP", n: 0, filters: [] };
 const manifest = { pageSize: 50, shardRows: 100, documentShards: 4, views: [LIT, DP] };
 const list = (patch) => ({ kind: "list", view: "LIT", sort: "number", dir: "asc", page: 1, filter: null, ...patch });
+
+describe("a site with docs", () => {
+  const withDocs = () => ({ ...manifest, docs: { scheme: "DOC", home: "DOC-001", sourceUrl: "", paths: {} } });
+
+  it("opens on the docs' home, and keeps the record's lists at #/list", () => {
+    expect(parseRoute("", withDocs())).toEqual({ kind: "doc", code: "DOC-001" });
+    expect(parseRoute("#/", withDocs())).toEqual({ kind: "doc", code: "DOC-001" });
+    expect(parseRoute("#/docs", withDocs())).toEqual({ kind: "doc", code: "DOC-001" });
+    expect(parseRoute("#/list", withDocs())).toEqual({ kind: "views" });
+  });
+
+  it("refuses #/docs on a site with none", () => {
+    expect(() => parseRoute("#/docs", manifest)).toThrow("names no `docs`");
+  });
+
+  it("says which part a route is in", () => {
+    expect(partOf({ kind: "doc", code: "DOC-004" }, withDocs())).toBe("docs");
+    expect(partOf({ kind: "doc", code: "DOCX-4" }, withDocs())).toBe("record");
+    expect(partOf({ kind: "views" }, withDocs())).toBe("record");
+    expect(partOf({ kind: "search" }, withDocs())).toBe(null);
+    expect(partOf({ kind: "doc", code: "DOC-004" }, manifest)).toBe("record");
+  });
+});
 
 describe("parseRoute", () => {
   it("opens on the list of views", () => {

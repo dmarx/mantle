@@ -135,6 +135,8 @@
     .how pre { max-height: 24rem; overflow: auto; font-size: .8rem; background: var(--panel); padding: .5rem; }
     .graph li { margin: .1rem 0; }
     .unpublished { text-decoration: underline dotted; cursor: help; }
+    .docs-page { max-width: 46rem; }
+    a.source::after { content: " ↗"; font-size: .8em; }
 
     /* Search results. */
     .options { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
@@ -158,8 +160,8 @@
 </head>
 <body>
   <header id="bar">
-    <a class="brand" href="#/list">mantle</a>
-    <nav><a href="#/search">Search</a><a href="#/list" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
+    <a class="brand" href="#/">mantle</a>
+    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/search">Search</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
     <form id="search" role="search">
       <span class="field">
         <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">

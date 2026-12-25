@@ -79,9 +79,24 @@ export function viewNamed(manifest, name) {
  * index's `#/terms/<field>[/<value>]` (terms.js).
  * `#/literature…` is the LIT view, as the site's first route was.
  */
+/**
+ * Which part of the site a route is in: "docs" for a document of the docs scheme (views.yaml `docs`),
+ * "record" for any other page of the record, and null for a search, which reads both.
+ */
+export function partOf(route, manifest) {
+  if (route.kind === "search") return null;
+  const scheme = manifest.docs?.scheme;
+  return scheme && route.kind === "doc" && route.code.startsWith(`${scheme}-`) ? "docs" : "record";
+}
+
 export function parseRoute(hash, manifest) {
-  const raw = hash.replace(/^#/, "") || "/list";
+  // A site with docs (views.yaml `docs`) opens on their home; the record's lists are `#/list`.
+  const raw = hash.replace(/^#/, "") || (manifest.docs ? "/docs" : "/list");
   const [path, query = ""] = raw.split("?");
+  if (path === "/docs" || (path === "/" && manifest.docs)) {
+    if (!manifest.docs) throw new Error("this site has no docs: its views.yaml names no `docs`");
+    return { kind: "doc", code: manifest.docs.home };
+  }
   const doc = path.match(/^\/doc\/(.+)$/);
   if (doc) return { kind: "doc", code: decodeURIComponent(doc[1]) };
   if (path === "/list" || path === "/") return { kind: "views" };
