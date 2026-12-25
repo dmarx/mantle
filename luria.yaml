@@ -44,7 +44,6 @@ paths:
   docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
-  reports: docs/reports
 fragments:
   record/changelog.d: CHANGELOG.md
 journals:
@@ -66,8 +65,6 @@ schemes:
       rejected. It is superseded when the choice changes, and corrected in
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
-    output: docs/decisions
-    render: index
     successor: superseded_by
     fields:
       status:
@@ -81,8 +78,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check
-              read from `active` and `also_citable`
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -145,8 +141,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check
-              read from `active` and `also_citable`
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         many: true
         required: true
@@ -173,8 +168,6 @@ schemes:
       bumped and a history entry, whenever a run shows a step is wrong or missing; it is superseded
       only when the process itself is replaced.
     dir: record/procedures.d
-    output: docs/procedures
-    render: index
     successor: superseded_by
     fields:
       status:
@@ -188,8 +181,7 @@ schemes:
           citable:
             tags:
             - Active
-            blurb: the statuses a citation may lean on — what the built-in citation check
-              read from `active` and `also_citable`
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -225,8 +217,6 @@ schemes:
       Its slug is the tag's value; its title and summary are the tag's label and meaning
       (the adr-tags vocabulary is read off these documents, LU-ADR-156).
     dir: record/tags.d
-    output: docs/tags
-    render: index
     fields:
       status:
         vocabulary: statuses
@@ -256,8 +246,6 @@ schemes:
       the decisions its recommendations become. Something that went wrong and needs its own
       account is a POSTMORTEM.
     dir: record/retrospectives.d
-    output: docs/retrospectives
-    render: index
     references:
       reviews:
         label: Reviews
@@ -294,8 +282,7 @@ schemes:
           citable:
             tags:
             - Accepted
-            blurb: the statuses a citation may lean on — what the built-in citation check
-              read from `active` and `also_citable`
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -323,8 +310,6 @@ schemes:
       recommendations become decisions of their own, which it names in `prompted`. Rarer than a
       RETRO.
     dir: record/postmortems.d
-    output: docs/postmortems
-    render: index
     references:
       reviews:
         label: Reviews
@@ -361,8 +346,7 @@ schemes:
           citable:
             tags:
             - Accepted
-            blurb: the statuses a citation may lean on — what the built-in citation check
-              read from `active` and `also_citable`
+            blurb: the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`
       tags:
         vocabulary: adr-tags
         many: true
@@ -420,5 +404,4 @@ patterns:
   retired-citations:
     match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|TAG|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
     report: true
-    blurb: a citation of a document whose status is not `citable`, from any scanned file — the
-      built-in check, as it was
+    blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was

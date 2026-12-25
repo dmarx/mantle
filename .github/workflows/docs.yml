@@ -62,7 +62,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.generate.outputs.sha }}
+      sha: ${{ steps.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,6 +78,26 @@ jobs:
           # (LU-ADR-049) — only where merges serialize, which this job is.
           # Harmless if no scheme sets `allocate = "merge"`.
           concretize: "true"
+      # The pages over the record (each scheme's index, the devlog's books)
+      # are mantle's since luria 3.0 (LU-ADR-171): this checkout's own
+      # publish action writes what views.yaml binds, from the commit the
+      # repair just landed on, and they are committed the same way.
+      - uses: ./publish
+        with:
+          mode: write
+      # `add -A`: a new value's first page is a file git has never seen.
+      - id: publish
+        run: |
+          git add -A
+          if git diff --staged --quiet; then
+            echo "sha=${{ steps.generate.outputs.sha }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -qm "docs: publish mantle files [skip ci]"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   docs-lint:
     if: github.event_name == 'push'
