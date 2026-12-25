@@ -61,7 +61,20 @@ runs:
       working-directory: ${{ inputs.root }}
       env:
         LURIA: ${{ inputs.luria }}
-      run: pip install $LURIA
+      # A luria installed from the checkout (`-e .`, a path) takes its version from
+      # `git describe` as it installs. A shallow checkout, actions/checkout's default,
+      # has no tags to describe, so the version falls back to `0.1.dev1+g…` and the
+      # site's build stamp says so. The history is fetched first, so the record's
+      # workflow needs no `fetch-depth: 0`. A version from an index is already right.
+      run: |
+        case "$LURIA" in
+          -e*|.*|/*)
+            if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+              git fetch --quiet --unshallow --tags \
+                || echo "::warning::could not fetch the history luria's version is read from; the build stamp will show a 0.1.dev version"
+            fi ;;
+        esac
+        pip install $LURIA
     - id: build
       shell: bash
       env:
