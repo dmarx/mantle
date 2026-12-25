@@ -10,6 +10,8 @@
 const CODE = /(?<![\w[/#-])([A-Z][A-Z0-9]*-(?:\d+|tmp[a-z0-9]+))(?![\w\]-])/g;
 const WIKILINK = /\[\[([A-Z][A-Z0-9]*-(?:\d+|tmp[a-z0-9]+))(#[^|\]]*)?(?:\|([^\]]*))?\]\]/g;
 const LINK = /(!?\[[^\]]*\]\()([^)\s]+)(\))/g;
+// An HTML tag's `src` or `href` (a README's centred logo): a path in the source's frame, like a link's.
+const ATTRIBUTE = /(<[a-zA-Z][^>]*?\s(?:src|href)=")([^"]+)(")/g;
 const EXTERNAL = /^(?:[#/]|[A-Za-z][A-Za-z0-9+.-]*:)/;
 
 function normalize(path) {
@@ -64,12 +66,15 @@ export function rebase(text, { source, output, paths, site = null, published = n
     // Links first, so a code in a link's label or target is not linked again.
     const parts = [];
     let at = 0;
-    const re = new RegExp(`${WIKILINK.source}|${LINK.source}`, "g");
+    const re = new RegExp(`${WIKILINK.source}|${LINK.source}|${ATTRIBUTE.source}`, "g");
     for (const m of s.matchAll(re)) {
       parts.push({ bare: s.slice(at, m.index) });
       if (m[1] !== undefined) {
         const [whole, code, section = "", label] = m;
         parts.push({ done: paths.has(code) ? `[${label ?? code}](${toCode(code)}${section})` : whole });
+      } else if (m[7] !== undefined) {
+        const [open, target, close] = m.slice(7, 10);
+        parts.push({ done: EXTERNAL.test(target) ? m[0] : `${open}${rebased(target)}${close}` });
       } else {
         const [, open, target, close] = m.slice(3);
         // A site route (`#/page/...`) is the site's page: in a file it is written against the site (ADR-026).

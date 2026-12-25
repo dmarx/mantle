@@ -94,3 +94,12 @@ describe("rebase of a link whose label is code", () => {
     expect(rebase(text, frame)).toBe(text);
   });
 });
+
+describe("rebase of an HTML tag's path", () => {
+  it("rebases a relative src or href, and leaves an absolute one", () => {
+    const from = { source: "record/passages.d/SEC-7.md", output: "README.md", paths };
+    expect(rebase('<p align="center">\n  <img src="../../assets/logo.svg"\n       alt="Logo" width="480">\n</p>', from))
+      .toBe('<p align="center">\n  <img src="assets/logo.svg"\n       alt="Logo" width="480">\n</p>');
+    expect(rebase('<a href="https://x.org/a.md">x</a>', from)).toBe('<a href="https://x.org/a.md">x</a>');
+  });
+});
