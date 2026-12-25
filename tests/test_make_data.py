@@ -94,3 +94,11 @@ def test_a_publication_s_sql_reads_the_export_s_citations(tmp_path: Path) -> Non
     rows = duckdb.sql(f"SELECT * FROM '{tmp_path / 'citations.parquet'}'").fetchall()
     assert rows == [("a.md", 2, "ADR-9", 0, 0), ("a.md", 9, "ADR-1", 1, 1), ("b.py", 3, "ADR-1", 1, 0)]
     assert write_citations(con, {"files": []}, tmp_path / "none") == []
+
+
+def test_the_site_title_is_the_record_s_unless_views_yaml_names_one() -> None:
+    from mantle.make_data import site_of
+    record = {"site": {"title": "luria"}}
+    assert site_of(record, {}) == {"title": "luria"}
+    assert site_of(record, {"title": "Luria"}) == {"title": "Luria"}
+    assert site_of({}, {}) == {}

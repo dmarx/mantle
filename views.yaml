@@ -43,6 +43,9 @@ fields:
 # scheme may give its own under `schemes`, or `hover: null` for none.
 # Without it, links show no hover text.
 hover: "{title}"
+# Optional: the site's title, shown in its bar and its tab. Without it, the
+# record's (luria's `site.title` before 3.0, else the repository's name).
+# title: mantle
 # The site's own palettes, by name; mantle ships none.
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
