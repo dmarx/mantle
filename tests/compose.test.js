@@ -75,3 +75,16 @@ describe("compose", () => {
       .toThrow("B-1 lists preface SEC-404, which is no document here");
   });
 });
+
+describe("a passage with no heading", () => {
+  it("lays out no heading, and its preface and parts at its own depth", () => {
+    const e = {
+      "DOC-1": { code: "DOC-1", title: "Luria", heading: false, preface: ["SEC-9"],
+        body: "# DOC-1: Luria\n\nSite line.\n\n# Luria\n\nIntro.\n", parts: ["SEC-2"] },
+      "SEC-9": { code: "SEC-9", title: "Banner", heading: false, body: "# SEC-9: Banner\n\n<img>\n", query: "things" },
+      "SEC-2": entries["SEC-2"],
+    };
+    const src = { entry: (c) => e[c] ?? null, query: source.query };
+    expect(compose("DOC-1", src)).toBe("<img>\n\n- a\n- b\n\nSite line.\n\n# Luria\n\nIntro.\n\n# Rules\n\n- one\n- two\n");
+  });
+});

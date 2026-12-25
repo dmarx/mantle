@@ -122,7 +122,7 @@ export function composed(con, publication, { root, output = null, term = null })
     if (!row) return null;
     const fm = JSON.parse(row.frontmatter);
     return { code, title: row.title, body: linked(row.body, paths.get(code)),
-      parts: fm.parts ?? [], preface: fm.preface ?? [], query: fm.query ?? null };
+      parts: fm.parts ?? [], preface: fm.preface ?? [], query: fm.query ?? null, heading: fm.heading !== false };
   };
   const query = (name, _entry, t) => {
     const q = publication.queries[name];
