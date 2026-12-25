@@ -11,6 +11,12 @@ describe("documentsList", () => {
 });
 
 describe("generatedList", () => {
+  it("names a documents binding by its scheme, since each document names its own file", () => {
+    const gen = { schemes: [], journals: [], chains: [], views: [], paths: { record: "r.md", configuration: "c.md" } };
+    expect(generatedList(gen, [{ name: "docs", layout: "documents", scheme: "DOC", field: "path" }]).split("\n")[0])
+      .toBe("- the DOC documents mantle writes (`docs`), each to the file its `path` names");
+  });
+
   it("names no status reports where luria writes none (luria 3.0)", () => {
     const gen = { schemes: [], journals: [], chains: [], views: [],
       paths: { reports: "", record: "docs/record.md", configuration: "docs/configuration.md" } };

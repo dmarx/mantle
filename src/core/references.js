@@ -37,10 +37,12 @@ export function relativePath(fromDir, to) {
 function segments(text) {
   const out = [];
   // A fenced block, a code span, or an HTML comment: a directive in a comment names a code, it does not
-  // cite it, and luria's linking leaves comments as written.
-  const re = /(^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\2[^\n]*$)|(`+)[^`]*?\3|<!--[\s\S]*?-->/gm;
+  // cite it, and luria's linking leaves comments as written. A link is matched first and stays prose,
+  // so a code span in its label (`` [`luria lint`](cli.md) ``) does not hide its target.
+  const re = /(!?\[[^\]\n]*\]\([^)\s]+\))|(^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\3[^\n]*$)|(`+)[^`]*?\4|<!--[\s\S]*?-->/gm;
   let at = 0;
   for (const m of text.matchAll(re)) {
+    if (m[1] !== undefined) continue;
     out.push({ prose: true, text: text.slice(at, m.index) }, { prose: false, text: m[0] });
     at = m.index + m[0].length;
   }
@@ -48,11 +50,16 @@ function segments(text) {
   return out;
 }
 
-/** `text`, written in `source`, as it reads from `output`; `paths` maps a code to its file. */
-export function rebase(text, { source, output, paths, site = null }) {
+/**
+ * `text`, written in `source`, as it reads from `output`; `paths` maps a code to its file. `published`
+ * maps a document's source file to the file a `documents` binding writes it to (documents.js): a
+ * reference to that document, by code or by a link to its source, lands on the written file.
+ */
+export function rebase(text, { source, output, paths, site = null, published = null }) {
   const sourceDir = dirOf(source);
   const outDir = dirOf(output);
-  const toCode = (code) => relativePath(outDir, paths.get(code));
+  const at = (path) => published?.get(path) ?? path;
+  const toCode = (code) => relativePath(outDir, at(paths.get(code)));
   const prose = (s) => {
     // Links first, so a code in a link's label or target is not linked again.
     const parts = [];
@@ -75,10 +82,12 @@ export function rebase(text, { source, output, paths, site = null }) {
     return parts.map((p) => p.done ?? p.bare.replace(CODE, (c) => (paths.has(c) ? `[${c}](${toCode(c)})` : c))).join("");
   };
   const rebased = (target) => {
-    // Written in the frame it is read in, a target already resolves; its spelling is the author's.
-    if (sourceDir === outDir) return target;
     const [path, ...fragment] = target.split("#");
-    const resolved = path ? relativePath(outDir, normalize(sourceDir ? `${sourceDir}/${path}` : path)) : "";
+    const full = path ? normalize(sourceDir ? `${sourceDir}/${path}` : path) : "";
+    const moved = published?.has(full);
+    // Written in the frame it is read in, a target already resolves; its spelling is the author's.
+    if (sourceDir === outDir && !moved) return target;
+    const resolved = path ? relativePath(outDir, at(full)) : "";
     return resolved + (fragment.length ? `#${fragment.join("#")}` : "");
   };
   return segments(text).map((s) => (s.prose ? prose(s.text) : s.text)).join("");

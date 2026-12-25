@@ -316,3 +316,15 @@ def test_groups_is_a_table_with_no_rows_where_the_record_declares_no_group() -> 
 def test_a_table_may_not_shadow_groups_or_citations(name) -> None:
     with pytest.raises(ValueError, match=f"`{name}` is one of mantle's own tables"):
         resolve_publication({"tables": {name: "SELECT 1"}}, VOCAB)
+def test_a_documents_binding_writes_each_document_of_a_scheme_where_it_says() -> None:
+    """`documents`: where each one is written is the document's own `path` (documents.js), read at publish."""
+    [f] = resolve_publication({"files": {"docs": {"layout": "documents", "scheme": "DP"}}}, RECORD)["files"]
+    assert f == {"name": "docs", "layout": "documents", "scheme": "DP", "field": "path"}
+    [g] = resolve_publication({"files": {"docs": {"layout": "documents", "scheme": "DP", "field": "file"}}},
+                              RECORD)["files"]
+    assert g["field"] == "file"
+    for bad, why in (({}, "names no `scheme`"), ({"scheme": "NOPE"}, "not one of this record's"),
+                     ({"scheme": "DP", "output": "x.md"}, "`output` is not a key"),
+                     ({"scheme": "DP", "field": "a b"}, "names a frontmatter field")):
+        with pytest.raises(ValueError, match=why):
+            resolve_publication({"files": {"docs": {"layout": "documents", **bad}}}, RECORD)
