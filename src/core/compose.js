@@ -3,7 +3,8 @@
 // from its root down each passage's `parts:`, laid out as one markdown file.
 // A passage is its title as a heading at its depth, then its `preface:`
 // passages a level down, then its body, then the result of the query it
-// names, if any, then its parts a level down. A preface is what must come
+// names, if any (or of each query of a list it names, in order), then its
+// parts a level down. A preface is what must come
 // before a passage's own text, such as a brief's standing instructions.
 // Each block is trimmed, and blocks are joined by one blank line. A page laid
 // out once per term of a vocabulary fills the term into each title and body
@@ -41,10 +42,11 @@ export function compose(root, { entry, query }, term = null) {
     for (const p of e.preface ?? []) blocks.push(lay(p, depth + 1, [...path, code], "preface"));
     const body = fillTerm(withoutTitle(e.body ?? ""), term).trim();
     if (body) blocks.push(body);
-    if (e.query) {
-      const result = query(e.query, e, term);
+    // `query:` names one query, or a list of them laid out in order, such as a report's count and then its rows.
+    for (const name of [e.query ?? []].flat()) {
+      const result = query(name, e, term);
       if (result === null || result === undefined) {
-        throw new Error(`${code} names the query \`${e.query}\`, which this publication does not define`);
+        throw new Error(`${code} names the query \`${name}\`, which this publication does not define`);
       }
       if (result.trim()) blocks.push(result.trim());
     }

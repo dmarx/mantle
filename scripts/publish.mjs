@@ -63,6 +63,11 @@ async function open(data, vocabularies = {}, tables = {}) {
     db.registerFileBuffer("journal.entries.parquet", readFileSync(join(data, "journal.entries.parquet")));
     con.query("CREATE TABLE journal_entries AS SELECT * FROM 'journal.entries.parquet'");
   }
+  // The export's citation sites (make_data.write_citations), for a publication that runs SQL.
+  if (existsSync(join(data, "citations.parquet"))) {
+    db.registerFileBuffer("citations.parquet", readFileSync(join(data, "citations.parquet")));
+    con.query("CREATE TABLE citations AS SELECT * FROM 'citations.parquet'");
+  }
   con.query("CREATE TABLE terms (vocabulary VARCHAR, position INTEGER, value VARCHAR, label VARCHAR, blurb VARCHAR, code VARCHAR)");
   const rows = termsRows(vocabularies);
   for (let i = 0; i < rows.length; i += 500) {

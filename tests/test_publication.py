@@ -214,7 +214,7 @@ def test_a_publication_carries_the_record_s_vocabularies_for_the_terms_table() -
 def test_tables_are_named_sql_every_query_can_read() -> None:
     """`tables:` names SQL created as a table before any query runs, so queries share it, not copy it."""
     pub = resolve_publication({"tables": {"open_leads": "SELECT code FROM docs WHERE status IN :group(DP.in_force)"}}, VOCAB)
-    assert list(pub["tables"]) == ["held", "open_leads"]
+    assert list(pub["tables"]) == ["held", "groups", "open_leads"]
     assert pub["tables"]["open_leads"] == "SELECT code FROM docs WHERE status IN ('Active')"
 
 
@@ -291,3 +291,28 @@ def test_a_value_page_over_a_field_no_vocabulary_declares_is_open() -> None:
     [page] = resolve_publication(spec, RECORD)["files"]
     assert page["field"]["name"] == "tags" and page["field"]["closed"] is False
     assert page["field"]["values"] == [] and page["field"]["many"] is True
+
+
+def test_a_query_reads_each_scheme_s_status_groups_from_groups() -> None:
+    """`groups`: which group each value of a field is in, per scheme, so one query can select every scheme's
+    undecided documents in that scheme's own words (luria's pending-decisions, LU-ADR-171)."""
+    duckdb = pytest.importorskip("duckdb")
+    pub = resolve_publication({"queries": {"q": {"select": "sql", "sql": "SELECT 1", "layout": "list", "item": "x"}}}, VOCAB)
+    assert list(pub["tables"])[:2] == ["held", "groups"]
+    rows = duckdb.sql(pub["tables"]["groups"]).fetchall()
+    assert ("DP", "status", "in_force", "Active") in rows
+    assert all(len(r) == 4 for r in rows)
+
+
+def test_groups_is_a_table_with_no_rows_where_the_record_declares_no_group() -> None:
+    duckdb = pytest.importorskip("duckdb")
+    record = {"schemes": {"C": {"references": {}, "fields": {"status": {"values": [{"value": "Open"}]}}}}}
+    pub = resolve_publication({"queries": {"q": {"select": "sql", "sql": "SELECT 1", "layout": "list", "item": "x"}}}, record)
+    rel = duckdb.sql(pub["tables"]["groups"])
+    assert rel.columns == ["scheme", "field", "name", "value"] and rel.fetchall() == []
+
+
+@pytest.mark.parametrize("name", ["groups", "citations"])
+def test_a_table_may_not_shadow_groups_or_citations(name) -> None:
+    with pytest.raises(ValueError, match=f"`{name}` is one of mantle's own tables"):
+        resolve_publication({"tables": {name: "SELECT 1"}}, VOCAB)
