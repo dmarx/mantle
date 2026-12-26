@@ -10,6 +10,10 @@
         layout: scheme-index   # a scheme's index page (scheme-index.js)
         scheme: ADR
         output: docs/decisions/README.md
+      principles:
+        layout: scheme-document  # a scheme read as one page (scheme-document.js)
+        scheme: DP
+        output: docs/design-principles.md
       lineage:
         layout: chain          # a chain's lines (graph_sql.py, graph-layout.js)
         chain: lineage
@@ -43,7 +47,7 @@ import re
 from mantle.graph_sql import held_sql
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
-               "scheme-index": {"output", "layout", "scheme"},
+               "scheme-index": {"output", "layout", "scheme"}, "scheme-document": {"output", "layout", "scheme"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
                "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
@@ -74,6 +78,8 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _value_page(name, spec, output, record)
     if layout == "scheme-index":
         return _scheme_index(name, spec, output, record)
+    if layout == "scheme-document":
+        return _scheme_document(name, spec, output, record)
     if layout in ("chain", "outline"):
         return _graph(name, layout, spec, output, record)
     if layout == "journal-book":
@@ -222,6 +228,24 @@ def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
     return {"name": name, "output": output, "layout": "scheme-index",
             "scheme": {"prefix": prefix, **{k: scheme[k] for k in ("dir", "index", "successor", "axis", "legend", "stub")}},
             "fields": fields, "valuePages": dict(scheme["value_pages"])}
+
+
+def _scheme_of(name: str, spec: dict, record: dict, kind: str) -> tuple[str, dict]:
+    prefix = spec.get("scheme")
+    if not prefix:
+        raise ValueError(f"files.{name}: a {kind} names no `scheme`")
+    scheme = record["schemes"].get(prefix)
+    if scheme is None:
+        raise ValueError(f"files.{name}: scheme `{prefix}` is not one of this record's: {', '.join(record['schemes'])}")
+    return prefix, scheme
+
+
+def _scheme_document(name: str, spec: dict, output: str, record: dict) -> dict:
+    """A scheme read as one page, as luria's `render: document` wrote it (scheme-document.js): every
+    document's body in order, below the stub's prose."""
+    prefix, scheme = _scheme_of(name, spec, record, "scheme document")
+    return {"name": name, "output": output, "layout": "scheme-document",
+            "scheme": {"prefix": prefix, **{k: scheme[k] for k in ("dir", "successor", "influence", "stub")}}}
 
 
 def _journal_book(name: str, spec: dict, output: str, record: dict) -> dict:

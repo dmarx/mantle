@@ -48,7 +48,7 @@ function effective(field, raw) {
 }
 
 /** `Superseded — by [ADR-003](…); note`, the status as luria's index row shows it. */
-function status(fm, successor, link) {
+export function status(fm, successor, link) {
   const [value, ...rest] = String(fm.status ?? "").trim().split(NOTE);
   const note = String(fm.status_note ?? "").trim() || rest.join(" — ").trim();
   const codes = successor ? listOf(fm[successor]).map((c) => String(c).trim()).filter(Boolean) : [];

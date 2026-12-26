@@ -92,6 +92,9 @@ def describe(root: Path) -> dict:
             "dir": cfg.rel(s.dir),
             "index": cfg.rel(s.index_path) if s.render == "index" and hasattr(s, "index_path") else "",
             "successor": s.successor or "",
+            # What a scheme read as one page needs (scheme-document.js): the field naming what shaped each
+            # document, and where luria wrote the page for a `render: document` scheme.
+            "influence": s.influence or "", "output": cfg.rel(s.output) if s.output else "",
             # What luria's index page is written from (`adr_index.render_index`).
             "render": s.render or "", "stub": cfg.rel(s.stub) if s.stub.exists() else "",
             "axis": s.axis or "", "grouped": list(s.grouped_fields), "legend": _legend(s),

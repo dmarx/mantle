@@ -8,7 +8,7 @@ from mantle.publication import resolve_publication
 
 RECORD = {
     "schemes": {"DP": {"title": "Design principles", "dir": "record/principles.d", "index": "docs/dp/README.md",
-                       "successor": "superseded_by", "references": {}, "render": "index",
+                       "successor": "superseded_by", "influence": "influenced_by", "references": {}, "render": "index",
                        "stub": "record/principles.d/README.stub", "axis": "tags", "grouped": ["tags", "status"],
                        "legend": [{"value": "Active", "label": "Active", "blurb": "in force"}],
                        "value_pages": {"tags": "docs/dp/tags/{term}.md"}, "fields": {
@@ -64,11 +64,24 @@ def test_a_scheme_index_binding_carries_its_grouped_fields_and_value_pages() -> 
     assert f["valuePages"] == {"tags": "docs/dp/tags/{term}.md", "status": "docs/dp/status/{term}.md"}
 
 
+def test_a_scheme_document_binding_carries_what_the_page_is_written_from() -> None:
+    """The scheme's directory (a successor is linked from it), its successor and influence fields, and its
+    stub, whose prose the page keeps."""
+    spec = {"files": {"principles": {"layout": "scheme-document", "scheme": "DP",
+                                     "output": "docs/design-principles.md"}}}
+    [f] = resolve_publication(spec, RECORD)["files"]
+    assert f == {"name": "principles", "output": "docs/design-principles.md", "layout": "scheme-document",
+                 "scheme": {"prefix": "DP", "dir": "record/principles.d", "successor": "superseded_by",
+                            "influence": "influenced_by", "stub": "record/principles.d/README.stub"}}
+
+
 @pytest.mark.parametrize("spec, message", [
     ({"files": {"x": {"output": "docs/{term}/x.md", "layout": "value-page", "each": "DP.status"}}},
      "not in its directory"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index"}}}, "names no `scheme`"),
+    ({"files": {"x": {"output": "X.md", "layout": "scheme-document"}}}, "names no `scheme`"),
+    ({"files": {"x": {"output": "X.md", "layout": "scheme-document", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "value-page", "each": "DP.status"}}}, "`{term}`"),
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page", "each": "NOPE.status"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page", "each": "DP.colour"}}}, "`colour`"),

@@ -27,6 +27,7 @@ import { rebase, relativePath } from "../src/core/references.js";
 import { plainRow } from "../src/core/plain.js";
 import { valuePages } from "../src/core/value-page.js";
 import { schemeIndex } from "../src/core/scheme-index.js";
+import { schemeDocument } from "../src/core/scheme-document.js";
 import { chainMarkdown, fileLinks, outlineMarkdown } from "../src/core/graph-layout.js";
 import { books, bookText, indexText } from "../src/core/journal-book.js";
 import { placements } from "../src/core/documents.js";
@@ -225,9 +226,15 @@ export function outputs(con, publication, file, root = ".") {
     return [{ output: file.output, text: `${graphStamp(file)}\n\n${text}` }];
   }
   // The scheme's index order: numbered documents by number, then temporary ones by date and file.
-  const docs = rowsOf(con, `SELECT code, title, frontmatter FROM docs WHERE scheme = ${literal(file.scheme.prefix)}`)
+  const body = file.layout === "scheme-document" ? ", body" : "";
+  const docs = rowsOf(con, `SELECT code, title, frontmatter${body} FROM docs WHERE scheme = ${literal(file.scheme.prefix)}`)
     .map((d) => ({ ...d, frontmatter: JSON.parse(d.frontmatter), path: paths.get(d.code) }))
     .sort((a, b) => order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0);
+  if (file.layout === "scheme-document") {
+    // Like an index, the stub's own GENERATED marker is the page's, so no stamp is added.
+    const stub = file.scheme.stub ? readFileSync(join(root, file.scheme.stub), "utf8") : null;
+    return [{ output: file.output, text: schemeDocument(file, docs, stub, paths) }];
+  }
   if (file.layout === "scheme-index") {
     // The stub's prose is the page's, with its own GENERATED marker where luria's is, so no stamp is added.
     const stub = file.scheme.stub ? readFileSync(join(root, file.scheme.stub), "utf8") : null;
