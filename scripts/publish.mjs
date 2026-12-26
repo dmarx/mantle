@@ -28,6 +28,7 @@ import { plainRow } from "../src/core/plain.js";
 import { valuePages } from "../src/core/value-page.js";
 import { schemeIndex } from "../src/core/scheme-index.js";
 import { schemeDocument } from "../src/core/scheme-document.js";
+import { recordDescription } from "../src/core/record-description.js";
 import { chainMarkdown, fileLinks, outlineMarkdown } from "../src/core/graph-layout.js";
 import { books, bookText, indexText } from "../src/core/journal-book.js";
 import { placements } from "../src/core/documents.js";
@@ -210,6 +211,8 @@ export function outputs(con, publication, file, root = ".") {
     });
   }
   if (file.layout === "journal-book") return journalFiles(con, publication, file);
+  // The page carries luria's own marker, as the page it replaces did, so no stamp is added.
+  if (file.layout === "record-description") return [{ output: file.output, text: recordDescription(file.facts) }];
   if (file.layout === "documents") {
     // Each document laid out as a composition rooted at itself, at the file it names.
     return (publication.placed ??= placed(con, publication)).filter((p) => p.binding.name === file.name)

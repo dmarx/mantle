@@ -188,6 +188,22 @@ def write_journals(con: duckdb.DuckDBPyConnection, publication: dict, target: Pa
     return ["journal.entries.parquet"]
 
 
+def attach_descriptions(con: duckdb.DuckDBPyConnection, publication: dict) -> None:
+    """Each `record-description` binding's facts: the `record` row of the export's `descriptions`, as luria
+    worked it out (each scheme's contract, the kinds `luria new` files, the settings off its defaults), so
+    nothing here derives them again (luria ADR-180, item 4)."""
+    bound = [f for f in publication.get("files", []) if f.get("layout") == "record-description"]
+    if not bound:
+        return
+    try:
+        [(facts,)] = con.execute("SELECT facts FROM s.descriptions WHERE name = 'record'").fetchall()
+    except duckdb.CatalogException:
+        raise ValueError(f"files.{bound[0]['name']}: this export has no `descriptions` table to lay the "
+                         "record description out from; it is written by a luria newer than 3.0.0") from None
+    for f in bound:
+        f["facts"] = json.loads(facts)
+
+
 def write_citations(con: duckdb.DuckDBPyConnection, publication: dict, target: Path) -> list[str]:
     """`citations.parquet`: every citation site the export counts (path, line, code, whether the code resolves,
     whether a directive excuses it), for `scripts/publish.mjs` to load as `citations`, such as a query that
@@ -262,6 +278,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
+    attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
                 "publication": publication, "hover": hover, **({"docs": docs} if docs else {})}

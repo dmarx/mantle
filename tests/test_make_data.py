@@ -102,3 +102,21 @@ def test_the_site_title_is_the_record_s_unless_views_yaml_names_one() -> None:
     assert site_of(record, {}) == {"title": "luria"}
     assert site_of(record, {"title": "Luria"}) == {"title": "Luria"}
     assert site_of({}, {}) == {}
+
+
+def test_a_record_description_binding_carries_the_facts_luria_exported() -> None:
+    """The `record` row of the export's `descriptions`, worked out by luria, onto the binding that lays it
+    out (luria ADR-180, item 4). An export with no such table is refused by name: the page would
+    otherwise be written from nothing."""
+    import pytest
+    from mantle.make_data import attach_descriptions
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA s")
+    publication = {"files": [{"name": "record", "layout": "record-description", "output": "docs/record.md"}]}
+    with pytest.raises(ValueError, match="files.record: this export has no `descriptions`"):
+        attach_descriptions(con, publication)
+    attach_descriptions(con, {"files": [{"layout": "composition"}]})  # nothing bound, nothing asked
+    con.execute("CREATE TABLE s.descriptions (name TEXT, facts TEXT)")
+    con.execute("""INSERT INTO s.descriptions VALUES ('record', '{"schemes": [["a"]]}')""")
+    attach_descriptions(con, publication)
+    assert publication["files"][0]["facts"] == {"schemes": [["a"]]}
