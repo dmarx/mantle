@@ -113,10 +113,26 @@ def test_a_record_description_binding_carries_the_facts_luria_exported() -> None
     con = duckdb.connect()
     con.execute("CREATE SCHEMA s")
     publication = {"files": [{"name": "record", "layout": "record-description", "output": "docs/record.md"}]}
-    with pytest.raises(ValueError, match="files.record: this export has no `descriptions`"):
+    with pytest.raises(ValueError, match="files.record: this export has no `descriptions` table"):
         attach_descriptions(con, publication)
     attach_descriptions(con, {"files": [{"layout": "composition"}]})  # nothing bound, nothing asked
     con.execute("CREATE TABLE s.descriptions (name TEXT, facts TEXT)")
     con.execute("""INSERT INTO s.descriptions VALUES ('record', '{"schemes": [["a"]]}')""")
     attach_descriptions(con, publication)
     assert publication["files"][0]["facts"] == {"schemes": [["a"]]}
+
+
+def test_a_configuration_reference_is_refused_from_an_export_that_does_not_carry_one() -> None:
+    """luria exports the reference's facts only from its own tree, where its schema is."""
+    import pytest
+    from mantle.make_data import attach_descriptions
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA s")
+    con.execute("CREATE TABLE s.descriptions (name TEXT, facts TEXT)")
+    con.execute("""INSERT INTO s.descriptions VALUES ('record', '{}')""")
+    publication = {"files": [{"name": "cfg", "layout": "configuration-reference", "output": "docs/c.md"}]}
+    with pytest.raises(ValueError, match="no `configuration` description.*only from its own tree"):
+        attach_descriptions(con, publication)
+    con.execute("""INSERT INTO s.descriptions VALUES ('configuration', '{"sections": []}')""")
+    attach_descriptions(con, publication)
+    assert publication["files"][0]["facts"] == {"sections": []}
