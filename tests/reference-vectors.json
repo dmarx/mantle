@@ -1,0 +1,17 @@
+{
+ "_": "Which bare codes a file's text links: luria's `link --fix` (the rule `luria lint` judges by) and mantle's rebase must agree on each. Read by tests/references.test.js and tests/test_reference_vectors.py. Codes ADR-013 and DP-001 name documents; each case lists the codes its text links.",
+ "cases": [
+  {"text": "ADR-013.", "links": ["ADR-013"]},
+  {"text": "(ADR-013)", "links": ["ADR-013"]},
+  {"text": "[ADR-013 and DP-001]", "links": ["ADR-013", "DP-001"]},
+  {"text": "[a, ADR-013]", "links": ["ADR-013"]},
+  {"text": "ADR-013]", "links": ["ADR-013"]},
+  {"text": "[rests_on DP-001]", "links": ["DP-001"]},
+  {"text": "[grounds ADR-013; undercuts DP-001] (also: x)", "links": ["ADR-013", "DP-001"]},
+  {"text": "see [ADR-013] here", "links": ["ADR-013"]},
+  {"text": "[ADR-013]: https://example.org/", "links": []},
+  {"text": "`ADR-013`", "links": []},
+  {"text": "[ADR-013](ADR-013.md)", "links": ["ADR-013"]},
+  {"text": "[[ADR-013]]", "links": ["ADR-013"]}
+ ]
+}

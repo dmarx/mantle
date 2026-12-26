@@ -1,5 +1,6 @@
 // tests/references.test.js
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { relativePath, rebase } from "../src/core/references.js";
 
 const paths = new Map([["DP-001", "record/principles.d/DP-001.md"], ["ADR-013", "record/decisions.d/ADR-013.md"]]);
@@ -102,4 +103,17 @@ describe("rebase of an HTML tag's path", () => {
       .toBe('<p align="center">\n  <img src="assets/logo.svg"\n       alt="Logo" width="480">\n</p>');
     expect(rebase('<a href="https://x.org/a.md">x</a>', from)).toBe('<a href="https://x.org/a.md">x</a>');
   });
+});
+
+// The cases luria's own linker is held to as well (tests/test_reference_vectors.py): a code mantle leaves
+// bare where luria links it is a `luria lint` finding on every page that carries it.
+describe("rebase links the codes luria links", () => {
+  const { cases } = JSON.parse(readFileSync(new URL("./reference-vectors.json", import.meta.url), "utf8"));
+  const shared = new Map([["ADR-013", "ADR-013.md"], ["DP-001", "DP-001.md"]]);
+  const linkedCodes = (text) => [...text.matchAll(/\[([A-Z][A-Z0-9]*-\d+)\]\(/g)].map((m) => m[1]);
+  for (const { text, links } of cases) {
+    it(JSON.stringify(text), () => {
+      expect(linkedCodes(rebase(text, { source: "x.md", output: "x.md", paths: shared }))).toEqual(links);
+    });
+  }
 });

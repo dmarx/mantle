@@ -7,7 +7,11 @@
 // document here is left as written, never dropped. Code spans and fenced
 // blocks are text, not references. Pure, so it runs in the page and in Node.
 
-const CODE = /(?<![\w[/#-])([A-Z][A-Z0-9]*-(?:\d+|tmp[a-z0-9]+))(?![\w\]-])/g;
+// A bare code is linked inside brackets too, as luria's `link --fix` links it (`[rests_on DP-1]`,
+// `[DP-1]`): links and wikilinks are taken before bare codes are, so a bracket around one is prose.
+// A reference definition's label (`[DP-1]: url`) is left as written, as luria leaves it.
+// tests/reference-vectors.json holds this rule and luria's to the same cases.
+const CODE = /(?<![\w/#-])([A-Z][A-Z0-9]*-(?:\d+|tmp[a-z0-9]+))(?![\w-])(?!\]:)/g;
 const WIKILINK = /\[\[([A-Z][A-Z0-9]*-(?:\d+|tmp[a-z0-9]+))(#[^|\]]*)?(?:\|([^\]]*))?\]\]/g;
 const LINK = /(!?\[[^\]]*\]\()([^)\s]+)(\))/g;
 // An HTML tag's `src` or `href` (a README's centred logo): a path in the source's frame, like a link's.
