@@ -12,10 +12,10 @@
 // knows not to edit it and where its text lives. Without a flag it writes
 // each file under --root. With --check it writes nothing and exits 1 if any
 // file on disk differs from what it would write, printing the first
-// differing lines: the staleness check `luria index --check` was for these
-// files. --parity compares the same way below each side's first-line
-// GENERATED stamp, which is how a file luria still writes is checked
-// against the one mantle would (ADR-010 point 4).
+// differing lines: the staleness check `luria index --check` was, until
+// luria retired the command. --parity compares the same way below each
+// side's first-line GENERATED stamp, which is how a file luria still writes
+// is checked against the one mantle would (ADR-010 point 4).
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";

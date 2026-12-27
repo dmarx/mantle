@@ -235,7 +235,7 @@ OPEN_FIELD = {"closed": False, "many": True, "default": None, "values": []}
 
 
 def _scheme_index(name: str, spec: dict, output: str, record: dict) -> dict:
-    """A scheme's index page, as luria's `luria index` writes it. Its grouped fields come axis first; a field
+    """A scheme's index page, laid out as luria's `luria index` wrote it until 3.0. Its grouped fields come axis first; a field
     no vocabulary declares is open with no declared values, as luria reads it. `valuePages` is filled in by
     `resolve_publication`, which sees every binding."""
     prefix = spec.get("scheme")
