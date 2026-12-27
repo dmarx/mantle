@@ -146,9 +146,10 @@ def _generated(cfg) -> dict:
             "chains": [{"name": c.name, "title": c.title, "output": out} for c in cfg.chains.values()
                        if (out := _output(cfg, c))],
             "views": [{"name": v.name, "output": rel(v.output)} for v in getattr(cfg, "views", {}).values()],
-            # luria 3.0 writes no status reports (luria ADR-171): no `reports` path, so "".
-            "paths": {"reports": rel(getattr(cfg, "reports", None)), "record": rel(cfg.record_doc),
-                      "configuration": rel(cfg.config_doc)}}
+            # luria 3.0 writes no status reports (luria ADR-171), and once it retires `paths.docs` neither the
+            # record description nor the configuration reference (luria ADR-180): no path for any, so "".
+            "paths": {"reports": rel(getattr(cfg, "reports", None)), "record": rel(getattr(cfg, "record_doc", None)),
+                      "configuration": rel(getattr(cfg, "config_doc", None))}}
 
 
 def _chains(cfg) -> dict:

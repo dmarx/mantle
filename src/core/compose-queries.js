@@ -40,8 +40,10 @@ export function generatedList({ schemes, journals, chains, views, paths }, files
         : `- the \`${f.name}\` file mantle writes: \`${f.output}\``)),
     // luria 3.0 writes no status reports: its record meta names no path for them.
     ...(paths.reports ? [`- the status reports: \`${paths.reports}\``] : []),
-    ...(ours.has(paths.record) ? [] : [`- the record description: \`${paths.record}\``]),
-    ...(ours.has(paths.configuration) ? [] : [`- the configuration reference: \`${paths.configuration}\``]),
+    // Once luria retires `paths.docs` neither page has a path but its binding's (luria ADR-180).
+    ...(!paths.record || ours.has(paths.record) ? [] : [`- the record description: \`${paths.record}\``]),
+    ...(!paths.configuration || ours.has(paths.configuration) ? []
+      : [`- the configuration reference: \`${paths.configuration}\``]),
   ];
   return lines.join("\n");
 }
