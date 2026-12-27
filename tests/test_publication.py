@@ -350,3 +350,35 @@ def test_a_documents_binding_writes_each_document_of_a_scheme_where_it_says() ->
                      ({"scheme": "DP", "field": "a b"}, "names a frontmatter field")):
         with pytest.raises(ValueError, match=why):
             resolve_publication({"files": {"docs": {"layout": "documents", **bad}}}, RECORD)
+
+
+def test_a_docs_index_lists_the_pages_the_publication_writes() -> None:
+    """The docs map a fresh luria record used to hand-keep (luria's `docs/README.md` scaffold): every page
+    another binding writes, in binding order, titled and described from the record. Not itself, not a value
+    page (its index links it), not a `documents` binding (each document says where it goes)."""
+    record = {**RECORD, "journals": {"devlog": {"title": "Development log", "blurb": "dated notes", "granularity": "month",
+                                                "dir": "record/devlog.d"}}}
+    record["schemes"] = {"DP": {**RECORD["schemes"]["DP"], "blurb": "standing values"}}
+    spec = {"files": {
+        "docs-index": {"layout": "docs-index", "output": "docs/README.md"},
+        "dp-index": {"layout": "scheme-index", "scheme": "DP", "output": "docs/dp/README.md"},
+        "dp-tags": {"layout": "value-page", "each": "DP.tags", "output": "docs/dp/tags/{term}.md"},
+        "devlog-books": {"layout": "journal-book", "journal": "devlog", "output": "docs/devlog"},
+        "record": {"layout": "record-description", "output": "docs/record.md"},
+        "bootloader": {"output": "CLAUDE.md", "layout": "composition", "root": "SEC-001"},
+    }}
+    [f] = [f for f in resolve_publication(spec, record)["files"] if f["layout"] == "docs-index"]
+    assert f["output"] == "docs/README.md" and f["stub"] == ""
+    assert f["entries"] == [
+        {"label": "Design principles", "output": "docs/dp/README.md", "blurb": "standing values"},
+        {"label": "Development log", "output": "docs/devlog/README.md", "blurb": "dated notes"},
+        {"label": "The record", "output": "docs/record.md",
+         "blurb": "the shape this project gave its record: the document families, where each is filed, and what to type to file one"},
+        {"label": "bootloader", "output": "CLAUDE.md", "blurb": ""},
+    ]
+
+
+def test_a_docs_index_takes_a_stub() -> None:
+    spec = {"files": {"docs-index": {"layout": "docs-index", "output": "docs/README.md", "stub": "record/docs.stub"}}}
+    [f] = resolve_publication(spec, RECORD)["files"]
+    assert f["stub"] == "record/docs.stub" and f["entries"] == []

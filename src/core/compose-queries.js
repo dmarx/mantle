@@ -25,6 +25,7 @@ export function generatedList({ schemes, journals, chains, views, paths }, files
     "scheme-document": (f) => `the ${title(f.scheme?.prefix ?? f.scheme)} document`,
     "record-description": () => "the record description",
     "configuration-reference": () => "the configuration reference",
+    "docs-index": () => "the docs index",
   };
   const lines = [
     ...rendered.filter((s) => s.output).map((s) => `- the ${s.title || s.prefix} ${s.render === "index"
