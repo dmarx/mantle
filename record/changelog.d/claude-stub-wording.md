@@ -8,3 +8,10 @@
   unchanged. The configuration reference's italic line is luria's
   (`config_doc.STAMP`, carried in the export) and still names
   `luria index`.
+
+### Fixed
+
+- mantle's own record loads on luria 3.1.0, which its Docs workflow runs
+  from luria's `main`. `luria upgrade publication` bound the design
+  principles (`dp-document`) and the record description (`record`), and
+  deleted `paths.docs`, which 3.1 refuses (luria ADR-180).
