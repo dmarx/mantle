@@ -41,7 +41,6 @@ vocabularies:
         blurb: replaced by a later review of the same change, named in `superseded_by`
 issue_url: 'https://github.com/dmarx/mantle/issues/{n}'
 paths:
-  docs: docs
   decisions: record/decisions.d
   design_principles: docs/design-principles.md
 fragments:

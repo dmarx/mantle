@@ -186,3 +186,10 @@ files:
 #     select: documents
 #     scheme: DP
 #     group: in_force
+  dp-document:
+    layout: scheme-document
+    scheme: DP
+    output: docs/design-principles.md
+  record:
+    layout: record-description
+    output: docs/record.md

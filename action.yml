@@ -16,7 +16,7 @@
 # The record supplies its list views in `views` (views.py says what each
 # key means). The record is exported with the luria mantle pins unless
 # `luria` names the record's own, a pip spec installed from `root` after
-# mantle (`-e .` for luria's own record, `luria==3.0.0` for a pinned one),
+# mantle (`-e .` for luria's own record, `luria==3.1.0` for a pinned one),
 # so a record that runs a newer luria than mantle's pin is read by it. The embedding model the search is built with is cached by its
 # pinned revision (mantle/search/models.py).
 name: mantle site
