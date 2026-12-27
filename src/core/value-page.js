@@ -27,7 +27,7 @@ function normalize(path) {
 }
 
 /** Relative link targets in `text`, written from `fromDir`, as they read from `toDir`. */
-function rebaseLinks(text, fromDir, toDir) {
+export function rebaseLinks(text, fromDir, toDir) {
   const prefix = relativePath(toDir, `${fromDir}/x`).slice(0, -1);
   if (!prefix) return text;
   return text.replace(RELATIVE_LINK, (target) => {

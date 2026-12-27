@@ -17,6 +17,9 @@
       record:
         layout: record-description  # what this record is configured to be (record-description.js)
         output: docs/record.md
+      configuration:
+        layout: configuration-reference  # luria's schema, in luria's tree (configuration-reference.js)
+        output: docs/configuration.md
       lineage:
         layout: chain          # a chain's lines (graph_sql.py, graph-layout.js)
         chain: lineage
@@ -51,7 +54,7 @@ from mantle.graph_sql import held_sql
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"}, "scheme-document": {"output", "layout", "scheme"},
-               "record-description": {"output", "layout"},
+               "record-description": {"output", "layout"}, "configuration-reference": {"output", "layout"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
                "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
@@ -82,7 +85,7 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _value_page(name, spec, output, record)
     if layout == "scheme-index":
         return _scheme_index(name, spec, output, record)
-    if layout == "record-description":
+    if layout in ("record-description", "configuration-reference"):
         # The facts are the export's (make_data.attach_descriptions); views.yaml says only where the page goes.
         return {"name": name, "output": output, "layout": layout}
     if layout == "scheme-document":

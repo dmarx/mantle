@@ -188,20 +188,32 @@ def write_journals(con: duckdb.DuckDBPyConnection, publication: dict, target: Pa
     return ["journal.entries.parquet"]
 
 
+#: The row of the export's `descriptions` each layout is laid out from, and what to say when it is absent.
+DESCRIPTIONS = {
+    "record-description": ("record", "the record description"),
+    "configuration-reference": ("configuration", "luria's configuration reference, which luria exports only "
+                                                 "from its own tree"),
+}
+
+
 def attach_descriptions(con: duckdb.DuckDBPyConnection, publication: dict) -> None:
-    """Each `record-description` binding's facts: the `record` row of the export's `descriptions`, as luria
-    worked it out (each scheme's contract, the kinds `luria new` files, the settings off its defaults), so
-    nothing here derives them again (luria ADR-180, item 4)."""
-    bound = [f for f in publication.get("files", []) if f.get("layout") == "record-description"]
+    """Each binding's facts, from its row of the export's `descriptions`, as luria worked them out: for the
+    record description, each scheme's contract, the kinds `luria new` files and the settings off its
+    defaults; for the configuration reference, the schema's sections with the passages describing them.
+    Nothing here derives them again (luria ADR-180, item 4)."""
+    bound = [f for f in publication.get("files", []) if f.get("layout") in DESCRIPTIONS]
     if not bound:
         return
     try:
-        [(facts,)] = con.execute("SELECT facts FROM s.descriptions WHERE name = 'record'").fetchall()
+        rows = dict(con.execute("SELECT name, facts FROM s.descriptions").fetchall())
     except duckdb.CatalogException:
         raise ValueError(f"files.{bound[0]['name']}: this export has no `descriptions` table to lay the "
-                         "record description out from; it is written by a luria newer than 3.0.0") from None
+                         "page out from; it is written by a luria newer than 3.0.0") from None
     for f in bound:
-        f["facts"] = json.loads(facts)
+        name, what = DESCRIPTIONS[f["layout"]]
+        if name not in rows:
+            raise ValueError(f"files.{f['name']}: this export carries no `{name}` description, the facts of {what}")
+        f["facts"] = json.loads(rows[name])
 
 
 def write_citations(con: duckdb.DuckDBPyConnection, publication: dict, target: Path) -> list[str]:

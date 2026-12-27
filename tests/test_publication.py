@@ -89,6 +89,7 @@ def test_a_scheme_document_binding_carries_what_the_page_is_written_from() -> No
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index"}}}, "names no `scheme`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-document"}}}, "names no `scheme`"),
     ({"files": {"x": {"output": "X.md", "layout": "record-description", "scheme": "DP"}}}, "`scheme`"),
+    ({"files": {"x": {"output": "X.md", "layout": "configuration-reference", "root": "S"}}}, "`root`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-document", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "value-page", "each": "DP.status"}}}, "`{term}`"),
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page", "each": "NOPE.status"}}}, "scheme `NOPE`"),
