@@ -71,4 +71,25 @@ describe("generatedList", () => {
       "- the configuration reference: `docs/configuration.md`",
     ].join("\n"));
   });
+
+  it("names a page a binding writes once, as the binding, in the page's own words (luria ADR-180)", () => {
+    const gen = {
+      schemes: [{ prefix: "DP", title: "Design principles", dir: "record/principles.d", output: "docs/design-principles.md", render: "document" },
+        { prefix: "VP", title: "", dir: "record/values.d", output: "docs/values.md", render: "document" }],
+      journals: [], chains: [], views: [],
+      paths: { reports: "", record: "docs/record.md", configuration: "docs/configuration.md" },
+    };
+    const files = [
+      { name: "dp-document", layout: "scheme-document", scheme: "DP", output: "docs/design-principles.md" },
+      { name: "vp-document", layout: "scheme-document", scheme: "VP", output: "docs/values.md" },
+      { name: "record", layout: "record-description", output: "docs/record.md" },
+      { name: "configuration", layout: "configuration-reference", output: "docs/configuration.md" },
+    ];
+    expect(generatedList(gen, files)).toBe([
+      "- the Design principles document mantle writes (`dp-document`): `docs/design-principles.md`",
+      "- the VP document mantle writes (`vp-document`): `docs/values.md`",
+      "- the record description mantle writes (`record`): `docs/record.md`",
+      "- the configuration reference mantle writes (`configuration`): `docs/configuration.md`",
+    ].join("\n"));
+  });
 });
