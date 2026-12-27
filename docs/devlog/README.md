@@ -6,6 +6,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [26 Dec 23:57 — luria's configuration reference, laid out from its own record](2026-12.md#lurias-configuration-reference-laid-out-from-its-own-record)
+- [26 Dec 23:44 — The record description, laid out from luria's facts](2026-12.md#the-record-description-laid-out-from-lurias-facts)
+- [26 Dec 23:24 — A scheme read as one page, ported from luria](2026-12.md#a-scheme-read-as-one-page-ported-from-luria)
 - [26 Dec 08:17 — rebase disagreed with luria about a code before a bracket](2026-12.md#rebase-disagreed-with-luria-about-a-code-before-a-bracket)
 - [25 Dec 08:48 — mantle's record moves to luria 3.0](2026-12.md#mantles-record-moves-to-luria-30)
 - [24 Dec 20:55 — record-meta reads luria 3.0 without its view record](2026-12.md#record-meta-reads-luria-30-without-its-view-record)
@@ -51,9 +54,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-45 entries across 2 books, newest first.
+48 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 42 | 2026-12-20 | 2026-12-26 |
+| [2026-12](2026-12.md) | 45 | 2026-12-20 | 2026-12-26 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
