@@ -21,7 +21,8 @@ export function generatedList({ schemes, journals, chains, views, paths }, files
   const rendered = schemes.filter((s) => (s.render === "index" || s.render === "document") && !ours.has(s.output));
   const title = (prefix) => schemes.find((s) => s.prefix === prefix)?.title || prefix;
   const words = {
-    "scheme-document": (f) => `the ${title(f.scheme)} document`,
+    // publication.py hands a scheme-document binding its scheme resolved: `{prefix, dir, ...}`.
+    "scheme-document": (f) => `the ${title(f.scheme?.prefix ?? f.scheme)} document`,
     "record-description": () => "the record description",
     "configuration-reference": () => "the configuration reference",
   };

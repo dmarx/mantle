@@ -80,8 +80,11 @@ describe("generatedList", () => {
       paths: { reports: "", record: "docs/record.md", configuration: "docs/configuration.md" },
     };
     const files = [
-      { name: "dp-document", layout: "scheme-document", scheme: "DP", output: "docs/design-principles.md" },
-      { name: "vp-document", layout: "scheme-document", scheme: "VP", output: "docs/values.md" },
+      // A scheme-document binding carries its scheme resolved, as publication.py hands it over.
+      { name: "dp-document", layout: "scheme-document", scheme: { prefix: "DP", dir: "record/principles.d" },
+        output: "docs/design-principles.md" },
+      { name: "vp-document", layout: "scheme-document", scheme: { prefix: "VP", dir: "record/values.d" },
+        output: "docs/values.md" },
       { name: "record", layout: "record-description", output: "docs/record.md" },
       { name: "configuration", layout: "configuration-reference", output: "docs/configuration.md" },
     ];
