@@ -64,6 +64,13 @@ def test_a_scheme_index_binding_carries_its_grouped_fields_and_value_pages() -> 
     assert f["valuePages"] == {"tags": "docs/dp/tags/{term}.md", "status": "docs/dp/status/{term}.md"}
 
 
+def test_a_record_description_binding_is_its_output() -> None:
+    """The page's facts are the export's, attached by make_data; views.yaml names only where it goes."""
+    spec = {"files": {"record": {"layout": "record-description", "output": "docs/record.md"}}}
+    assert resolve_publication(spec, RECORD)["files"] == [
+        {"name": "record", "output": "docs/record.md", "layout": "record-description"}]
+
+
 def test_a_scheme_document_binding_carries_what_the_page_is_written_from() -> None:
     """The scheme's directory (a successor is linked from it), its successor and influence fields, and its
     stub, whose prose the page keeps."""
@@ -81,6 +88,7 @@ def test_a_scheme_document_binding_carries_what_the_page_is_written_from() -> No
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-index"}}}, "names no `scheme`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-document"}}}, "names no `scheme`"),
+    ({"files": {"x": {"output": "X.md", "layout": "record-description", "scheme": "DP"}}}, "`scheme`"),
     ({"files": {"x": {"output": "X.md", "layout": "scheme-document", "scheme": "NOPE"}}}, "scheme `NOPE`"),
     ({"files": {"x": {"output": "X.md", "layout": "value-page", "each": "DP.status"}}}, "`{term}`"),
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page", "each": "NOPE.status"}}}, "scheme `NOPE`"),

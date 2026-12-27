@@ -1,0 +1,317 @@
+[
+ {
+  "name": "luria",
+  "facts": {
+   "schema": "https://github.com/dmarx/luria/blob/main/docs/configuration.md",
+   "schemes": [
+    [
+     "`ADR-001`",
+     "`record/decisions.d/`",
+     "`docs/decisions/README.md` (an index mantle writes)"
+    ],
+    [
+     "`DP-001`",
+     "`record/principles.d/`",
+     "`docs/design-principles.md` (one page, read as a whole)"
+    ],
+    [
+     "`SEC-001`",
+     "`record/passages.d/`",
+     "`record/passages.d/README.md` (an index mantle writes)"
+    ],
+    [
+     "`DOC-001`",
+     "`record/docs.d/`",
+     "—"
+    ]
+   ],
+   "families": [
+    {
+     "prefix": "ADR",
+     "title": "Decisions",
+     "blurb": "A decision about how the project works, with the alternatives it rejected. It is superseded when the choice changes, and corrected in place, with its version bumped, when only a reason was wrong."
+    },
+    {
+     "prefix": "DP",
+     "title": "Design principles",
+     "blurb": "A standing value that decisions cite by number, stated as a claim someone could disagree with. Read as one page."
+    },
+    {
+     "prefix": "SEC",
+     "title": "Passages",
+     "blurb": "A passage of prose a composed file carries, such as a section of CLAUDE.md. A composite passage lists its parts in order; a derived passage names the query whose result follows its body. Their text is read only inside the files that compose them; the index here lists them."
+    },
+    {
+     "prefix": "DOC",
+     "title": "Documentation",
+     "blurb": "A page of the project's documentation: the README, a tutorial, a how-to, a concept. Each is written by mantle to the file its `path` names, which is where readers have always found it; this is its source."
+    }
+   ],
+   "contracts": [
+    {
+     "prefix": "ADR",
+     "lines": [
+      "`superseded_by` — required when `status` is `Superseded`, one or more `ADR` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.ADR.references.superseded_by)",
+      "`influenced_by` — optional, one or more `ADR` or `DP` codes when present (luria.yaml: schemes.ADR.references.influenced_by)",
+      "`status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)",
+      "`tags` — required, one or more of `record`, `mechanism`, `process`, `docs`, `load-bearing` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'decision-tags': values)",
+      "`undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*",
+      "`retired` — any of `Rejected`, `Superseded` (luria.yaml: schemes.ADR.fields.status.groups.retired) — *no longer in force — a citation of one is reported unless it also cites the successor*"
+     ]
+    },
+    {
+     "prefix": "DP",
+     "lines": [
+      "`superseded_by` — required when `status` is `Superseded`, one or more `DP` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.DP.references.superseded_by)",
+      "`influenced_by` — optional, one or more `ADR` codes when present (luria.yaml: schemes.DP.references.influenced_by)",
+      "`status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DP.fields.status; vocabulary 'statuses': values)",
+      "`tags` — required (luria.yaml: schemes.DP.fields.tags)",
+      "`in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*",
+      "`undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*",
+      "`retired` — any of `Rejected`, `Superseded` (luria.yaml: schemes.DP.fields.status.groups.retired) — *no longer in force — a citation of one is reported unless it also cites the successor*"
+     ]
+    },
+    {
+     "prefix": "SEC",
+     "lines": [
+      "`parts` — optional, one or more `SEC` codes when present (luria.yaml: schemes.SEC.references.parts)",
+      "`status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SEC.fields.status; vocabulary 'statuses': values)"
+     ]
+    },
+    {
+     "prefix": "DOC",
+     "lines": [
+      "`status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DOC.fields.status; vocabulary 'statuses': values)",
+      "`path` — required (luria.yaml: schemes.DOC.fields.path) — *The file mantle writes this page to, relative to the repository's root (views.yaml `files.docs`).*"
+     ]
+    }
+   ],
+   "journals": [
+    [
+     "`devlog`",
+     "`record/devlog.d/` `yyyy/mm/dd/hhmmss.md`",
+     "`docs/devlog/`",
+     "month",
+     "Development log"
+    ]
+   ],
+   "fragments": [
+    [
+     "`record/changelog.d/`",
+     "`CHANGELOG.md`",
+     "changelog"
+    ]
+   ],
+   "remotes": [
+    [
+     "`SG-DP-001`",
+     "strata-g",
+     "dmarx/strata-g",
+     "main"
+    ],
+    [
+     "`LU-DP-001`",
+     "luria",
+     "dmarx/luria",
+     "main"
+    ],
+    [
+     "`MA-ADR-001`",
+     "mantle",
+     "dmarx/mantle",
+     "main"
+    ],
+    [
+     "`NU-ADR-001`",
+     "nucleation",
+     "dmarx/nucleation",
+     "main"
+    ],
+    [
+     "`FX-ADR-001`",
+     "fixtures",
+     "—",
+     "main"
+    ]
+   ],
+   "filing": [
+    [
+     "`luria new --kind adr --title \"…\"`",
+     "a document in the `ADR` scheme, numbered for you"
+    ],
+    [
+     "`luria new --kind changelog --title \"…\"`",
+     "a fragment in `record/changelog.d/`"
+    ],
+    [
+     "`luria new --kind devlog --title \"…\"` — or just `luria new --title \"…\"`, the default kind",
+     "a dated entry in the `devlog` journal"
+    ],
+    [
+     "`luria new --kind doc --title \"…\"`",
+     "a document in the `DOC` scheme, numbered for you"
+    ],
+    [
+     "`luria new --kind dp --title \"…\"`",
+     "a document in the `DP` scheme, numbered for you"
+    ],
+    [
+     "`luria new --kind migration --title \"…\"`",
+     "a migration spec"
+    ],
+    [
+     "`luria new --kind sec --title \"…\"`",
+     "a document in the `SEC` scheme, numbered for you"
+    ]
+   ],
+   "settings": [
+    [
+     "`issue_url`",
+     "`https://github.com/dmarx/luria/issues/{n}`",
+     "*empty*"
+    ],
+    [
+     "`code.globs`",
+     "`luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md`",
+     "*empty*"
+    ],
+    [
+     "`patterns.retired-citations`",
+     "*3 keys set*",
+     "*unset*"
+    ],
+    [
+     "`roles.scanned`",
+     "*2 keys set*",
+     "*unset*"
+    ],
+    [
+     "`pending`",
+     "`undecided`",
+     "*empty*"
+    ],
+    [
+     "`lint.fail_on`",
+     "`workflow-temp-codes`",
+     "*empty*"
+    ],
+    [
+     "`include_records`",
+     "`examples/*`",
+     "*empty*"
+    ],
+    [
+     "`vocabularies.decision-tags`",
+     "*5 keys set*",
+     "*unset*"
+    ],
+    [
+     "`vocabularies.statuses`",
+     "*5 keys set*",
+     "*unset*"
+    ]
+   ]
+  },
+  "text": "# The record\n\n<!-- GENERATED by `luria index` — edit `luria.yaml`, not this file. -->\n\n*Generated by `luria index` from this project's `luria.yaml` — built, not edited. A table configured is a row here whether or not anyone remembered to describe it.*\n\nThis is the shape *this* project gave the record machinery: the document\nfamilies it named, where entries are filed, where views are rendered, and what\nto type to add one. It is a description of `luria.yaml` as configured, not of\nwhat `luria.yaml` can hold — for the key-by-key schema, with defaults and\nmeanings, see [Luria's configuration reference](https://github.com/dmarx/luria/blob/main/docs/configuration.md).\n\n## Referable documents\n\nA code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.\n\n| a code looks like | filed in | rendered to |\n|---|---|---|\n| `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` (an index mantle writes) |\n| `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |\n| `SEC-001` | `record/passages.d/` | `record/passages.d/README.md` (an index mantle writes) |\n| `DOC-001` | `record/docs.d/` | — |\n\n## What each family is\n\nA scheme's own account of itself, where it gives one — `title` and `blurb` on `schemes.X`. The table above says where a family's files live and how its codes are spelled; this says what the family is for, which is the part a reader needs first and the part a config could not previously state (#279).\n\n**`ADR`** — Decisions\n\nA decision about how the project works, with the alternatives it rejected. It is superseded when the choice changes, and corrected in place, with its version bumped, when only a reason was wrong.\n\n**`DP`** — Design principles\n\nA standing value that decisions cite by number, stated as a claim someone could disagree with. Read as one page.\n\n**`SEC`** — Passages\n\nA passage of prose a composed file carries, such as a section of CLAUDE.md. A composite passage lists its parts in order; a derived passage names the query whose result follows its body. Their text is read only inside the files that compose them; the index here lists them.\n\n**`DOC`** — Documentation\n\nA page of the project's documentation: the README, a tutorial, a how-to, a concept. Each is written by mantle to the file its `path` names, which is where readers have always found it; this is its source.\n\n## What an entry must carry\n\nEvery entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.\n\n**`ADR`**\n\n- `superseded_by` — required when `status` is `Superseded`, one or more `ADR` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.ADR.references.superseded_by)\n- `influenced_by` — optional, one or more `ADR` or `DP` codes when present (luria.yaml: schemes.ADR.references.influenced_by)\n- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.ADR.fields.status; vocabulary 'statuses': values)\n- `tags` — required, one or more of `record`, `mechanism`, `process`, `docs`, `load-bearing` (luria.yaml: schemes.ADR.fields.tags; vocabulary 'decision-tags': values)\n- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.ADR.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*\n- `retired` — any of `Rejected`, `Superseded` (luria.yaml: schemes.ADR.fields.status.groups.retired) — *no longer in force — a citation of one is reported unless it also cites the successor*\n\n**`DP`**\n\n- `superseded_by` — required when `status` is `Superseded`, one or more `DP` codes when present; forbidden when `status` is `Active` (luria.yaml: schemes.DP.references.superseded_by)\n- `influenced_by` — optional, one or more `ADR` codes when present (luria.yaml: schemes.DP.references.influenced_by)\n- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DP.fields.status; vocabulary 'statuses': values)\n- `tags` — required (luria.yaml: schemes.DP.fields.tags)\n- `in_force` — any of `Active` (luria.yaml: schemes.DP.fields.status.groups.in_force) — *a principle the record stands on, listed in the bootloader*\n- `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.DP.fields.status.groups.undecided) — *an open question; the pending-decisions report lists these*\n- `retired` — any of `Rejected`, `Superseded` (luria.yaml: schemes.DP.fields.status.groups.retired) — *no longer in force — a citation of one is reported unless it also cites the successor*\n\n**`SEC`**\n\n- `parts` — optional, one or more `SEC` codes when present (luria.yaml: schemes.SEC.references.parts)\n- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.SEC.fields.status; vocabulary 'statuses': values)\n\n**`DOC`**\n\n- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DOC.fields.status; vocabulary 'statuses': values)\n- `path` — required (luria.yaml: schemes.DOC.fields.path) — *The file mantle writes this page to, relative to the repository's root (views.yaml `files.docs`).*\n\n## Journals\n\nDated observations. An entry is true about the day it was written and is never revised or consumed — the books are a view over sources that stay, which is what makes a journal safe to write into without coordinating.\n\n| journal | entries filed at | books rendered to | one book per | titled |\n|---|---|---|---|---|\n| `devlog` | `record/devlog.d/` `yyyy/mm/dd/hhmmss.md` | `docs/devlog/` | month | Development log |\n\n## Fragment directories\n\nOne file per contribution, assembled into a single document and then consumed. The point is the absence of a shared file to conflict on: every contributor writes a new path.\n\n| directory | assembled into | style |\n|---|---|---|\n| `record/changelog.d/` | `CHANGELOG.md` | changelog |\n\n## Other projects this record cites\n\nA prefixed code reaches into another project's record, so a citation says whose decision it is at the point of use rather than leaving the reader to guess.\n\n| cited as | project | repository | ref |\n|---|---|---|---|\n| `SG-DP-001` | strata-g | dmarx/strata-g | main |\n| `LU-DP-001` | luria | dmarx/luria | main |\n| `MA-ADR-001` | mantle | dmarx/mantle | main |\n| `NU-ADR-001` | nucleation | dmarx/nucleation | main |\n| `FX-ADR-001` | fixtures | — | main |\n\n## Filing something new\n\nEvery kind this project scaffolds, straight from the dispatch table `luria new` itself uses.\n\n| command | files |\n|---|---|\n| `luria new --kind adr --title \"…\"` | a document in the `ADR` scheme, numbered for you |\n| `luria new --kind changelog --title \"…\"` | a fragment in `record/changelog.d/` |\n| `luria new --kind devlog --title \"…\"` — or just `luria new --title \"…\"`, the default kind | a dated entry in the `devlog` journal |\n| `luria new --kind doc --title \"…\"` | a document in the `DOC` scheme, numbered for you |\n| `luria new --kind dp --title \"…\"` | a document in the `DP` scheme, numbered for you |\n| `luria new --kind migration --title \"…\"` | a migration spec |\n| `luria new --kind sec --title \"…\"` | a document in the `SEC` scheme, numbered for you |\n\n## Settings this project changed\n\nEverything not listed here is at Luria's default.\n\n| key | this project | Luria's default |\n|---|---|---|\n| `issue_url` | `https://github.com/dmarx/luria/issues/{n}` | *empty* |\n| `code.globs` | `luria/*.py`, `tests/*.py`, `.github/workflows/*.yml`, `actions/**/*.yml`, `template/**/*.yml`, `template/**/*.md`, `template/**/*.stub`, `examples/**/*.yaml`, `extensions/**/*.py`, `extensions/**/*.md` | *empty* |\n| `patterns.retired-citations` | *3 keys set* | *unset* |\n| `roles.scanned` | *2 keys set* | *unset* |\n| `pending` | `undecided` | *empty* |\n| `lint.fail_on` | `workflow-temp-codes` | *empty* |\n| `include_records` | `examples/*` | *empty* |\n| `vocabularies.decision-tags` | *5 keys set* | *unset* |\n| `vocabularies.statuses` | *5 keys set* | *unset* |\n"
+ },
+ {
+  "name": "empty",
+  "facts": {
+   "schema": "https://github.com/dmarx/luria/blob/main/docs/configuration.md",
+   "schemes": [],
+   "families": [],
+   "contracts": [],
+   "journals": [],
+   "fragments": [],
+   "remotes": [],
+   "filing": [],
+   "settings": []
+  },
+  "text": "# The record\n\n<!-- GENERATED by `luria index` — edit `luria.yaml`, not this file. -->\n\n*Generated by `luria index` from this project's `luria.yaml` — built, not edited. A table configured is a row here whether or not anyone remembered to describe it.*\n\nThis is the shape *this* project gave the record machinery: the document\nfamilies it named, where entries are filed, where views are rendered, and what\nto type to add one. It is a description of `luria.yaml` as configured, not of\nwhat `luria.yaml` can hold — for the key-by-key schema, with defaults and\nmeanings, see [Luria's configuration reference](https://github.com/dmarx/luria/blob/main/docs/configuration.md).\n\n## Referable documents\n\nA code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.\n\n*None configured.*\n\n## What an entry must carry\n\nEvery entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.\n\n*Nothing beyond the standard fields — `status`, `title`, `tags`, `date`. A scheme asks for more with `requires`, `references` and field `groups`; see the [schema](https://github.com/dmarx/luria/blob/main/docs/configuration.md).*\n\n## Journals\n\nDated observations. An entry is true about the day it was written and is never revised or consumed — the books are a view over sources that stay, which is what makes a journal safe to write into without coordinating.\n\n*None configured.*\n\n## Fragment directories\n\nOne file per contribution, assembled into a single document and then consumed. The point is the absence of a shared file to conflict on: every contributor writes a new path.\n\n*None configured.*\n\n## Other projects this record cites\n\nA prefixed code reaches into another project's record, so a citation says whose decision it is at the point of use rather than leaving the reader to guess.\n\n*None configured.*\n\n## Filing something new\n\nEvery kind this project scaffolds, straight from the dispatch table `luria new` itself uses.\n\n*None configured.*\n\n## Settings this project changed\n\nEverything not listed here is at Luria's default.\n\n*Every setting is at its default — the record's shape is entirely in the families above. See the [schema](https://github.com/dmarx/luria/blob/main/docs/configuration.md) for what else can be set.*\n"
+ },
+ {
+  "name": "edge",
+  "facts": {
+   "schema": "https://github.com/dmarx/luria/blob/main/docs/configuration.md",
+   "schemes": [
+    [
+     "`A-001`",
+     "`a/`",
+     "x | y"
+    ]
+   ],
+   "families": [
+    {
+     "prefix": "A",
+     "title": "Alpha",
+     "blurb": "About A."
+    },
+    {
+     "prefix": "B",
+     "title": "",
+     "blurb": "Only blurb."
+    },
+    {
+     "prefix": "C",
+     "title": "Only title",
+     "blurb": ""
+    }
+   ],
+   "contracts": [
+    {
+     "prefix": "A",
+     "lines": [
+      "one",
+      "two"
+     ]
+    },
+    {
+     "prefix": "B",
+     "lines": [
+      "three"
+     ]
+    }
+   ],
+   "journals": [],
+   "fragments": [],
+   "remotes": [],
+   "filing": [],
+   "settings": [
+    [
+     "`k`",
+     "`v`",
+     "*unset*"
+    ]
+   ]
+  },
+  "text": "# The record\n\n<!-- GENERATED by `luria index` — edit `luria.yaml`, not this file. -->\n\n*Generated by `luria index` from this project's `luria.yaml` — built, not edited. A table configured is a row here whether or not anyone remembered to describe it.*\n\nThis is the shape *this* project gave the record machinery: the document\nfamilies it named, where entries are filed, where views are rendered, and what\nto type to add one. It is a description of `luria.yaml` as configured, not of\nwhat `luria.yaml` can hold — for the key-by-key schema, with defaults and\nmeanings, see [Luria's configuration reference](https://github.com/dmarx/luria/blob/main/docs/configuration.md).\n\n## Referable documents\n\nA code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.\n\n| a code looks like | filed in | rendered to |\n|---|---|---|\n| `A-001` | `a/` | x \\| y |\n\n## What each family is\n\nA scheme's own account of itself, where it gives one — `title` and `blurb` on `schemes.X`. The table above says where a family's files live and how its codes are spelled; this says what the family is for, which is the part a reader needs first and the part a config could not previously state (#279).\n\n**`A`** — Alpha\n\nAbout A.\n\n**`B`**\n\nOnly blurb.\n\n**`C`** — Only title\n\n## What an entry must carry\n\nEvery entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.\n\n**`A`**\n\n- one\n- two\n\n**`B`**\n\n- three\n\n## Journals\n\nDated observations. An entry is true about the day it was written and is never revised or consumed — the books are a view over sources that stay, which is what makes a journal safe to write into without coordinating.\n\n*None configured.*\n\n## Fragment directories\n\nOne file per contribution, assembled into a single document and then consumed. The point is the absence of a shared file to conflict on: every contributor writes a new path.\n\n*None configured.*\n\n## Other projects this record cites\n\nA prefixed code reaches into another project's record, so a citation says whose decision it is at the point of use rather than leaving the reader to guess.\n\n*None configured.*\n\n## Filing something new\n\nEvery kind this project scaffolds, straight from the dispatch table `luria new` itself uses.\n\n*None configured.*\n\n## Settings this project changed\n\nEverything not listed here is at Luria's default.\n\n| key | this project | Luria's default |\n|---|---|---|\n| `k` | `v` | *unset* |\n"
+ },
+ {
+  "name": "one",
+  "facts": {
+   "schema": "https://github.com/dmarx/luria/blob/main/docs/configuration.md",
+   "schemes": [],
+   "families": [
+    {
+     "prefix": "Z",
+     "title": "Zed",
+     "blurb": ""
+    }
+   ],
+   "contracts": [
+    {
+     "prefix": "Z",
+     "lines": [
+      "l"
+     ]
+    }
+   ],
+   "journals": [],
+   "fragments": [],
+   "remotes": [],
+   "filing": [],
+   "settings": []
+  },
+  "text": "# The record\n\n<!-- GENERATED by `luria index` — edit `luria.yaml`, not this file. -->\n\n*Generated by `luria index` from this project's `luria.yaml` — built, not edited. A table configured is a row here whether or not anyone remembered to describe it.*\n\nThis is the shape *this* project gave the record machinery: the document\nfamilies it named, where entries are filed, where views are rendered, and what\nto type to add one. It is a description of `luria.yaml` as configured, not of\nwhat `luria.yaml` can hold — for the key-by-key schema, with defaults and\nmeanings, see [Luria's configuration reference](https://github.com/dmarx/luria/blob/main/docs/configuration.md).\n\n## Referable documents\n\nA code — `ADR-012` — resolves to a document, and every reference to it in this repository is checked. `luria lint` fails on a bare code that was never linked; `luria link --fix` writes the link so nobody has to know where the document renders.\n\n*None configured.*\n\n## What each family is\n\nA scheme's own account of itself, where it gives one — `title` and `blurb` on `schemes.X`. The table above says where a family's files live and how its codes are spelled; this says what the family is for, which is the part a reader needs first and the part a config could not previously state (#279).\n\n**`Z`** — Zed\n\n## What an entry must carry\n\nEvery entry carries `title` and `date`. Everything else is listed below rather than assumed: `status` and the axis are controlled fields the scheme declares, and every relation — the successor a retiring document names included — is a reference the scheme declares, with the conditions it states (ADR-071, ADR-125). What each scheme's entries must carry, compiled from `luria.yaml` into the contract `luria lint` checks, with where each obligation was declared. A finding cites the same line.\n\n**`Z`**\n\n- l\n\n## Journals\n\nDated observations. An entry is true about the day it was written and is never revised or consumed — the books are a view over sources that stay, which is what makes a journal safe to write into without coordinating.\n\n*None configured.*\n\n## Fragment directories\n\nOne file per contribution, assembled into a single document and then consumed. The point is the absence of a shared file to conflict on: every contributor writes a new path.\n\n*None configured.*\n\n## Other projects this record cites\n\nA prefixed code reaches into another project's record, so a citation says whose decision it is at the point of use rather than leaving the reader to guess.\n\n*None configured.*\n\n## Filing something new\n\nEvery kind this project scaffolds, straight from the dispatch table `luria new` itself uses.\n\n*None configured.*\n\n## Settings this project changed\n\nEverything not listed here is at Luria's default.\n\n*Every setting is at its default — the record's shape is entirely in the families above. See the [schema](https://github.com/dmarx/luria/blob/main/docs/configuration.md) for what else can be set.*\n"
+ }
+]

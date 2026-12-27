@@ -14,6 +14,9 @@
         layout: scheme-document  # a scheme read as one page (scheme-document.js)
         scheme: DP
         output: docs/design-principles.md
+      record:
+        layout: record-description  # what this record is configured to be (record-description.js)
+        output: docs/record.md
       lineage:
         layout: chain          # a chain's lines (graph_sql.py, graph-layout.js)
         chain: lineage
@@ -48,6 +51,7 @@ from mantle.graph_sql import held_sql
 
 LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"}, "scheme-document": {"output", "layout", "scheme"},
+               "record-description": {"output", "layout"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
                "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
@@ -78,6 +82,9 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _value_page(name, spec, output, record)
     if layout == "scheme-index":
         return _scheme_index(name, spec, output, record)
+    if layout == "record-description":
+        # The facts are the export's (make_data.attach_descriptions); views.yaml says only where the page goes.
+        return {"name": name, "output": output, "layout": layout}
     if layout == "scheme-document":
         return _scheme_document(name, spec, output, record)
     if layout in ("chain", "outline"):
