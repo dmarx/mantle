@@ -217,3 +217,11 @@ def test_generated_reads_the_config_not_luria_s_view_record(monkeypatch) -> None
     monkeypatch.setitem(sys.modules, "luria.views", None)
     monkeypatch.delattr(luria, "views")
     assert describe(MANTLE)["generated"] == said
+
+
+def test_a_scheme_names_its_influence_field_and_output() -> None:
+    """What a scheme read as one page needs: the field naming what shaped each document (none declared in
+    mantle's record), and where luria wrote the page (its design principles, `render: document`)."""
+    dp = describe(MANTLE)["schemes"]["DP"]
+    assert dp["influence"] == ""
+    assert dp["output"] == "docs/design-principles.md"
