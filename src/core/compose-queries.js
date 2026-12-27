@@ -16,8 +16,15 @@ export function documentsList(rows, link) {
 export function generatedList({ schemes, journals, chains, views, paths }, files = []) {
   // Only what luria still writes: a scheme it renders (`document`, or before luria 3.0 `index`), a chain
   // page it writes, and a journal's books no binding here writes in its place (luria ADR-171).
-  const rendered = schemes.filter((s) => s.render === "index" || s.render === "document");
+  // A page a binding here writes is named once, as the binding (luria ADR-180).
   const ours = new Set(files.map((f) => f.output));
+  const rendered = schemes.filter((s) => (s.render === "index" || s.render === "document") && !ours.has(s.output));
+  const title = (prefix) => schemes.find((s) => s.prefix === prefix)?.title || prefix;
+  const words = {
+    "scheme-document": (f) => `the ${title(f.scheme)} document`,
+    "record-description": () => "the record description",
+    "configuration-reference": () => "the configuration reference",
+  };
   const lines = [
     ...rendered.filter((s) => s.output).map((s) => `- the ${s.title || s.prefix} ${s.render === "index"
       ? "index and its per-value pages" : "document"}: \`${s.output}\``),
@@ -27,11 +34,12 @@ export function generatedList({ schemes, journals, chains, views, paths }, files
     ...views.map((v) => `- the \`${v.name}\` view: \`${v.output}\``),
     ...files.map((f) => (f.layout === "documents"
       ? `- the ${f.scheme} documents mantle writes (\`${f.name}\`), each to the file its \`${f.field}\` names`
-      : `- the \`${f.name}\` file mantle writes: \`${f.output}\``)),
+      : words[f.layout] ? `- ${words[f.layout](f)} mantle writes (\`${f.name}\`): \`${f.output}\``
+        : `- the \`${f.name}\` file mantle writes: \`${f.output}\``)),
     // luria 3.0 writes no status reports: its record meta names no path for them.
     ...(paths.reports ? [`- the status reports: \`${paths.reports}\``] : []),
-    `- the record description: \`${paths.record}\``,
-    `- the configuration reference: \`${paths.configuration}\``,
+    ...(ours.has(paths.record) ? [] : [`- the record description: \`${paths.record}\``]),
+    ...(ours.has(paths.configuration) ? [] : [`- the configuration reference: \`${paths.configuration}\``]),
   ];
   return lines.join("\n");
 }
