@@ -199,24 +199,18 @@ def test_journals_are_described_as_a_book_layout_needs_them() -> None:
     assert devlog["title"] and isinstance(devlog["blurb"], str)
 
 
-def test_generated_reads_the_config_not_luria_s_view_record(monkeypatch) -> None:
-    """luria 3.0 has no `views` module (luria ADR-171): `generated` is read off the config, and says what luria
-    2.x's view record said."""
-    import sys
-    from luria import config, views
-    with config.rooted(MANTLE):
-        record = views._Record(MANTLE / "CLAUDE.md")
-        paths = record.paths()
-        said = {"schemes": [{"prefix": s.prefix, "title": s.title or s.prefix, "dir": s.dir, "output": s.output,
-                             "render": s.render} for s in record.schemes()],
-                "journals": [{"name": j.name, "title": j.title, "output": j.output} for j in record.journals()],
-                "chains": [{"name": c.name, "title": c.title, "output": c.output} for c in record.chains()],
-                "views": [{"name": v.name, "output": v.output} for v in record.views()],
-                "paths": {"reports": paths.reports, "record": paths.record, "configuration": paths.configuration}}
-    import luria
-    monkeypatch.setitem(sys.modules, "luria.views", None)
-    monkeypatch.delattr(luria, "views")
-    assert describe(MANTLE)["generated"] == said
+def test_generated_reads_the_config_not_luria_s_view_record() -> None:
+    """luria 3.1 has no `views` module (luria ADR-171), and no page path for the record description or the
+    configuration reference (luria ADR-180): `generated` is read off the config, and names no path luria
+    no longer writes. (Until luria 3.1 this was checked against luria 2.x's view record, which is gone.)"""
+    generated = describe(MANTLE)["generated"]
+    dp = [s for s in generated["schemes"] if s["prefix"] == "DP"]
+    assert dp == [{"prefix": "DP", "title": "Design principles", "dir": "record/principles.d",
+                   "output": "docs/design-principles.md", "render": "document"}]
+    assert {s["prefix"] for s in generated["schemes"]} >= {"ADR", "DP", "SOP"}
+    assert generated["journals"] == [{"name": "devlog", "title": "Development log", "output": "docs/devlog"}]
+    assert generated["chains"] == [] and generated["views"] == []
+    assert generated["paths"] == {"reports": "", "record": "", "configuration": ""}
 
 
 def test_a_scheme_names_its_influence_field_and_output() -> None:

@@ -15,3 +15,8 @@
   from luria's `main`. `luria upgrade publication` bound the design
   principles (`dp-document`) and the record description (`record`), and
   deleted `paths.docs`, which 3.1 refuses (luria ADR-180).
+- mantle pins luria 3.1.0, not 3.0.0. The record description's facts
+  (the export's `descriptions` table) come only from luria 3.1, so the
+  site job failed on mantle's own record once it bound `record`. The test
+  that checked `generated` against luria 2.x's view record, which luria
+  3.1 removed, now states what `generated` should be.
