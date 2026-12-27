@@ -28,6 +28,10 @@
         layout: value-page     # one file per value of a field (value-page.js)
         each: ADR.tags         # SCHEME.field
         output: docs/decisions/tags/{term}.md
+      docs-index:
+        layout: docs-index     # a list of the pages the other bindings write (docs-index.js)
+        output: docs/README.md
+        stub: record/docs.stub # optional: prose around the list, which goes where `{views}` is
       docs:
         layout: documents      # each document of a scheme, to the file it names (documents.js)
         scheme: DOC
@@ -56,7 +60,8 @@ LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page"
                "scheme-index": {"output", "layout", "scheme"}, "scheme-document": {"output", "layout", "scheme"},
                "record-description": {"output", "layout"}, "configuration-reference": {"output", "layout"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
-               "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"}}
+               "journal-book": {"output", "layout", "journal"}, "documents": {"layout", "scheme", "field"},
+               "docs-index": {"output", "layout", "stub"}}
 QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"},
               "sql": {"select", "sql", "layout", "columns", "item", "again", "by", "heading", "level", "intro", "then", "empty", "members"}}
 # What each layout of a `select: sql` query takes (sql-layout.js), and what it must name.
@@ -94,6 +99,12 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         return _graph(name, layout, spec, output, record)
     if layout == "journal-book":
         return _journal_book(name, spec, output, record)
+    if layout == "docs-index":
+        # Its entries are every other binding's, so `resolve_publication` fills them in once all are read.
+        stub = str(spec.get("stub") or "")
+        if stub.startswith("/") or ".." in stub.split("/"):
+            raise ValueError(f"files.{name}: `stub` must be a path relative to the record's root, not `{stub}`")
+        return {"name": name, "output": output, "layout": "docs-index", "stub": stub, "entries": []}
     return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
 
 
@@ -368,6 +379,9 @@ def resolve_publication(spec: dict, record: dict) -> dict:
                                     if v["layout"] == "value-page" and v["scheme"]["prefix"] == f["scheme"]["prefix"]})
         if f["layout"] == "value-page" and f["scheme"]["prefix"] in indexes:
             f["scheme"]["index"] = indexes[f["scheme"]["prefix"]]
+    for f in files:
+        if f["layout"] == "docs-index":
+            f["entries"] = [e for g in files if (e := _docs_entry(g, record)) is not None]
     out = {"files": files, "queries": queries}
     if spec.get("tables") or any(q["select"] == "sql" for q in queries.values()):
         # `held` first: each relation read from either side, the reading chains and patterns start from,
@@ -383,6 +397,36 @@ def resolve_publication(spec: dict, record: dict) -> dict:
     if "site" in spec:
         out["site"] = _site(spec["site"])
     return out
+
+
+# What a docs index says a page is, where the binding alone says (a scheme's or journal's page says its own).
+DOCS_WORDS = {
+    "record-description": ("The record", "the shape this project gave its record: the document families, where "
+                           "each is filed, and what to type to file one"),
+    "configuration-reference": ("Configuration reference", "every key `luria.yaml` can hold, with its default"),
+}
+
+
+def _docs_entry(f: dict, record: dict) -> dict | None:
+    """One line of a docs index for binding `f`, or None for one that has no single page to link: a value
+    page (its index links it), a `documents` binding (each document names its own file), a composition per
+    term, and a docs index itself."""
+    layout = f["layout"]
+    if layout in ("value-page", "documents", "docs-index") or (layout == "composition" and f.get("each")):
+        return None
+    if layout in ("scheme-index", "scheme-document"):
+        scheme = record["schemes"][f["scheme"]["prefix"]]
+        return {"label": scheme.get("title") or f["scheme"]["prefix"], "output": f["output"],
+                "blurb": scheme.get("blurb") or ""}
+    if layout == "journal-book":
+        return {"label": f["journal"]["title"], "output": f"{f['output']}/README.md",
+                "blurb": " ".join((f["journal"].get("blurb") or "").split())}
+    if layout in DOCS_WORDS:
+        label, blurb = DOCS_WORDS[layout]
+        return {"label": label, "output": f["output"], "blurb": blurb}
+    if layout in ("chain", "outline"):
+        return {"label": f["view"].get("title") or f["name"], "output": f["output"], "blurb": ""}
+    return {"label": f["name"], "output": f["output"], "blurb": ""}
 
 
 def _site(url) -> str:
