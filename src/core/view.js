@@ -20,6 +20,7 @@ export const shardOf = (code, shards) => fnv1a(code) % shards;
 
 import { parseTermRoute, termHref } from "./terms.js";
 import { parseManuscriptRoute } from "./manuscripts.js";
+import { parseExploreRoute } from "./explore.js";
 
 const ident = (name) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text) => `'${String(text).replaceAll("'", "''")}'`;
@@ -81,10 +82,11 @@ export function viewNamed(manifest, name) {
  */
 /**
  * Which part of the site a route is in: "docs" for a document of the docs scheme (views.yaml `docs`),
- * "record" for any other page of the record, and null for a search, which reads both.
+ * "graph" for the graph page, "record" for any other page of the record, and null for a search, which reads both.
  */
 export function partOf(route, manifest) {
   if (route.kind === "search") return null;
+  if (route.kind === "explore") return "graph";
   const scheme = manifest.docs?.scheme;
   return scheme && route.kind === "doc" && route.code.startsWith(`${scheme}-`) ? "docs" : "record";
 }
@@ -100,6 +102,8 @@ export function parseRoute(hash, manifest) {
   const doc = path.match(/^\/doc\/(.+)$/);
   if (doc) return { kind: "doc", code: decodeURIComponent(doc[1]) };
   if (path === "/list" || path === "/") return { kind: "views" };
+  const explore = parseExploreRoute(path, query, (within) => parseRoute(within, manifest));
+  if (explore) return explore;
   const term = parseTermRoute(path, query, manifest);
   if (term) return term;
   const manuscript = parseManuscriptRoute(path); // checked against the published works by the page (ADR-023)

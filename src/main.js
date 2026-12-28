@@ -12,6 +12,7 @@
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "./search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
+import { appSource, exploreHref } from "./core/explore.js";
 import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
@@ -158,6 +159,19 @@ async function renderPage({ name, term, path }, manifest) {
   const heading = /^# (.*)$/m.exec(md)?.[1] ?? name; // the composition's root title, kept as the page's h1
   return { title: heading, nodes: [article] };
 }
+
+// The graph page (ADR-029): strata-g, from this site and only when the page is opened, on the part of the
+// record the route names. The build may leave it out, and then this says so.
+async function renderExplore({ at }) {
+  if (!__GRAPH_APP__) throw new Error("this site was built without the graph app, so it has no graph page");
+  const src = appSource(at);
+  const r = await fetch(src, { method: "HEAD" });
+  if (!r.ok) throw new Error(`${src}: HTTP ${r.status}`);
+  return { title: "Graph", nodes: [el("iframe", { class: "explore", src, title: "The record as a graph" })] };
+}
+
+// A link to the graph page on what a route shows, or nothing where the site has none.
+const exploreLink = (hash, text) => (__GRAPH_APP__ ? [el("a", { class: "to-graph", href: exploreHref(hash) }, text)] : []);
 
 // A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
 // time, run here over the three graph files, and laid out as the markdown luria writes for the same view.
@@ -326,6 +340,7 @@ async function renderDoc(db, { code }, manifest) {
     else span.innerHTML = renderField(v, manifest.schemes);
     line.append(span);
   }
+  line.append(...exploreLink(`#/doc/${encodeURIComponent(doc.code)}`, "Open in graph"));
   head.append(line);
   const fields = el("dl", { class: "facts" });
   for (const [k, v] of layout.facts) {
@@ -577,7 +592,8 @@ async function render() {
     if (route.kind === "views") {
       page = renderViews(manifest);
       page.nodes.push(...await works.browse());
-    } else if (route.kind === "terms") page = renderTermIndex(route, manifest);
+    } else if (route.kind === "explore") page = await renderExplore(route);
+    else if (route.kind === "terms") page = renderTermIndex(route, manifest);
     else if (route.kind === "page") page = await renderPage(route, manifest);
     else if (route.kind === "manuscript") page = await works.render(route, manifest);
     else {
@@ -602,8 +618,10 @@ async function render() {
   const docsLink = document.querySelector("#bar nav a[data-part=docs]");
   const recordLink = document.querySelector("#bar nav a[data-part=record]");
   docsLink.hidden = !site?.docs;
+  const graphLink = document.querySelector("#bar nav a[data-part=graph]");
+  graphLink.hidden = !__GRAPH_APP__;
   recordLink.textContent = site?.docs ? "Record" : "Browse";
-  for (const a of [docsLink, recordLink]) {
+  for (const a of [docsLink, recordLink, graphLink]) {
     if (a.dataset.part === part) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }

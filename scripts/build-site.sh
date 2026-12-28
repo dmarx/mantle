@@ -21,11 +21,13 @@
 #      chapters, and where each document is cited in them (ADR-023)
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25
 #      indexes, of the fields VIEWS's `search` names (ADR-021) (the model is downloaded to models/ the first time)
-#   5. build.mjs: the page, beside the engine it loads
+#   5. build.mjs: the page, beside the engine it loads, and, when STRATA_G
+#      names a built strata-g, the graph page (graph-app.mjs)
 set -euo pipefail
 MANTLE="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "${1:-$MANTLE}" && pwd)"
 VIEWS="$(realpath "${2:-$ROOT/views.yaml}")"
+if [ -n "${STRATA_G:-}" ]; then export STRATA_G="$(cd "$STRATA_G" && pwd)"; fi
 cd "$MANTLE"
 mkdir -p build
 (cd "$ROOT" && luria export -o "$MANTLE/build/record.sqlite")

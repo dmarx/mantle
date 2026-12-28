@@ -136,3 +136,13 @@ def test_a_configuration_reference_is_refused_from_an_export_that_does_not_carry
     con.execute("""INSERT INTO s.descriptions VALUES ('configuration', '{"sections": []}')""")
     attach_descriptions(con, publication)
     assert publication["files"][0]["facts"] == {"sections": []}
+
+
+def test_the_record_s_configuration_is_published_as_it_was_built(tmp_path: Path) -> None:
+    from mantle.make_data import write_config
+    root, out = tmp_path / "record", tmp_path / "data"
+    root.mkdir()
+    (root / "luria.yaml").write_text("schemes: {}\n", encoding="utf-8")
+    assert write_config(root, out) == ["luria.yaml"]
+    assert (out / "luria.yaml").read_text(encoding="utf-8") == "schemes: {}\n"
+    assert write_config("", out) == [] and not (out / "luria.yaml").exists()

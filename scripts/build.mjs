@@ -4,18 +4,25 @@
 // before this, by mantle.make_data and mantle.search.index with
 // scripts/build-bm25.mjs. Paths are from the repository root, wherever
 // this is run from.
+//
+// STRATA_G, when set, is a directory holding a built strata-g, which becomes
+// the site's graph page (graph-app.mjs). Without it the site has none.
 import { build } from "esbuild";
-import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
+import { APP_DIR, installGraphApp, pinned } from "./graph-app.mjs";
 
+const graphApp = process.env.STRATA_G ? resolve(process.env.STRATA_G) : null; // from where this was run
 process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
 mkdirSync("site", { recursive: true });
+if (graphApp) await installGraphApp(graphApp, "site");
+else rmSync(`site/${APP_DIR}`, { recursive: true, force: true });
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex) },
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __GRAPH_APP__: JSON.stringify(Boolean(graphApp)) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
@@ -32,16 +39,6 @@ const EXTENSIONS = {
   "v1.1.1/wasm_mvp/parquet.duckdb_extension.wasm": "e73e280539207f51ca56f3d302ca6051182ef6213999fae9f809bfe2113b9311",
 };
 for (const [path, sha256] of Object.entries(EXTENSIONS)) {
-  const out = `site/extensions/${path}`;
-  let bytes = existsSync(out) ? readFileSync(out) : null;
-  if (!bytes) {
-    const res = await fetch(`https://extensions.duckdb.org/${path}`);
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status} from extensions.duckdb.org`);
-    bytes = Buffer.from(await res.arrayBuffer());
-  }
-  const got = createHash("sha256").update(bytes).digest("hex");
-  if (got !== sha256) throw new Error(`${path}: sha256 ${got}, not the pinned ${sha256}`);
-  mkdirSync(out.slice(0, out.lastIndexOf("/")), { recursive: true });
-  writeFileSync(out, bytes);
+  await pinned(`site/extensions/${path}`, `https://extensions.duckdb.org/${path}`, sha256);
 }
 console.log("built site/");

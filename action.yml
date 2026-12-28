@@ -33,6 +33,11 @@ inputs:
       A pip spec for the luria to export the record with, installed from
       `root` after mantle; empty for the luria mantle pins.
     default: ""
+  strata-g:
+    description: >-
+      A directory, relative to `root`, holding a built strata-g (its static
+      build), published as the site's graph page; empty for a site without one.
+    default: ""
 outputs:
   path:
     description: The built site, a directory to publish as it is.
@@ -80,7 +85,9 @@ runs:
       env:
         ROOT: ${{ inputs.root }}
         VIEWS: ${{ inputs.views }}
+        GRAPH_APP: ${{ inputs.strata-g }}
       run: |
         ROOT="$(cd "$ROOT" && pwd)"
+        if [ -n "$GRAPH_APP" ]; then export STRATA_G="$ROOT/$GRAPH_APP"; fi
         "$GITHUB_ACTION_PATH/scripts/build-site.sh" "$ROOT" "$ROOT/$VIEWS"
         echo "path=$GITHUB_ACTION_PATH/site" >> "$GITHUB_OUTPUT"

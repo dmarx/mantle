@@ -16,12 +16,14 @@ import { gzipSync } from "node:zlib";
 const types = {
   ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm",
   ".parquet": "application/octet-stream", ".json": "application/json",
+  // The graph app's (graph-app.mjs): a browser ignores a stylesheet sent as anything else.
+  ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".yaml": "text/yaml",
 };
 const gzipped = new Map(); // path -> gzip bytes, built once per file
 
 export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
   const dir = resolve(root); // a relative "." would fail the containment check below
-  const textual = new Set([".html", ".js", ".json", ...(gzipWasm ? [".wasm"] : [])]);
+  const textual = new Set([".html", ".js", ".json", ".css", ".svg", ".yaml", ...(gzipWasm ? [".wasm"] : [])]);
   const count = (res, bytes) => {
     if (!tally) return;
     const where = new URL(res.req.url, "http://x").pathname;

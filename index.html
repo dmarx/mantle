@@ -143,6 +143,11 @@
     .docs-page { max-width: 46rem; }
     a.source::after { content: " ↗"; font-size: .8em; }
 
+    /* The graph page (ADR-029): the app fills the window under the bar, wider than the text column. */
+    body:has(iframe.explore) { display: flex; flex-direction: column; height: 100dvh; padding-bottom: 0; overflow: hidden; }
+    body:has(iframe.explore) :is(main, #content) { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+    iframe.explore { flex: 1; border: 0; width: 100vw; margin-left: calc(50% - 50vw); }
+
     /* Search results. */
     .options { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; font-size: .9rem; }
     .chip { border: 1px solid var(--rule); border-radius: 1rem; padding: .1rem .6rem; }
@@ -166,7 +171,7 @@
 <body>
   <header id="bar">
     <a class="brand" href="#/">mantle</a>
-    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/search">Search</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
+    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/search">Search</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a><a href="#/explore" data-part="graph" title="The record drawn as a graph to expand and query" hidden>Graph</a></nav>
     <form id="search" role="search">
       <span class="field">
         <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">

@@ -26,6 +26,8 @@ A page computes which shard to read from its route alone.
   `terms`): a row per document and value of the field, across schemes.
 - `graph.<table>.parquet`: the record's graph (graph_data.py): documents,
   edges, the values the graph views read, and which document cites which.
+- `luria.yaml`: the record's configuration, for a reader that needs what the
+  other files leave out: its relations, patterns and status groups.
 - `manifest.json`: which build it is (`build`: the commit `--root` is at,
   when it is a git checkout, and the export's own stamp), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
@@ -230,6 +232,20 @@ def write_citations(con: duckdb.DuckDBPyConnection, publication: dict, target: P
     return ["citations.parquet"]
 
 
+def write_config(root: str | Path | None, target: Path) -> list[str]:
+    """`luria.yaml`, as the record's checkout has it at the build. Without a checkout there is none, and a
+    copy an earlier build left is removed, since it may be another record's."""
+    out = target / "luria.yaml"
+    out.unlink(missing_ok=True)
+    source = Path(root) / "luria.yaml" if root else None
+    if not (source and source.is_file()):
+        logger.warning(f"no luria.yaml under {root or 'an unnamed root'}: the site publishes no configuration")
+        return []
+    target.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(source.read_bytes())
+    return ["luria.yaml"]
+
+
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
          shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256,
          root: str = "") -> None:
@@ -293,6 +309,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
+    write_config(root, target)
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
