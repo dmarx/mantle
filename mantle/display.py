@@ -47,7 +47,7 @@ def _colours(value) -> bool:
     return isinstance(value, list) and bool(value) and all(isinstance(c, str) and c.strip() for c in value)
 
 
-def _palette(where: str, value, palettes: dict[str, list[str]]) -> list[str]:
+def palette_of(where: str, value, palettes: dict[str, list[str]]) -> list[str]:
     if isinstance(value, str):
         if value not in palettes:
             raise ValueError(f"{where} names palette `{value}`, which `palettes:` doesn't define "
@@ -141,7 +141,7 @@ def resolve_display(config: dict, record: dict) -> dict[str, dict[str, dict]]:
         for i, rule in enumerate(rules):
             _check_rule(f"{where}.colors[{i}]", field, rule, groups, closed)
         resolved[field] = {"as": "pill", "rules": rules,
-                           **({"palette": _palette(where, entry["palette"], palettes)} if "palette" in entry else {})}
+                           **({"palette": palette_of(where, entry["palette"], palettes)} if "palette" in entry else {})}
     out: dict[str, dict[str, dict]] = {}
     for prefix, scheme in schemes.items():
         out[prefix] = {}

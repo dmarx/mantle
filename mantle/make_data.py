@@ -57,6 +57,7 @@ from omegaconf import OmegaConf
 from mantle import graph_data
 from mantle.display import resolve_display
 from mantle.publication import resolve_publication
+from mantle.neighbourhood import resolve_neighbourhood, write_marks
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
@@ -279,6 +280,8 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     display = resolve_display(spec, record)  # refused by name before any view is written
     publication = resolve_publication(spec, record)
     hovers = resolve_hover(spec, record, present)
+    drawn = resolve_neighbourhood(spec, record, present, display,
+                                  {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()})
     scheme = str((spec.get("docs") or {}).get("scheme") or "")
     docs = resolve_docs(spec, record, dict(con.execute(
         "SELECT code, path FROM docs WHERE scheme = ?", [scheme]).fetchall()))  # the site's documentation
@@ -288,12 +291,14 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
+    marks = write_marks(con, drawn, target)  # what the graph on a document's page binds (neighbourhood.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication, "hover": hover, **({"docs": docs} if docs else {})}
+                "publication": publication, "hover": hover,
+                "docGraph": {"schemes": drawn, "marks": marks}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")

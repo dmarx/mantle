@@ -1,0 +1,117 @@
+// tests/neighbourhood.test.js
+// The graph on a document's page: which documents, where, and how they look (ADR-029).
+import { describe, expect, it } from "vitest";
+import { amongQuery, choose, colorOf, marksQuery, neighbourhood, neighbours, place, sizesOf } from "../src/core/neighbourhood.js";
+
+const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
+  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11] };
+const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
+const codes = (n) => Array.from({ length: n }, (_, i) => `C-${i}`);
+
+describe("which documents", () => {
+  const links = [
+    { other: "A-1", other_title: "One", relation: "line" }, { other: "A-1", other_title: "One", relation: "rests_on" },
+    { other: "A-2", other_title: "Two", relation: "line" }, { other: "X-1", other_title: "Itself", relation: "rests_on" }];
+
+  it("are those the page's links name, once each and never the document itself", () => {
+    expect([...neighbours("X-1", links, GRAPH)]).toEqual([["A-1", "One"], ["A-2", "Two"]]);
+  });
+
+  it("leave out one linked only by a hidden relation", () => {
+    expect([...neighbours("X-1", links, { ...GRAPH, hide_relations: ["line"] }).keys()]).toEqual(["A-1"]);
+    expect(amongQuery(["A-1"], { ...GRAPH, hide_relations: ["line"] }).sql).toContain("relation NOT IN ('line')");
+    expect(amongQuery(["A-1"], GRAPH).sql).not.toContain("NOT IN");
+  });
+
+  it("are the best connected to each other when there are too many, counting a pair once", () => {
+    const edges = [{ source: "c", target: "d" }, { source: "a", target: "b" }, { source: "b", target: "a" }, { source: "d", target: "b" }];
+    expect(choose(["a", "b", "c", "d"], edges, 2)).toEqual(["b", "d"]);
+    expect(choose(["a", "b"], [], 5)).toEqual(["a", "b"]);
+  });
+});
+
+describe("what the page asks for", () => {
+  it("is nothing more when the bindings are what it has", () => expect(marksQuery(["A-1"], GRAPH)).toBeNull());
+  it("is each bound field, once, with the scheme that colours it", () => {
+    const { sql } = marksQuery(["A'1"], { ...GRAPH, label_by: "status", color_by: "status", size_by: "links" });
+    expect(sql).toBe(`SELECT "code", "scheme", "status", "links" FROM 'graph.marks.parquet' WHERE code IN ('A''1')`);
+  });
+});
+
+describe("place", () => {
+  const box = { width: 400, height: 300 };
+  const star = (n) => codes(n).slice(1).map((target) => ({ source: "C-0", target }));
+
+  it("puts the document in the middle, and always gives the same places", () => {
+    const at = place(codes(15), star(15), box);
+    expect(at.get("C-0")).toEqual({ x: 0, y: 0 });
+    expect([...place(codes(15), star(15), box)]).toEqual([...at]);
+  });
+
+  it("keeps labels off each other, at the default number of documents", () => {
+    const at = [...place(codes(15), star(15), box).values()];
+    for (const [i, a] of at.entries()) {
+      for (const b of at.slice(i + 1)) expect(Math.abs(a.x - b.x) > 60 || Math.abs(a.y - b.y) > 24).toBe(true);
+    }
+  });
+
+  it("gives finite places to one document, and to labels wider than the box", () => {
+    for (const at of [place(["C-0"], [], box), place(codes(4), star(4), { ...box, wide: () => 900 })]) {
+      for (const { x, y } of at.values()) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+    }
+  });
+});
+
+describe("how a document looks", () => {
+  const views = [{ scheme: "A", display: { status: { as: "pill", values: { Active: { color: "green" } } } } }];
+
+  it("takes the colour its field has on the site, then the graph's palette's, then none", () => {
+    const graph = { ...GRAPH, color_by: "status" };
+    expect(colorOf({ scheme: "A", status: "Active" }, graph, views)).toBe("green");
+    expect(colorOf({ scheme: "A", status: "Odd" }, graph, views)).toBeNull();
+    expect(colorOf({ scheme: "B", status: "Active" }, { ...graph, palette: ["red"] }, views)).toBe("red");
+    expect(colorOf({ scheme: "A", status: null }, { ...graph, palette: ["red"] }, views)).toBeNull();
+    expect(colorOf(undefined, graph, views)).toBeNull();
+  });
+
+  it("takes the colour the graph gives its value before any other", () => {
+    const graph = { ...GRAPH, color_by: "status", colors: { Active: "blue" }, palette: ["red"] };
+    expect(colorOf({ scheme: "A", status: "Active" }, graph, views)).toBe("blue");
+    expect(colorOf({ scheme: "A", status: "Odd" }, graph, views)).toBe("red");
+  });
+
+  it("has a size by area, the largest shown at the most and no number at the least", () => {
+    const marks = new Map([["a", { links: 100 }], ["b", { links: 25 }], ["c", { links: null }]]);
+    const sizes = sizesOf(["a", "b", "c", "d"], marks, { ...GRAPH, size_by: "links", sizes: [4, 10] });
+    expect([...sizes.values()]).toEqual([10, 7, 4, 4]);
+    expect([...sizesOf(["a"], new Map(), { ...GRAPH, size_by: "links" }).values()]).toEqual([5]);
+  });
+});
+
+describe("neighbourhood", () => {
+  const titles = new Map([["A-1", "The first of them"], ["A-2", "Two"], ["A-3", "Three"]]);
+  const base = { code: "X-1", title: "Itself", titles, views: [], colors: COLORS, page: "https://site.example/r/#/doc/X-1",
+    box: { width: 400, height: 300 },
+    edges: [{ source: "X-1", target: "A-1" }, { source: "A-1", target: "X-1" }, { source: "A-2", target: "A-1" }, { source: "X-1", target: "A-3" }] };
+
+  it("draws at most max_nodes besides the document, and only links between what it draws", () => {
+    const view = neighbourhood({ ...base, graph: { ...GRAPH, max_nodes: 2 } });
+    expect(view.nodes.map((n) => n.id)).toEqual(["X-1", "A-1", "A-2"]);
+    expect(view.edges.map((e) => [e.source, e.target].sort().join())).toEqual(["A-1,X-1", "A-1,A-2"]);
+  });
+
+  it("asks the viewer for the picture alone, where a click opens a document but never its own", () => {
+    const view = neighbourhood({ ...base, graph: GRAPH });
+    expect(view).toMatchObject({ bare: true, navigateOnClick: true });
+    expect(view.nodes[0]).toMatchObject({ id: "X-1", label: "X-1", title: "Itself", color: "#a00" });
+    expect(view.nodes[0].url).toBeUndefined();
+    expect(view.nodes[1]).toMatchObject({ title: "The first of them", color: "#00a", url: "https://site.example/r/#/doc/A-1" });
+  });
+
+  it("labels by the bound field, cut to length, and by the code where the field is empty", () => {
+    const graph = { ...GRAPH, label_by: "title", label_length: 9, hover_by: "summary" };
+    const view = neighbourhood({ ...base, graph, marks: [{ code: "A-1", summary: "Said" }] });
+    expect(view.nodes.map((n) => n.label)).toEqual(["Itself", "The firs…", "Two", "Three"]);
+    expect(view.nodes.map((n) => n.title)).toEqual(["X-1", "Said", "A-2", "A-3"]);
+  });
+});
