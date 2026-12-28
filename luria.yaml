@@ -53,7 +53,6 @@ journals:
     title: Development log
     blurb: Notes taken during the work, including the ones for the next retrospective (RETRO), tagged `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how they were found out. Each retrospective reads the `retro` entries filed since the last.
 code:
-  globs: []
   historical:
   - CHANGELOG.md
 schemes:
@@ -396,6 +395,16 @@ lint:
   - workflow-temp-codes
 pending: undecided
 roles:
+  sources:
+    sources: true
+    paths:
+    - README.md
+    - CLAUDE.md
+    checks: prose
+  workflows:
+    paths:
+    - .github/workflows/*.y*ml
+    checks: workflow
   scanned:
     scanned: true
     blurb: every file the reference scan reads, as the built-in citation check did
@@ -404,3 +413,20 @@ patterns:
     match: (w:scanned)-[:CITES]->(r:ADR|DP|SOP|TAG|RETRO|POSTMORTEM WHERE NOT r.status IN citable)
     report: true
     blurb: a citation of a document whose status is not `citable`, from any scanned file — the built-in check, as it was
+checks:
+  cited:
+  - unresolved-codes
+  - foreign-temp-codes
+  - hand-written-urls
+  code:
+  - cited
+  - legacy-spellings
+  - split-codes
+  prose:
+  - code
+  - bare-references
+  - wikilinks
+  - broken-targets
+  - anchors
+  workflow:
+  - workflow-temp-codes
