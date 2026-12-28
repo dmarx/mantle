@@ -108,6 +108,11 @@
     .kinds li.empty { background: transparent; border-style: dashed; } .kinds li.empty .count { color: var(--muted); }
 
     /* A document: the text in a reading column, its facts and links beside it. */
+    /* The pages about one term, linked to each other (ADR-028). */
+    nav.hub { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: baseline; margin: 1.25rem 0 0; padding: .45rem .7rem; border: 1px solid var(--rule); border-radius: 6px; font-size: .9rem; }
+    nav.hub .rel { color: var(--muted); font-weight: 600; margin-right: .2rem; }
+    nav.hub a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; pointer-events: none; }
+    nav.hub a[data-hub=read] { font-weight: 600; }
     .doc-head .crumbs { font-size: .85rem; color: var(--muted); margin: 1.5rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
     .doc-head .crumbs .code { color: var(--accent); font-weight: 600; }
     .doc-head h1 { font-size: 2.1rem; max-width: 46rem; margin-top: .5rem; }
