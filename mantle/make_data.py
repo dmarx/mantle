@@ -24,6 +24,8 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `terms.<field>.<k>.parquet`: a term index (terms.py, views.yaml's
   `terms`): a row per document and value of the field, across schemes.
+- `graph.<table>.parquet`: the record's graph (graph_data.py): documents,
+  edges, the values the graph views read, and which document cites which.
 - `manifest.json`: which build it is (`build`: the commit `--root` is at,
   when it is a git checkout, and the export's own stamp), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
@@ -252,6 +254,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
         FROM s.edges, range({copies}) t(k)""")
     con.execute(f"""CREATE TEMP TABLE vals AS
         SELECT {suffix.format(c='code')} AS code, field, position, value FROM s.fields, range({copies}) t(k)""")
+    graph_data.create_cites(con)
     codes = [c for (c,) in con.execute("SELECT code FROM docs").fetchall()]
     shards = max(1, -(-len(codes) // shard_docs))
     shard_map = pa.table({"code": codes, "shard": [fnv1a(c) % shards for c in codes]})
