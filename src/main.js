@@ -390,7 +390,7 @@ async function renderDoc(db, { code }, manifest) {
   }
   head.append(title);
   const article = el("article");
-  article.append(...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
+  article.append(head, ...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
   // Where manuscripts cite it (ADR-023). A citation shard that fails to arrive costs this
   // section, not the page: the document itself has rendered.
   const cited = await works.citedIn(doc.code).catch((error) => {
@@ -402,7 +402,7 @@ async function renderDoc(db, { code }, manifest) {
   aside.append(...(drawing ? [drawing] : []), ...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
   grid.append(article, aside);
-  return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };
+  return { title: `${doc.code} ${doc.title}`, nodes: [grid] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.

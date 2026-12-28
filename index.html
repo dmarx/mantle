@@ -122,6 +122,8 @@
        list of links can be read without reaching the end of the text first. */
     .doc aside { position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain;
       font-size: .9rem; display: flex; flex-direction: column; gap: 1.25rem; padding-right: .5rem; }
+    /* The title is the reading column's, so the graph and links start beside it, level with its first line. */
+    @media (min-width: 56.01rem) { .doc aside { margin-top: 1.5rem; } }
     .doc aside h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .4rem; }
     .doc aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .45rem; }
     .doc aside .rel { display: block; font-size: .75rem; color: var(--muted); }
