@@ -18,6 +18,7 @@ import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
+import { documentGraph } from "./document-graph.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
@@ -397,7 +398,8 @@ async function renderDoc(db, { code }, manifest) {
     return el("p", { class: "none" }, "Where manuscripts cite it could not be fetched; reloading may help.");
   });
   const aside = el("aside");
-  aside.append(...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
+  const drawing = documentGraph(db, doc, links, manifest);
+  aside.append(...(drawing ? [drawing] : []), ...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
   grid.append(article, aside);
   return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };

@@ -21,6 +21,7 @@ for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
 copyFileSync("index.html", "site/index.html");
+copyFileSync("src/vendor/strata-g-graph.js", "site/strata-g-graph.js");
 
 if (!searchIndex) console.warn("no site/search index: building without search (mantle.search.index, then scripts/build-bm25.mjs)");
 

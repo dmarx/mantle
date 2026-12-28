@@ -39,7 +39,8 @@ where the record declares chains or patterns, and search by meaning
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search
   reads ([ADR-021](record/decisions.d/ADR-021.md)), and which manuscripts it publishes, with each document's
   "Cited in" ([ADR-023](record/decisions.d/ADR-023.md)), and which markdown files mantle writes into the
-  record, with the queries their passages name ([ADR-025](record/decisions.d/ADR-025.md)).
+  record, with the queries their passages name ([ADR-025](record/decisions.d/ADR-025.md)),
+  and what the graph on a document's page shows ([ADR-029](record/decisions.d/ADR-029.md)).
 - `experiments/`: what each spike measured, and the harnesses that measured
   it. Features are built in the tree above, not here ([ADR-012](record/decisions.d/ADR-012.md)).
 

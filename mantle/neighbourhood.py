@@ -1,0 +1,185 @@
+# mantle/neighbourhood.py
+"""views.yaml's `graph`: how a document's page draws the document among what
+it is linked to (ADR-029).
+
+    graph:                      # optional; `graph: false` draws none
+      max_nodes: 14             # linked documents shown, the best connected of them
+      min_nodes: 2              # with fewer, no graph
+      height: 300               # pixels
+      hide_relations: []        # relations that don't count as a link here
+      label_by: code            # the field each node is labelled with
+      label_length: 24          # characters a label is cut to
+      hover_by: title           # the field shown when the pointer rests on a node
+      color_by: null            # a field; `scheme` is a document's kind
+      colors: {}                # a value's colour, as {CLAIM: "#4e79a7"}
+      palette: null             # colours for the other values (a list, or a name in `palettes`); two may share one
+      size_by: null             # a field holding a number, or `links`, how many documents it is linked to
+      sizes: [5, 11]            # smallest and largest node, in pixels
+    schemes:
+      LINE:
+        graph: {max_nodes: 8}   # a scheme's own pages: the keys that differ, or `false`
+
+The values above are the defaults. A field is one of the export's columns
+(`code`, `title`, `status`, `date`, `number`, `scheme`) or of the
+documents' frontmatter; one holding several values is read by its first.
+A value takes the colour `colors` gives it, else its pill's (`fields`,
+ADR-016), else one of the palette's, else the page's link colour. A setting that
+names nothing, or would change nothing, is refused by name (DP-007).
+
+What the bindings read is written to `graph.marks.parquet` (code, scheme,
+links, and a column per field). With the default bindings the page has it
+all already, and no file is written.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from .display import palette_of
+from .views import DOCUMENT_COLUMNS
+
+DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
+            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11]}
+COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
+BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
+LINKS = "links"  # `size_by` only: a count, not a field
+ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
+
+
+def _own(where: str, value) -> dict | None:
+    """What a `graph` key says: its settings, or None for no graph."""
+    if value is False or value is None:
+        return None
+    if value is True:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError(f"{where} is a mapping of settings, or false for no graph")
+    if stray := sorted(set(value) - set(DEFAULTS)):
+        raise ValueError(f"{where}: `{stray[0]}` is not a graph setting ({', '.join(DEFAULTS)})")
+    return value
+
+
+def _whole(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
+    """Refuse a setting of `own` that can't mean anything."""
+    for key in COUNTS:
+        if key in own and not _whole(own[key]):
+            raise ValueError(f"{where}.{key} is a whole number, 1 or more, not {own[key]!r}")
+    for key in BINDINGS:
+        name = own.get(key)
+        if name is None:
+            if key in own and key in ("label_by", "hover_by"):
+                raise ValueError(f"{where}.{key} names a field; the default is `{DEFAULTS[key]}`")
+        elif key == "size_by" and name in ("code", "title", "scheme"):
+            raise ValueError(f"{where}.size_by names `{name}`, which holds no number")
+        elif name not in known and not (key == "size_by" and name == LINKS):
+            raise ValueError(f"{where}.{key} names `{name}`, a field no document has ({', '.join(sorted(known))})")
+    if "colors" in own:
+        colors = own["colors"]
+        if not isinstance(colors, dict) or not all(isinstance(c, str) and c.strip() for c in colors.values()):
+            raise ValueError(f"{where}.colors maps a value to a colour, as {{Active: green}}")
+    if "hide_relations" in own:
+        hidden = own["hide_relations"]
+        if not isinstance(hidden, list):
+            raise ValueError(f"{where}.hide_relations is a list of relations")
+        if stray := [r for r in hidden if r not in relations]:
+            raise ValueError(f"{where}.hide_relations: `{stray[0]}` is not a relation ({', '.join(sorted(relations))})")
+    if "sizes" in own:
+        sizes = own["sizes"]
+        if not (isinstance(sizes, list) and len(sizes) == 2 and all(_whole(s) for s in sizes) and sizes[0] <= sizes[1]):
+            raise ValueError(f"{where}.sizes is the smallest and largest node, as [5, 11]")
+
+
+def _together(where: str, graph: dict, display: dict, schemes: dict) -> None:
+    """Refuse settings that are each fine and mean nothing together."""
+    if graph["min_nodes"] > graph["max_nodes"]:
+        raise ValueError(f"{where}: min_nodes ({graph['min_nodes']}) is more than max_nodes ({graph['max_nodes']})")
+    field = graph["color_by"]
+    for key in ("palette", "colors"):
+        if field is None and graph[key]:
+            raise ValueError(f"{where}: `{key}` needs a `color_by`")
+    if field == "scheme" and (stray := sorted(set(graph["colors"]) - set(schemes))):
+        raise ValueError(f"{where}.colors: `{stray[0]}` is not a scheme ({', '.join(schemes)})")
+    coloured = any(how.get("palette") or any(s.get("color") for s in how.get("values", {}).values())
+                   for how in (fields.get(field) or {} for fields in display.values()))
+    if field is not None and not (graph["palette"] or graph["colors"] or coloured):
+        raise ValueError(f"{where}: `color_by: {field}` has no colours; give `colors` or a `palette`, or colour `{field}` under `fields`")
+
+
+def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str]], display: dict,
+                          linked: set[str] = frozenset()) -> dict[str, dict]:
+    """scheme -> the settings its documents' graphs are drawn with; a scheme with no graph is left out.
+    `linked` is the relations the edges carry: a vocabulary read off a scheme makes some no reference declares."""
+    schemes = record["schemes"]
+    known = DOCUMENT_COLUMNS | {"scheme"} | {f for s, spec in schemes.items()
+                                             for f in (*spec["fields"], *spec["plain"], *present.get(s, ()))}
+    relations = set(linked) | {r for spec in schemes.values() for r in spec.get("references") or {}}
+    palettes = config.get("palettes") or {}
+
+    def settings(where: str, value, base: dict | None) -> dict | None:
+        own = _own(where, value)
+        if own is None:
+            return None
+        _check(where, own, known, relations)
+        graph = {**(base or DEFAULTS), **own}
+        if own.get("palette") is not None:
+            graph["palette"] = palette_of(f"{where}.palette", own["palette"], palettes)
+        graph["colors"] = {str(value): color for value, color in graph["colors"].items()}
+        _together(where, graph, display, schemes)
+        return graph
+
+    site = settings("views.yaml: graph", config.get("graph", True), None)
+    out = {}
+    for scheme in schemes:
+        entry = (config.get("schemes") or {}).get(scheme)
+        graph = (settings(f"views.yaml: schemes.{scheme}.graph", entry["graph"], site)
+                 if isinstance(entry, dict) and "graph" in entry else site)
+        if graph:
+            out[scheme] = graph
+    return out
+
+
+def _first(value) -> str | None:
+    if isinstance(value, list):
+        value = next((v for v in value if v is not None), None)
+    return None if value is None or value == "" else str(value)
+
+
+def _number(text: str | None) -> bool:
+    try:
+        return text is not None and math.isfinite(float(text))
+    except ValueError:
+        return False
+
+
+def write_marks(con, graphs: dict[str, dict], target: Path) -> bool:
+    """Write `graph.marks.parquet` from the `docs` and `edges` tables; False, writing nothing, when no binding needs it."""
+    bound = {g[key] for g in graphs.values() for key in BINDINGS} - {None}
+    if not bound - ON_PAGE:
+        return False
+    fields = sorted(bound - ON_PAGE - {LINKS, "scheme"})
+    degree = dict(con.execute("""SELECT a, count(DISTINCT b) FROM (SELECT source AS a, target AS b FROM edges
+        UNION ALL SELECT target, source FROM edges) WHERE a <> b GROUP BY a""").fetchall())
+    cur = con.execute("SELECT * EXCLUDE (body) FROM docs ORDER BY code")
+    names = [d[0] for d in cur.description]
+    rows = []
+    for values in cur.fetchall():
+        doc = dict(zip(names, values))
+        every = {**json.loads(doc["frontmatter"] or "{}"), **doc}
+        rows.append({"code": doc["code"], "scheme": doc["scheme"], "links": degree.get(doc["code"], 0),
+                     **{f: _first(every.get(f)) for f in fields}})
+    for by in sorted({g["size_by"] for g in graphs.values()} - {None, LINKS}):
+        if not any(_number(r[by]) for r in rows):
+            raise ValueError(f"views.yaml: `size_by: {by}` needs a field holding numbers, and no document's `{by}` is one")
+    schema = pa.schema([("code", pa.string()), ("scheme", pa.string()), ("links", pa.int32()), *((f, pa.string()) for f in fields)])
+    pq.write_table(pa.Table.from_pylist(rows, schema=schema), target / "graph.marks.parquet",
+                   compression="zstd", row_group_size=2048)
+    return True
