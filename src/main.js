@@ -19,7 +19,7 @@ import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { manuscripts } from "./manuscripts-page.js";
-import { manuscriptHref } from "./core/manuscripts.js";
+import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
@@ -76,13 +76,21 @@ function linkedValues(view, field, values) {
   });
   return nodes;
 }
-// A work's term page leads to its manuscript, where the site publishes one for that value.
-async function workLink({ field, value }) {
-  const ix = await works.index();
-  if (ix.field !== field || !ix.works.some((w) => w.work === value)) return [];
-  const p = el("p", { class: "manuscript-link" });
-  p.append("Read the manuscript: ", el("a", { href: manuscriptHref({ work: value }) }, ix.works.find((w) => w.work === value).label), ".");
-  return [p];
+// The pages about one term, linked to each other above whichever of them is shown (ADR-028):
+// its manuscript, its defining document, its per-term pages and its documents. The one shown is current.
+async function hubStrip(route, manifest) {
+  const ix = await works.index().catch(() => null); // a site with no manuscripts still links the rest
+  const code = hubCode(route, manifest, ix);
+  const hub = code && hubLinks(code, manifest, ix);
+  if (!hub || hub.links.length < 2) return [];
+  const here = window.location.hash.split("?")[0];
+  const nav = el("nav", { class: "hub", "aria-label": `Pages about ${hub.label}` });
+  nav.append(el("span", { class: "rel" }, hub.label));
+  for (const l of hub.links) {
+    const current = l.href === here; // a chapter keeps "Read" live: it leads back to the contents
+    nav.append(el("a", { href: l.href, "data-hub": l.kind, ...(current ? { "aria-current": "page" } : {}) }, l.label));
+  }
+  return [nav];
 }
 // The record's views, one per scheme: what each is, and how many it lists.
 function renderViews(manifest) {
@@ -578,8 +586,8 @@ async function render() {
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
         : route.kind === "graph" ? await renderGraph(db, route, manifest)
           : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
-      if (route.kind === "term") page.nodes.splice(1, 0, ...await workLink(route));
     }
+    if (["doc", "term", "page", "manuscript"].includes(route.kind)) page.nodes.unshift(...await hubStrip(route, manifest));
   }
   const site = await manifestOf().catch(() => null); // a search page renders without it
   if (mine !== generation) return; // a later route took over
