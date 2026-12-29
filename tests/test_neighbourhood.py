@@ -5,7 +5,7 @@ import duckdb
 import pyarrow.parquet as pq
 import pytest
 
-from mantle.neighbourhood import DEFAULTS, resolve_neighbourhood, shape_names, write_marks
+from mantle.neighbourhood import DEFAULTS, field_names, resolve_neighbourhood, write_marks
 
 RECORD = {"schemes": {
     "CLAIM": {"fields": {"status": {}}, "plain": {"weight": {}}, "references": {"rests_on": {}, "line": {}}},
@@ -65,6 +65,15 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
     ({"shape_by": ["mood"]}, "shape_by names `mood`, a field no document has"),
     ({"shape_by": ["status", "status"]}, "shape_by names `status` twice"),
     ({"shape_by": ["title"]}, "names `title`, which no two documents share"),
+    ({"legend": "scheme"}, "legend is a mapping of settings"),
+    ({"legend": {"field": []}}, "`field` is not a legend setting"),
+    ({"legend": {"fields": "scheme"}}, "legend.fields is a list"),
+    ({"legend": {"fields": ["mood"]}}, "legend.fields names `mood`, a field no document has"),
+    ({"legend": {"labels": {"status": "S"}}, "shape_by": ["summary"]}, r"legend.labels names `status`, which the graph shows by neither .*summary"),
+    ({"legend": {"labels": {"scheme": 3}}}, "legend.labels maps a field"),
+    ({"legend": {"names": {"scheme": "Kind"}}}, "legend.names maps a field to names"),
+    ({"legend": {"names": {"scheme": {"CLAM": "Clams"}}}, "shape_by": ["scheme"]}, "`CLAM` is not a scheme"),
+    ({"legend": {"self": True}}, "legend.self is what to call"),
     ({"sizes": [9, 4]}, "sizes is the smallest and largest"),
 ])
 def test_a_setting_that_means_nothing_is_refused_by_name(graph, says) -> None:
@@ -147,8 +156,18 @@ def test_the_page_is_told_what_the_record_calls_the_fields_and_their_values() ->
             {"value": "ethics", "label": "Another"}, {"value": "schema", "label": "Schema"}]}}, "plain": {"mood": {}}},
     }}
     graphs = {"CLAIM": {**DEFAULTS, "shape_by": ["tags", "scheme"]}, "ADR": {**DEFAULTS, "shape_by": ["mood"]}}
-    assert shape_names(record, graphs) == {
+    assert field_names(record, graphs) == {
         "tags": {"label": "Tags", "names": {"ethics": "Ethics", "schema": "Schema"}},
         "scheme": {"label": "Scheme", "names": {"CLAIM": "Claims", "ADR": "Decisions"}},
         "mood": {"label": "Mood", "names": {}}}
-    assert shape_names(record, {"CLAIM": DEFAULTS}) == {}
+    assert field_names(record, {"CLAIM": DEFAULTS}) == {}
+    assert set(field_names(record, {"CLAIM": {**DEFAULTS, "color_by": "scheme"}})) == {"scheme"}
+
+
+def test_a_legend_is_there_until_turned_off_and_a_setting_of_it_leaves_the_rest() -> None:
+    assert resolve(graph={"legend": True})["CLAIM"]["legend"] == DEFAULTS["legend"]
+    assert resolve(graph={"legend": False})["CLAIM"]["legend"] is None
+    out = resolve(graph={"shape_by": ["scheme", "status"], "legend": {"fields": ["scheme"], "names": {"scheme": {"LINE": "Threads"}}}},
+                  schemes={"LINE": {"graph": {"shape_by": []}}})
+    assert out["CLAIM"]["legend"] == {**DEFAULTS["legend"], "fields": ["scheme"], "names": {"scheme": {"LINE": "Threads"}}}
+    assert out["LINE"]["legend"] == out["CLAIM"]["legend"]  # inherited, though this scheme no longer shows the field

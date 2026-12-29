@@ -2,10 +2,11 @@
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTROLS, amongQuery, choose, colorOf, hasMenu, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
-  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [] };
+  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [],
+  legend: { fields: null, labels: {}, names: {}, self: "This document" } };
 const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
 
 describe("which documents", () => {
@@ -128,20 +129,20 @@ describe("shaping by a field", () => {
   const graph = { ...GRAPH, shape_by: ["tags", "line"], controls: ["node_size"] };
   const base = { code: "X-1", title: "Itself", titles: new Map([["A-1", "One"], ["A-2", "Two"]]), edges: [], views: [], colors: COLORS, page: "https://site.example/" };
   const marks = [{ code: "X-1", "shape.tags": new Set(["ethics", "law"]), "shape.line": [] }, { code: "A-1", "shape.tags": ["law"], "shape.line": null }];
-  const shapes = { tags: { label: "Topics", names: { law: "Law" } } };
+  const names = { tags: { label: "Topics", names: { law: "Law" } } };
 
   it("reads every value of the fields a reader can pick, whatever else is bound", () => {
     expect(marksQuery(["A-1"], graph).sql).toContain('SELECT "code", "scheme", "shape.tags", "shape.line" FROM');
   });
 
   it("offers those fields first in the menu, in the site's order and the record's words, and none to start with", () => {
-    const { controls } = neighbourhood({ ...base, graph, marks, shapes });
+    const { controls } = neighbourhood({ ...base, graph, marks, names });
     expect(controls.map((c) => c.sets)).toEqual(["shapeBy", "nodeScale"]);
     expect(controls[0]).toMatchObject({ value: null, options: [{ value: "tags", label: "Topics", names: { law: "Law" } }, { value: "line", label: "line" }] });
   });
 
   it("gives each node all it holds, and none to one the file doesn't have", () => {
-    const { nodes } = neighbourhood({ ...base, graph, marks, shapes });
+    const { nodes } = neighbourhood({ ...base, graph, marks, names });
     expect(nodes.map((n) => n.values)).toEqual([{ tags: ["ethics", "law"], line: [] }, { tags: ["law"], line: [] }, { tags: [], line: [] }]);
   });
 
@@ -149,6 +150,39 @@ describe("shaping by a field", () => {
     expect(hasMenu({ ...graph, controls: [] })).toBe(true);
     expect(hasMenu(GRAPH)).toBe(false);
     expect(neighbourhood({ ...base, graph: { ...GRAPH, controls: ["node_size"] }, marks }).nodes[0]).not.toHaveProperty("values");
+  });
+});
+
+describe("the key", () => {
+  const graph = { ...GRAPH, color_by: "scheme", colors: { CLAIM: "#111", TERM: "#222" }, shape_by: ["tags"] };
+  const codes = ["C-1", "C-2", "T-1", "N-1", "L-1"];
+  const base = { code: "X-1", title: "Itself", titles: new Map(codes.map((c) => [c, c])), edges: [], views: [], colors: COLORS, page: "https://site.example/",
+    names: { scheme: { label: "Scheme", names: { CLAIM: "Claims", NOTE: "Notes", LIT: "Literature" } } },
+    marks: [["X-1", "CLAIM"], ["C-1", "CLAIM"], ["C-2", "CLAIM"], ["T-1", "TERM"], ["N-1", "NOTE"], ["L-1", "LIT"]].map(([code, scheme]) => ({ code, scheme })) };
+  const keyOf = (legend, more = {}) => neighbourhood({ ...base, ...more, graph: { ...graph, legend: legend && { ...GRAPH.legend, ...legend } } });
+
+  it("says what each colour shown is, the document's own first, and kinds that share a colour together", () => {
+    expect(keyOf({}).colorKey).toEqual({ label: "Scheme", entries: [
+      { color: "#a00", label: "This document" }, { color: "#111", label: "Claims" }, { color: "#00a", label: "Literature, Notes" }, { color: "#222", label: "TERM" }] });
+  });
+
+  it("calls things what the site says before what the record says, in the menu too", () => {
+    const { colorKey, controls } = keyOf({ labels: { scheme: "Kind", tags: "About" }, names: { scheme: { TERM: "Words" }, tags: { law: "The law" } }, self: false });
+    expect([colorKey.label, ...colorKey.entries.map((e) => e.label)]).toEqual(["Kind", "Claims", "Literature, Notes", "Words"]);
+    expect(controls[0].options).toEqual([{ value: "tags", label: "About", names: { law: "The law" } }]);
+  });
+
+  it("lists the fields named, or none, and the graph is drawn the same", () => {
+    const marksOnly = keyOf({ fields: ["tags"] }), colorsOnly = keyOf({ fields: ["scheme"] }), none = keyOf(null);
+    expect([marksOnly, colorsOnly, none].map((g) => [Boolean(g.colorKey), g.controls[0].options[0].key])).toEqual([[false, undefined], [true, false], [false, false]]);
+    expect(none.nodes).toEqual(keyOf({}).nodes);
+  });
+
+  it("says so of a document without the field, and is absent when nothing is coloured by one", () => {
+    const { colorKey } = keyOf({}, { marks: [] });
+    expect(colorKey.entries[1]).toEqual({ color: "#00a", label: "No scheme" });
+    expect(neighbourhood({ ...base, graph: GRAPH })).not.toHaveProperty("colorKey");
+    expect([hasParts(GRAPH), hasParts({ ...GRAPH, color_by: "scheme" }), hasParts({ ...GRAPH, color_by: "scheme", legend: null })]).toEqual([false, true, false]);
   });
 });
 

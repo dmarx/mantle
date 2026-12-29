@@ -19,6 +19,11 @@ it is linked to (ADR-029).
                                 # every value has a mark, and a node wears one for each it holds. None, no such list
       controls: []              # sliders in an Options menu on the graph, in this order: label_length,
                                 # node_size, edge_width, edge_opacity, edge_curvature. None, no menu
+      legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
+        fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
+        labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it
+        names: {}               # what to call its values, as {scheme: {LIT: Papers}}
+        self: This document     # what to call the document the page is about, in its own colour; `false` leaves it out
     schemes:
       LINE:
         graph: {max_nodes: 8}   # a scheme's own pages: the keys that differ, or `false`
@@ -49,7 +54,8 @@ from .display import palette_of
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
-            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": []}
+            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": [],
+            "legend": {"fields": None, "labels": {}, "names": {}, "self": "This document"}}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
 CONTROLS = ("label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
@@ -117,10 +123,51 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
             raise ValueError(f"{where}.controls: `{stray[0]}` is not a control ({', '.join(CONTROLS)})")
         if twice := [c for c in controls if controls.count(c) > 1]:
             raise ValueError(f"{where}.controls names `{twice[0]}` twice")
+    if "legend" in own:
+        _check_legend(f"{where}.legend", own["legend"], known)
     if "sizes" in own:
         sizes = own["sizes"]
         if not (isinstance(sizes, list) and len(sizes) == 2 and all(_whole(s) for s in sizes) and sizes[0] <= sizes[1]):
             raise ValueError(f"{where}.sizes is the smallest and largest node, as [5, 11]")
+
+
+def _check_legend(where: str, legend, known: set[str]) -> None:
+    if isinstance(legend, bool) or legend is None:
+        return
+    if not isinstance(legend, dict):
+        raise ValueError(f"{where} is a mapping of settings, or false for none")
+    if stray := sorted(set(legend) - set(DEFAULTS["legend"])):
+        raise ValueError(f"{where}: `{stray[0]}` is not a legend setting ({', '.join(DEFAULTS['legend'])})")
+    fields, labels, names = legend.get("fields"), legend.get("labels", {}), legend.get("names", {})
+    if fields is not None and not isinstance(fields, list):
+        raise ValueError(f"{where}.fields is a list of fields, as [scheme]")
+    if not isinstance(labels, dict) or not all(isinstance(v, str) for v in labels.values()):
+        raise ValueError(f"{where}.labels maps a field to what to call it, as {{scheme: Kind}}")
+    if not isinstance(names, dict) or not all(
+            isinstance(v, dict) and all(isinstance(n, str) and n.strip() for n in v.values()) for v in names.values()):
+        raise ValueError(f"{where}.names maps a field to names for its values, as {{scheme: {{LIT: Papers}}}}")
+    for key, given in (("fields", fields or []), ("labels", labels), ("names", names)):
+        if stray := [f for f in given if f not in known]:
+            raise ValueError(f"{where}.{key} names `{stray[0]}`, a field no document has ({', '.join(sorted(known))})")
+    own = legend.get("self")
+    if not (own is None or own is False or isinstance(own, str) and own.strip()):
+        raise ValueError(f"{where}.self is what to call the document itself, or false to leave it out")
+
+
+def _legend_of(where: str, legend, graph: dict, schemes: dict) -> dict | None:
+    """A graph's legend with its defaults, or None for none. A field it names has to be drawn by this graph."""
+    if legend is False or legend is None:
+        return None
+    given = {} if legend is True else legend
+    drawn = [f for f in dict.fromkeys([graph["color_by"], *graph["shape_by"]]) if f]
+    for key in ("fields", "labels", "names"):
+        if stray := [f for f in given.get(key) or () if f not in drawn]:
+            raise ValueError(f"{where}.{key} names `{stray[0]}`, which the graph shows by neither colour nor shape"
+                             f" ({', '.join(drawn) or 'it has no color_by or shape_by'})")
+    if stray := sorted(set((given.get("names") or {}).get("scheme", {})) - set(schemes)):
+        raise ValueError(f"{where}.names.scheme: `{stray[0]}` is not a scheme ({', '.join(schemes)})")
+    return {**DEFAULTS["legend"], **given,
+            "names": {f: {str(v): n for v, n in names.items()} for f, names in (given.get("names") or {}).items()}}
 
 
 def _together(where: str, graph: dict, display: dict, schemes: dict) -> None:
@@ -159,6 +206,8 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
             graph["palette"] = palette_of(f"{where}.palette", own["palette"], palettes)
         graph["colors"] = {str(value): color for value, color in graph["colors"].items()}
         _together(where, graph, display, schemes)
+        if "legend" in own:
+            graph["legend"] = _legend_of(f"{where}.legend", own["legend"], graph, schemes)
         return graph
 
     site = settings("views.yaml: graph", config.get("graph", True), None)
@@ -172,11 +221,11 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
     return out
 
 
-def shape_names(record: dict, graphs: dict[str, dict]) -> dict[str, dict]:
-    """{field: {label, names: {value: label}}} for each field some graph can be shaped by, as the record calls
-    them. `names` holds only the values whose label says something else."""
+def field_names(record: dict, graphs: dict[str, dict]) -> dict[str, dict]:
+    """{field: {label, names: {value: label}}} for each field some graph shows by colour or shape, as the record
+    calls them. `names` holds only the values whose label says something else."""
     out = {}
-    for field in sorted({f for g in graphs.values() for f in g["shape_by"]}):
+    for field in sorted({f for g in graphs.values() for f in (g["color_by"], *g["shape_by"]) if f}):
         labels, names = [], {}
         for spec in record["schemes"].values():
             declared = spec["fields"].get(field) or spec["plain"].get(field)
