@@ -59,7 +59,7 @@ from mantle.descriptions import field_descriptions, value_meanings
 from mantle.display import resolve_display
 from mantle.publication import resolve_publication
 from mantle.notes import resolve_notes
-from mantle.neighbourhood import resolve_neighbourhood, write_marks
+from mantle.neighbourhood import field_names, resolve_neighbourhood, write_marks
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
 from mantle.views import View, ident, literal, resolve, sort_key
@@ -304,7 +304,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
-                "docGraph": {"schemes": drawn, "marks": marks}, **({"docs": docs} if docs else {})}
+                "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")

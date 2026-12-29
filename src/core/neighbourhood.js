@@ -21,12 +21,15 @@ export function amongQuery(codes, graph) {
   };
 }
 
+/** The column holding all of a field's values, where a binding's holds the first (mantle/neighbourhood.py). */
+const shapeColumn = (field) => `shape.${field}`;
+
 /** What the bindings read of each of `codes`; null when the page has it already. */
 export function marksQuery(codes, graph) {
   const fields = new Set([graph.label_by, graph.hover_by, graph.color_by, graph.size_by]
     .filter((f) => f && f !== "code" && f !== "title"));
-  if (!fields.size) return null;
-  const columns = [...new Set(["code", "scheme", ...fields])].map(name).join(", ");
+  if (!fields.size && !graph.shape_by.length) return null;
+  const columns = [...new Set(["code", "scheme", ...fields, ...graph.shape_by.map(shapeColumn)])].map(name).join(", ");
   return { files: ["graph.marks.parquet"], sql: `SELECT ${columns} FROM 'graph.marks.parquet' WHERE code IN (${listed(codes)})` };
 }
 
@@ -64,14 +67,54 @@ export const CONTROLS = {
   edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
 };
 
-/** The sliders the site asks for, as the viewer takes them. */
-function controlsOf(graph) {
-  return graph.controls.map((key) => {
+/** What a graph calls `field` and its values: the graph's `legend` first, then the record (`names`, the manifest's). */
+function calledIn(graph, names, field) {
+  const own = graph.legend ?? { labels: {}, names: {} };
+  return { label: own.labels[field] ?? names[field]?.label ?? field, names: { ...names[field]?.names, ...own.names[field] } };
+}
+
+/** Whether the graph lists what it shows of `field`. */
+const lists = (graph, field) => graph.legend !== null && (graph.legend.fields?.includes(field) ?? true);
+
+/** What a node's colour stands for, as the viewer's key lists it: one entry per colour shown, so kinds that share one share an entry. */
+function colorKeyOf(graph, codes, shown, colorAt, by, names) {
+  const field = graph.color_by;
+  if (!field || !lists(graph, field)) return null;
+  const called = calledIn(graph, names, field);
+  const said = new Map();
+  for (const c of codes) {
+    const value = by.get(c)?.[field];
+    const color = colorAt(c);
+    const name = value === null || value === undefined || value === "" ? `No ${called.label.toLowerCase()}` : called.names[value] ?? String(value);
+    said.set(color, (said.get(color) ?? new Set()).add(name));
+  }
+  const entries = [...said].map(([color, all]) => ({ color, label: [...all].sort().join(", ") })).sort((a, b) => a.label.localeCompare(b.label));
+  return { label: called.label, entries: [...(graph.legend.self ? [{ color: shown, label: graph.legend.self }] : []), ...entries] };
+}
+
+/** The menu the site asks for, as the viewer takes it: the fields to shape by, then the sliders. */
+function controlsOf(graph, names) {
+  const shape = {
+    key: "shape_by", label: "Shape by", sets: "shapeBy", value: null,
+    options: graph.shape_by.map((f) => ({ value: f, ...calledIn(graph, names, f), ...(lists(graph, f) ? {} : { key: false }) })),
+  };
+  return [...(graph.shape_by.length ? [shape] : []), ...graph.controls.map((key) => {
     const control = { key, ...CONTROLS[key] };
     if (key !== "label_length") return control;
     const value = graph.label_length;
     return { ...control, value, min: Math.min(control.min, value), max: Math.max(control.max, value) };
-  });
+  })];
+}
+
+/** Whether a graph has an Options menu. */
+export const hasMenu = (graph) => graph.controls.length > 0 || graph.shape_by.length > 0;
+
+/** Whether a graph is more than a picture: a menu to use, or a key to read. */
+export const hasParts = (graph) => hasMenu(graph) || Boolean(graph.color_by && lists(graph, graph.color_by));
+
+/** All that `mark` holds in each field the graph can be shaped by. A list read by DuckDB is iterable and not an array. */
+function valuesOf(mark, graph) {
+  return Object.fromEntries(graph.shape_by.map((f) => [f, [...(mark?.[shapeColumn(f)] ?? [])]]));
 }
 
 /** A colour for `mark` by its `color_by` field: the graph's for that value, else its pill's (ADR-016), else the palette's, else null. */
@@ -96,10 +139,11 @@ export function sizesOf(codes, marks, graph) {
 
 /**
  * What the viewer draws. `titles` is `neighbours`' and the document's own, `edges` and `marks` the queries'
- * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address.
+ * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address, `names` what the
+ * record calls the fields shown by colour or shape, and their values.
  * The nodes have no places: the viewer arranges them, the one with the most links, which is the document, in the middle.
  */
-export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page }) {
+export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page, names = {} }) {
   const codes = [code, ...choose([...titles.keys()], edges, graph.max_nodes)];
   const shown = new Set(codes);
   const pairs = new Map();
@@ -112,17 +156,21 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
     const value = field === "code" ? c : field === "title" ? (c === code ? title : titles.get(c)) : by.get(c)?.[field];
     return value === null || value === undefined || value === "" ? c : String(value);
   };
+  // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
+  const colorAt = (c) => (c === code ? colors.accent : colorOf(by.get(c), graph, views) ?? colors.link);
+  const colorKey = colorKeyOf(graph, codes.slice(1), colors.accent, colorAt, by, names);
   const relabels = graph.controls.includes("label_length");
   const sizes = sizesOf(codes, by, graph);
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
-    ...(graph.controls.length ? { controls: controlsOf(graph) } : {}),
+    ...(hasMenu(graph) ? { controls: controlsOf(graph, names) } : {}),
+    ...(colorKey ? { colorKey } : {}),
     nodes: codes.map((c) => ({
       id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+      ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
       ...(relabels ? { fullLabel: read(c, graph.label_by) } : {}),
-      // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
       size: c === code ? Math.max(9, sizes.get(c)) : sizes.get(c),
-      color: c === code ? colors.accent : colorOf(by.get(c), graph, views) ?? colors.link,
+      color: colorAt(c),
       ...(c === code ? {} : { url: new URL(`#/doc/${encodeURIComponent(c)}`, page).href }),
     })),
     edges: kept.map(({ source, target }) => ({
