@@ -1,12 +1,12 @@
 // tests/neighbourhood.test.js
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { amongQuery, choose, colorOf, marksQuery, neighbourhood, neighbours, place, sizesOf } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, colorOf, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
-  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11] };
+  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], controls: [] };
 const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
-const codes = (n) => Array.from({ length: n }, (_, i) => `C-${i}`);
 
 describe("which documents", () => {
   const links = [
@@ -35,30 +35,6 @@ describe("what the page asks for", () => {
   it("is each bound field, once, with the scheme that colours it", () => {
     const { sql } = marksQuery(["A'1"], { ...GRAPH, label_by: "status", color_by: "status", size_by: "links" });
     expect(sql).toBe(`SELECT "code", "scheme", "status", "links" FROM 'graph.marks.parquet' WHERE code IN ('A''1')`);
-  });
-});
-
-describe("place", () => {
-  const box = { width: 400, height: 300 };
-  const star = (n) => codes(n).slice(1).map((target) => ({ source: "C-0", target }));
-
-  it("puts the document in the middle, and always gives the same places", () => {
-    const at = place(codes(15), star(15), box);
-    expect(at.get("C-0")).toEqual({ x: 0, y: 0 });
-    expect([...place(codes(15), star(15), box)]).toEqual([...at]);
-  });
-
-  it("keeps labels off each other, at the default number of documents", () => {
-    const at = [...place(codes(15), star(15), box).values()];
-    for (const [i, a] of at.entries()) {
-      for (const b of at.slice(i + 1)) expect(Math.abs(a.x - b.x) > 60 || Math.abs(a.y - b.y) > 24).toBe(true);
-    }
-  });
-
-  it("gives finite places to one document, and to labels wider than the box", () => {
-    for (const at of [place(["C-0"], [], box), place(codes(4), star(4), { ...box, wide: () => 900 })]) {
-      for (const { x, y } of at.values()) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
-    }
   });
 });
 
@@ -91,7 +67,6 @@ describe("how a document looks", () => {
 describe("neighbourhood", () => {
   const titles = new Map([["A-1", "The first of them"], ["A-2", "Two"], ["A-3", "Three"]]);
   const base = { code: "X-1", title: "Itself", titles, views: [], colors: COLORS, page: "https://site.example/r/#/doc/X-1",
-    box: { width: 400, height: 300 },
     edges: [{ source: "X-1", target: "A-1" }, { source: "A-1", target: "X-1" }, { source: "A-2", target: "A-1" }, { source: "X-1", target: "A-3" }] };
 
   it("draws at most max_nodes besides the document, and only links between what it draws", () => {
@@ -113,5 +88,46 @@ describe("neighbourhood", () => {
     const view = neighbourhood({ ...base, graph, marks: [{ code: "A-1", summary: "Said" }] });
     expect(view.nodes.map((n) => n.label)).toEqual(["Itself", "The firs…", "Two", "Three"]);
     expect(view.nodes.map((n) => n.title)).toEqual(["X-1", "Said", "A-2", "A-3"]);
+  });
+
+  it("leaves placing the nodes to the viewer, with the document linked to the most of them", () => {
+    const view = neighbourhood({ ...base, graph: GRAPH });
+    for (const node of view.nodes) {
+      expect(node).not.toHaveProperty("x");
+      expect(node).not.toHaveProperty("y");
+    }
+  });
+
+  it("offers a reader no controls unless the site names some", () => {
+    const view = neighbourhood({ ...base, graph: GRAPH });
+    expect(view.controls).toBeUndefined();
+    expect(view.nodes[0]).not.toHaveProperty("fullLabel");
+  });
+
+  it("gives each control named, in that order, starting at what the graph shows", () => {
+    const { controls } = neighbourhood({ ...base, graph: { ...GRAPH, label_length: 30, controls: ["edge_width", "label_length"] } });
+    expect(controls.map((c) => [c.sets, c.value])).toEqual([["edgeWidthScale", 1], ["labelLength", 30]]);
+    for (const c of controls) expect(c.min <= c.value && c.value <= c.max).toBe(true);
+  });
+
+  it("lets the length control reach the lengths the site starts at, however short or long", () => {
+    for (const label_length of [2, 200]) {
+      const [c] = neighbourhood({ ...base, graph: { ...GRAPH, label_length, controls: ["label_length"] } }).controls;
+      expect(c.min <= label_length && label_length <= c.max).toBe(true);
+    }
+  });
+
+  it("sends the whole label with the control that can show it", () => {
+    const graph = { ...GRAPH, label_by: "title", label_length: 9, controls: ["label_length"] };
+    expect(neighbourhood({ ...base, graph }).nodes[1]).toMatchObject({ label: "The firs…", fullLabel: "The first of them" });
+    expect(neighbourhood({ ...base, graph: { ...graph, controls: ["node_size"] } }).nodes[1]).not.toHaveProperty("fullLabel");
+  });
+});
+
+describe("the controls a site can name", () => {
+  it("are those the build accepts", () => {
+    const build = readFileSync(new URL("../mantle/neighbourhood.py", import.meta.url), "utf8");
+    const accepted = build.match(/^CONTROLS = \((.*)\)/m)[1].match(/\w+/g);
+    expect(Object.keys(CONTROLS)).toEqual(accepted);
   });
 });

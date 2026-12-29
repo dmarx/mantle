@@ -1,6 +1,6 @@
 // src/vendor/strata-g-graph.js
 // strata-g's exported viewer, `<strata-g-graph>`, as `npm run viewer` in its
-// web/ writes it (strata-g ADR-237 and ADR-238, dmarx/strata-g#834). Not
+// web/ writes it (strata-g ADR-237 and ADR-238, dmarx/strata-g#836). Not
 // edited here: change it there, then write it again below these lines.
 (function () {
   "use strict";
@@ -9,7 +9,7 @@
   // second must not throw on a duplicate customElements.define.
   if (window.customElements && customElements.get(TAG)) return;
 
-  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; }\ncanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n";
+  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; }\ncanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options { position: absolute; top: 8px; right: 8px; width: min(230px, calc(100% - 16px));\n  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }\n.options > * { pointer-events: auto; }\n.options button {\n  font: inherit; font-size: 12px; color: inherit; padding: 3px 9px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n.menu {\n  width: 100%; max-height: calc(var(--strata-h, 480px) - 50px); overflow-y: auto; padding: 8px 10px;\n  font-size: 12px; border-radius: 4px; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.menu[hidden] { display: none; }\n.menu label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }\n.menu input { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: var(--strata-fg); }\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n";
 
   // A URL is only ever written to an href if it is http(s).
   //
@@ -29,6 +29,144 @@
     // test that parses the payload could not see it, because it parsed. No
     // escapes here means no such hazard.
     return lower.indexOf("http://") === 0 || lower.indexOf("https://") === 0 ? s : null;
+  }
+
+  // Whether the export includes a part. Left out is the exception, and named.
+  function has(data, part) { return (data.without || []).indexOf(part) === -1; }
+
+  // Positions for a graph that came without them, in the pixels of its frame.
+  //
+  // Springs along the edges, repulsion between every pair, cooling as it goes,
+  // then a pass that separates what still overlaps. Meant for the few dozen
+  // nodes of a local view; every pair is visited, so the number of rounds
+  // falls as the graph grows and a large one opens roughly arranged rather
+  // than late. A local view is cheap enough to try from several starting turns,
+  // and the one that overlaps least is kept. Nothing is random: a graph opens
+  // the same way every time.
+  //
+  // box(n) is half the width and half the height to keep clear around a node,
+  // and 'edge' the margins fit() leaves, across and down.
+  function arrange(nodes, edges, byId, width, height, box, edge) {
+    var count = nodes.length;
+    if (!count) return;
+    var degree = nodes.map(function () { return 0; });
+    var pairs = [], seen = {};
+    edges.forEach(function (e) {
+      var s = byId[e.source], t = byId[e.target];
+      if (!s || !t || s === t) return;
+      var key = Math.min(s.i, t.i) + ":" + Math.max(s.i, t.i);
+      if (seen[key]) return;
+      seen[key] = true;
+      degree[s.i] += 1;
+      degree[t.i] += 1;
+      pairs.push([s.i, t.i]);
+    });
+    // The best-connected node stays in the middle, which for one node and its
+    // neighbours is the node the view is about.
+    var order = nodes.map(function (n, i) { return i; }).sort(function (a, b) { return degree[b] - degree[a] || a - b; });
+    var middle = order[0];
+    var boxes = nodes.map(box);
+    var needed = boxes.reduce(function (sum, b) { return sum + 4 * b[0] * b[1]; }, 0);
+    // How far a node's centre may be from the middle: what fit() would allow,
+    // so that it neither shrinks the graph nor brings overlaps back.
+    var reachX = Math.max(1, width / 2 - edge[0]), reachY = Math.max(1, height / 2 - edge[1]);
+    var local = count <= 60;
+    var best = null;
+    for (var turned = 0; turned < (local ? 8 : 1); turned++) {
+      var tried = arrangeOnce(turned * 0.7);
+      if (!best || tried.overlaps < best.overlaps) best = tried;
+      if (!best.overlaps) break;
+    }
+    nodes.forEach(function (n, k) { n.x = best.x[k]; n.y = best.y[k]; });
+
+    function arrangeOnce(turned) {
+      var x = [], y = [];
+      var stretch = Math.max(0.5, Math.min(3, width / height));
+      var ideal = Math.sqrt((width * height) / Math.max(4, count)) * 0.8;
+      order.forEach(function (i, place) {
+        var turn = turned + place * 2.399963, out = ideal * 0.6 * Math.sqrt(place);
+        x[i] = Math.cos(turn) * out * stretch;
+        y[i] = Math.sin(turn) * out;
+      });
+
+      var visits = count * count / 2;
+      var steps = Math.max(20, Math.min(200, Math.floor(3e7 / visits)));
+      var mx = [], my = [], i, j, step;
+      for (step = 0; step < steps; step++) {
+        // A pull to the middle, not walls: against walls a crowded graph piles
+        // up along the edges of its frame.
+        for (i = 0; i < count; i++) { mx[i] = -x[i] / stretch * 2.5; my[i] = -y[i] * 2.5; }
+        for (i = 0; i < count; i++) {
+          for (j = i + 1; j < count; j++) {
+            var dx = (x[i] - x[j]) / stretch, dy = y[i] - y[j];
+            var push = ideal * ideal / Math.max(1, dx * dx + dy * dy);
+            mx[i] += dx * push; my[i] += dy * push;
+            mx[j] -= dx * push; my[j] -= dy * push;
+          }
+        }
+        pairs.forEach(function (p) {
+          var ex = (x[p[0]] - x[p[1]]) / stretch, ey = y[p[0]] - y[p[1]];
+          var pull = Math.sqrt(ex * ex + ey * ey) / ideal;
+          mx[p[0]] -= ex * pull; my[p[0]] -= ey * pull;
+          mx[p[1]] += ex * pull; my[p[1]] += ey * pull;
+        });
+        var heat = height / 8 * (1 - step / steps);
+        for (i = 0; i < count; i++) {
+          if (i === middle) continue;
+          var far = Math.max(1e-6, Math.sqrt(mx[i] * mx[i] + my[i] * my[i])), go = Math.min(far, heat) / far;
+          x[i] += mx[i] * go * stretch;
+          y[i] += my[i] * go;
+        }
+      }
+
+      // To the size it will be shown at, which is the size overlaps are judged
+      // at. Each direction on its own, or a graph with long labels would leave
+      // the height of its frame unused, but neither more than twice the other.
+      var spanX = 1e-6, spanY = 1e-6;
+      for (i = 0; i < count; i++) {
+        spanX = Math.max(spanX, Math.abs(x[i]));
+        spanY = Math.max(spanY, Math.abs(y[i]));
+      }
+      var kx = reachX / spanX, ky = reachY / spanY;
+      kx = Math.min(kx, ky * 2);
+      ky = Math.min(ky, kx * 2);
+      for (i = 0; i < count; i++) { x[i] *= kx; y[i] *= ky; }
+
+      // A large graph that its frame cannot hold is only scrambled by this.
+      var rounds = !local && needed > width * height * 0.9 ? 0 : Math.max(10, Math.min(200, Math.floor(3e7 / visits)));
+      var overlaps = 0;
+      for (step = 0; step <= rounds; step++) {
+        overlaps = 0;
+        for (i = 0; i < count; i++) {
+          for (j = i + 1; j < count; j++) {
+            var ax = x[j] - x[i], ay = y[j] - y[i];
+            var overX = boxes[i][0] + boxes[j][0] - Math.abs(ax), overY = boxes[i][1] + boxes[j][1] - Math.abs(ay);
+            if (overX <= 0.5 || overY <= 0.5) continue;
+            overlaps += Math.min(overX, overY); // how deep they are, not how many
+            // The last time round only counts.
+            if (step === rounds) continue;
+            // Whichever way out is shorter, unless the frame is in the way.
+            var across = overX < overY;
+            var right = ax < 0 ? i : j, left = ax < 0 ? j : i, lower = ay < 0 ? i : j, upper = ay < 0 ? j : i;
+            var stuckX = x[right] >= reachX - 1 || x[left] <= 1 - reachX;
+            var stuckY = y[lower] >= reachY - 1 || y[upper] <= 1 - reachY;
+            if (stuckX !== stuckY) across = stuckY;
+            var by = (across ? overX * (ax < 0 ? -1 : 1) : overY * (ay < 0 ? -1 : 1)) / 2;
+            var at = across ? x : y;
+            if (i === middle) at[j] += 2 * by;
+            else if (j === middle) at[i] -= 2 * by;
+            else { at[i] -= by; at[j] += by; }
+          }
+        }
+        if (!overlaps || step === rounds) break;
+        // Kept in the frame, or fit() would shrink the whole graph.
+        for (i = 0; i < count; i++) {
+          x[i] = Math.max(-reachX, Math.min(reachX, x[i]));
+          y[i] = Math.max(-reachY, Math.min(reachY, y[i]));
+        }
+      }
+      return { x: x, y: y, overlaps: overlaps };
+    }
   }
 
   function buildShell(root, data) {
@@ -55,7 +193,9 @@
     clearBtn.type = "button";
     clearBtn.textContent = "Clear";
     controls.appendChild(fitBtn);
-    controls.appendChild(clearBtn);
+    // Clear empties the search and the selection's details: with neither
+    // there is nothing for it to do.
+    if (has(data, "search") || has(data, "details")) controls.appendChild(clearBtn);
     stage.appendChild(controls);
 
     var panel = document.createElement("aside");
@@ -98,30 +238,108 @@
         legend.appendChild(li);
       });
     }
+    var options = buildOptions(data.controls);
+    if (options) stage.appendChild(options.box);
     // bare: the picture alone, for a page that already says what this graph is
     // of. The parts are still built, so nothing below asks whether they exist.
-    if (data.bare) {
-      controls.remove();
-      wrap.className = "wrap bare";
-    }
+    if (data.bare) wrap.className = "wrap bare";
+    if (data.bare || !has(data, "buttons")) controls.remove();
     panel.appendChild(title);
     panel.appendChild(counts);
-    panel.appendChild(search);
-    panel.appendChild(hits);
+    if (has(data, "search")) {
+      panel.appendChild(search);
+      panel.appendChild(hits);
+    }
     if (legend) panel.appendChild(legend);
-    panel.appendChild(detail);
+    if (has(data, "details")) panel.appendChild(detail);
 
     wrap.appendChild(stage);
-    if (!data.bare) wrap.appendChild(panel);
+    // A title and two counts are not worth a panel of their own.
+    if (!data.bare && (has(data, "search") || has(data, "details") || legend)) wrap.appendChild(panel);
     root.appendChild(wrap);
     return { wrap: wrap, canvas: canvas, search: search, hits: hits,
-             detail: detail, fitBtn: fitBtn, clearBtn: clearBtn };
+             detail: detail, fitBtn: fitBtn, clearBtn: clearBtn, options: options };
+  }
+
+  // What a control may set, and nothing else: the data island is hand-editable
+  // and other producers write it, so an unknown name is skipped, not obeyed.
+  var SETTINGS = ["labelLength", "labelThreshold", "nodeScale", "edgeWidthScale", "edgeOpacityScale", "edgeCurvature"];
+
+  // The options menu: one slider for each control the export carries. Null
+  // when it carries none, so there is no button that opens nothing.
+  function buildOptions(controls) {
+    var usable = (controls || []).filter(function (c) {
+      return SETTINGS.indexOf(c.sets) !== -1 && [c.min, c.max, c.value].every(Number.isFinite);
+    });
+    if (!usable.length) return null;
+
+    var box = document.createElement("div");
+    box.className = "options";
+    var button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Options";
+    button.setAttribute("aria-expanded", "false");
+    var menu = document.createElement("div");
+    menu.className = "menu";
+    menu.hidden = true;
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "Graph options");
+
+    var rows = usable.map(function (c) {
+      var label = document.createElement("label");
+      var name = document.createElement("span");
+      name.textContent = c.label;
+      var shown = document.createElement("output");
+      var range = document.createElement("input");
+      range.type = "range";
+      range.min = c.min;
+      range.max = c.max;
+      range.step = c.step || "any";
+      range.setAttribute("aria-label", c.label);
+      label.appendChild(name);
+      label.appendChild(shown);
+      label.appendChild(range);
+      menu.appendChild(label);
+      // The value, not range.value: a start value between two steps is what
+      // the graph is drawn with, and the slider rounds it.
+      return { control: c, range: range, show: function (v) { range.value = v; shown.textContent = v + (c.unit || ""); } };
+    });
+    var reset = document.createElement("button");
+    reset.type = "button";
+    reset.textContent = "Reset";
+    menu.appendChild(reset);
+
+    function open(on) {
+      menu.hidden = !on;
+      button.setAttribute("aria-expanded", String(on));
+    }
+    button.addEventListener("click", function () { open(menu.hidden); });
+    box.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" || menu.hidden) return;
+      open(false);
+      button.focus();
+    });
+    box.appendChild(button);
+    box.appendChild(menu);
+    return { box: box, rows: rows, reset: reset };
+  }
+
+  // graph/labelTruncate.ts's cut, for a viewer that imports nothing: the mark
+  // is inside the budget, and a surrogate pair is never halved.
+  function cutLabel(label, most) {
+    var limit = Math.max(1, Math.floor(most));
+    if (label.length <= limit) return label;
+    var cut = limit - 1, at = label.charCodeAt(cut);
+    if (cut > 0 && at >= 0xdc00 && at <= 0xdfff) cut -= 1;
+    return label.slice(0, cut).trimEnd() + "…";
   }
 
   // Mount one graph into 'root' (a shadow root). Returns a handle; nothing is
   // written to any global from in here — the caller decides what to publish.
   function mount(root, data, host) {
-    var nodes = data.nodes, edges = data.edges;
+    // Copies: a node is given its place here, and the page may render the same
+    // data again at another size.
+    var nodes = data.nodes.map(function (n) { return Object.assign({}, n); }), edges = data.edges;
     var byId = {};
     nodes.forEach(function (n, i) { n.i = i; byId[n.id] = n; });
 
@@ -148,6 +366,34 @@
     var MAX_NODE_FRACTION = 0.055;
     var LABEL_FONT = "12px ui-sans-serif, system-ui, sans-serif";
     var hovered = null, selected = null, dpr = 1;
+    // True while the camera is where fit() put it, so a change to what has to
+    // fit may refit without taking away a view someone moved to.
+    var atFit = false;
+
+    // What the controls start at and are set to. A setting no control carries
+    // is absent from both, and the graph is drawn as if controls didn't exist.
+    var start = {}, now = {};
+    if (el.options) el.options.rows.forEach(function (row) {
+      start[row.control.sets] = now[row.control.sets] = row.control.value;
+      row.show(row.control.value);
+    });
+    function setting(name, fallback) { return name in now ? now[name] : fallback; }
+
+    // The name a node is found and inspected by: whole, whatever it is cut to.
+    function nameOf(n) {
+      return n.fullLabel ? n.fullLabel + (n.labelSuffix || "") : n.label || n.id;
+    }
+    function labelOf(n) {
+      if (!("labelLength" in now) || !n.label) return n.label;
+      var suffix = n.labelSuffix || "";
+      var whole = n.fullLabel || n.label;
+      return cutLabel(whole, now.labelLength) + suffix;
+    }
+
+    // An edge's own opacity is the last two digits of #rrggbbaa.
+    function edgeOpacity(color) {
+      return color.length === 9 && color.charAt(0) === "#" ? parseInt(color.slice(7), 16) / 255 : 1;
+    }
 
     function width() { return canvas.clientWidth; }
     function height() { return canvas.clientHeight; }
@@ -156,9 +402,10 @@
       // The narrow switch reads the ELEMENT, not the viewport.
       el.wrap.classList.toggle("narrow", (host ? host.clientWidth : width()) < 640);
       dpr = window.devicePixelRatio || 1;
+      el.wrap.style.setProperty("--strata-h", height() + "px");
       canvas.width = Math.max(1, Math.floor(width() * dpr));
       canvas.height = Math.max(1, Math.floor(height() * dpr));
-      draw();
+      if (arrangeIfNeeded()) fit(); else draw();
     }
 
     function toScreen(n) {
@@ -168,7 +415,47 @@
       };
     }
 
+    function unitFor(maxSize) {
+      var cap = MAX_NODE_FRACTION * Math.min(width(), height());
+      return maxSize > 0 ? Math.min(1, cap / maxSize) : 1;
+    }
+
+    // What fitting leaves clear, across and down. The bounding box is of node
+    // CENTRES, so the margin must cover the widest node's radius as well as the
+    // breathing room — in pixels, which is what a node's radius is at the
+    // fitted scale.
+    function margins(maxSize) {
+      var margin = 24 + maxSize * unitFor(maxSize) * setting("nodeScale", 1), side = margin;
+      // A bare graph is small and its labels are most of what it says, so the
+      // widest one is kept inside the frame too. They sit under their nodes.
+      if (data.bare) {
+        ctx.font = LABEL_FONT;
+        nodes.forEach(function (n) { side = Math.max(side, ctx.measureText(labelOf(n) || "").width / 2 + 6); });
+      }
+      return [side, margin];
+    }
+
+    // One node without a position means the layout was left out. Positions are
+    // not mixed: half a layout is no layout. An element that is not shown yet
+    // has no size to arrange for, so its graph waits until it does.
+    var unplaced = !nodes.every(function (n) { return Number.isFinite(n.x) && Number.isFinite(n.y); });
+    if (unplaced) nodes.forEach(function (n) { n.x = 0; n.y = 0; });
+    function arrangeIfNeeded() {
+      if (!unplaced || !width() || !height()) return false;
+      unplaced = false;
+      var maxSize = nodes.reduce(function (most, n) { return Math.max(most, n.size); }, 0), unit = unitFor(maxSize);
+      ctx.font = LABEL_FONT;
+      arrange(nodes, edges, byId, width(), height(), function (n) {
+        var r = Math.max(1.5, n.size * unit * setting("nodeScale", 1)) + 3;
+        // A bare graph shows every label, under its node.
+        if (!data.bare) return [r, r];
+        return [Math.max(r, ctx.measureText(labelOf(n) || "").width / 2 + 4), r + 6];
+      }, margins(maxSize));
+      return true;
+    }
+
     function fit() {
+      atFit = true;
       if (!nodes.length) { camera = { x: 0, y: 0, scale: 1 }; baseScale = 1; draw(); return; }
       var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxSize = 0;
       nodes.forEach(function (n) {
@@ -180,19 +467,8 @@
       });
       camera.x = (minX + maxX) / 2;
       camera.y = (minY + maxY) / 2;
-      var cap = MAX_NODE_FRACTION * Math.min(width(), height());
-      sizeUnit = maxSize > 0 ? Math.min(1, cap / maxSize) : 1;
-      // The bounding box is of node CENTRES, so the margin must cover the widest
-      // node's radius as well as the breathing room — in pixels, which is what a
-      // node's radius is at the fitted scale.
-      var margin = 24 + maxSize * sizeUnit;
-      // A bare graph is small and its labels are most of what it says, so the
-      // widest one is kept inside the frame too. They sit under their nodes.
-      var side = margin;
-      if (data.bare) {
-        ctx.font = LABEL_FONT;
-        nodes.forEach(function (n) { side = Math.max(side, ctx.measureText(n.label || "").width / 2 + 6); });
-      }
+      sizeUnit = unitFor(maxSize);
+      var edge = margins(maxSize), side = edge[0], margin = edge[1];
       var spanX = maxX - minX, spanY = maxY - minY;
       var scale = Math.min(
         (width() - side * 2) / Math.max(spanX, 1e-6),
@@ -207,7 +483,7 @@
     }
 
     function zoomFactor() { return camera.scale / baseScale; }
-    function nodeRadius(n) { return Math.max(1.5, n.size * sizeUnit * zoomFactor()); }
+    function nodeRadius(n) { return Math.max(1.5, n.size * sizeUnit * zoomFactor() * setting("nodeScale", 1)); }
 
     function dimmed(id) {
       if (hovered === null) return false;
@@ -229,13 +505,21 @@
         // multiplier draws them fainter than the app does.
         ctx.globalAlpha = faded ? 0.12 : 1;
         ctx.strokeStyle = edge.color;
-        ctx.lineWidth = Math.max(0.5, edge.size * Math.max(sizeUnit, 0.35) * zoomFactor());
+        if ("edgeOpacityScale" in now) {
+          var own = edgeOpacity(edge.color);
+          if (own < 1) ctx.strokeStyle = edge.color.slice(0, 7);
+          ctx.globalAlpha *= Math.min(1, own * now.edgeOpacityScale);
+        }
+        ctx.lineWidth = Math.max(0.5, edge.size * Math.max(sizeUnit, 0.35) * zoomFactor()) * setting("edgeWidthScale", 1);
+        // Added rather than multiplied: straight edges are the default, and
+        // no multiple of 0 bends them.
+        var bend = (edge.curvature || 0) + setting("edgeCurvature", 0) - (start.edgeCurvature || 0);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
-        if (edge.curvature) {
+        if (bend) {
           var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
           var dx = b.x - a.x, dy = b.y - a.y;
-          ctx.quadraticCurveTo(mx - dy * edge.curvature, my + dx * edge.curvature, b.x, b.y);
+          ctx.quadraticCurveTo(mx - dy * bend, my + dx * bend, b.x, b.y);
         } else {
           ctx.lineTo(b.x, b.y);
         }
@@ -245,7 +529,7 @@
           var r = nodeRadius(t) + 1;
           var tipX = b.x - Math.cos(ang) * r, tipY = b.y - Math.sin(ang) * r;
           var head = Math.max(4, ctx.lineWidth * 3);
-          ctx.fillStyle = edge.color;
+          ctx.fillStyle = ctx.strokeStyle;
           ctx.beginPath();
           ctx.moveTo(tipX, tipY);
           ctx.lineTo(tipX - Math.cos(ang - 0.4) * head, tipY - Math.sin(ang - 0.4) * head);
@@ -255,6 +539,9 @@
         }
       }
 
+      // The session's own rule where the control for it is carried. Without it,
+      // what this viewer has always done.
+      function labelShows(r) { return "labelThreshold" in now ? r >= now.labelThreshold : data.bare || r > 6; }
       var labelled = [];
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i], p = toScreen(n), r = nodeRadius(n);
@@ -271,7 +558,7 @@
           ctx.lineWidth = 2;
           ctx.stroke();
         }
-        if (!isDim && n.label && (data.bare || r > 6 || n.id === hovered || n.id === selected)) {
+        if (!isDim && n.label && (labelShows(r) || n.id === hovered || n.id === selected)) {
           labelled.push({ n: n, p: p, r: r });
         }
       }
@@ -287,9 +574,10 @@
         ctx.strokeStyle = data.background;
         var lx = data.bare ? item.p.x : item.p.x + item.r + 4;
         var ly = data.bare ? item.p.y + item.r + 9 : item.p.y;
-        ctx.strokeText(item.n.label, lx, ly);
+        var text = labelOf(item.n);
+        ctx.strokeText(text, lx, ly);
         ctx.fillStyle = data.labelColor;
-        ctx.fillText(item.n.label, lx, ly);
+        ctx.fillText(text, lx, ly);
       }
     }
 
@@ -299,6 +587,17 @@
         if ((px - p.x) * (px - p.x) + (py - p.y) * (py - p.y) <= r * r) return n;
       }
       return null;
+    }
+
+    // Tell the page someone picked a node, or picked nothing. For a page with
+    // its own way of showing one; only a person's click says it, so a page
+    // that answers by calling select() is not told again.
+    function announce(node) {
+      if (!host) return;
+      host.dispatchEvent(new CustomEvent("strata-g-select", {
+        bubbles: true,
+        detail: node ? { id: node.id, label: nameOf(node), url: safeHref(node.url), attrs: node.attrs || {} } : null
+      }));
     }
 
     function show(node) {
@@ -324,14 +623,14 @@
         // "copy link" are then the browser's job, as a reader expects.
         var a = document.createElement("a");
         a.href = safeHref(node.url);
-        a.textContent = node.label || node.id;
+        a.textContent = nameOf(node);
         a.rel = "noopener noreferrer";
         h.appendChild(a);
       } else {
-        h.textContent = node.label || node.id;
+        h.textContent = nameOf(node);
       }
       el.detail.appendChild(h);
-      var keys = Object.keys(node.attrs);
+      var keys = Object.keys(node.attrs || {});
       if (!keys.length) {
         var none = document.createElement("p");
         none.className = "muted";
@@ -356,6 +655,7 @@
     }
 
     function centreOn(node) {
+      atFit = false;
       camera.x = node.x;
       camera.y = node.y;
       show(node);
@@ -366,15 +666,15 @@
       el.hits.textContent = "";
       if (!q) return;
       var found = nodes.filter(function (n) {
-        return (n.label || n.id).toLowerCase().indexOf(q) !== -1;
+        return nameOf(n).toLowerCase().indexOf(q) !== -1;
       }).slice(0, 40);
       found.forEach(function (n) {
         var li = document.createElement("li");
-        li.textContent = n.label || n.id;
+        li.textContent = nameOf(n);
         li.tabIndex = 0;
-        li.addEventListener("click", function () { centreOn(n); });
+        li.addEventListener("click", function () { centreOn(n); announce(n); });
         li.addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); centreOn(n); }
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); centreOn(n); announce(n); }
         });
         el.hits.appendChild(li);
       });
@@ -409,6 +709,7 @@
       if (dragging) {
         var dx = ev.clientX - lastX, dy = ev.clientY - lastY;
         if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        atFit = false;
         camera.x -= dx / camera.scale;
         camera.y -= dy / camera.scale;
         lastX = ev.clientX;
@@ -443,6 +744,7 @@
         return;
       }
       show(hit);
+      announce(hit);
     });
 
     canvas.addEventListener("pointerleave", function () {
@@ -454,6 +756,7 @@
       // A trackpad pinch arrives as a ctrl+wheel, so pinching works as it is.
       if (data.bare && !ev.ctrlKey && !ev.metaKey) return;
       ev.preventDefault();
+      atFit = false;
       var rect = canvas.getBoundingClientRect();
       var mx = ev.clientX - rect.left - width() / 2;
       var my = ev.clientY - rect.top - height() / 2;
@@ -464,6 +767,21 @@
       camera.y = before.y - my / camera.scale;
       draw();
     }, { passive: false });
+
+    function set(name, value) {
+      if (!(name in now)) return;
+      now[name] = value;
+      el.options.rows.forEach(function (row) { if (row.control.sets === name) row.show(value); });
+      if (atFit) fit(); else draw();
+    }
+    if (el.options) {
+      el.options.rows.forEach(function (row) {
+        row.range.addEventListener("input", function () { set(row.control.sets, Number(row.range.value)); });
+      });
+      el.options.reset.addEventListener("click", function () {
+        Object.keys(start).forEach(function (name) { set(name, start[name]); });
+      });
+    }
 
     el.fitBtn.addEventListener("click", fit);
     el.clearBtn.addEventListener("click", function () {
@@ -493,6 +811,10 @@
       camera: camera,
       baseScale: function () { return baseScale; },
       nodeRadius: nodeRadius,
+      labelOf: function (id) { return labelOf(byId[id]); },
+      spots: function () { return nodes.map(function (n) { return [n.x, n.y]; }); },
+      settings: function () { return Object.assign({}, now); },
+      set: set,
       fit: fit,
       nodeAt: nodeAt,
       root: root,

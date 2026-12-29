@@ -15,6 +15,8 @@ it is linked to (ADR-029).
       palette: null             # colours for the other values (a list, or a name in `palettes`); two may share one
       size_by: null             # a field holding a number, or `links`, how many documents it is linked to
       sizes: [5, 11]            # smallest and largest node, in pixels
+      controls: []              # sliders in an Options menu on the graph, in this order: label_length,
+                                # node_size, edge_width, edge_opacity, edge_curvature. None, no menu
     schemes:
       LINE:
         graph: {max_nodes: 8}   # a scheme's own pages: the keys that differ, or `false`
@@ -44,9 +46,10 @@ from .display import palette_of
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
-            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11]}
+            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "controls": []}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
+CONTROLS = ("label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
 
@@ -92,6 +95,14 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
             raise ValueError(f"{where}.hide_relations is a list of relations")
         if stray := [r for r in hidden if r not in relations]:
             raise ValueError(f"{where}.hide_relations: `{stray[0]}` is not a relation ({', '.join(sorted(relations))})")
+    if "controls" in own:
+        controls = own["controls"]
+        if not isinstance(controls, list):
+            raise ValueError(f"{where}.controls is a list ({', '.join(CONTROLS)})")
+        if stray := [c for c in controls if c not in CONTROLS]:
+            raise ValueError(f"{where}.controls: `{stray[0]}` is not a control ({', '.join(CONTROLS)})")
+        if twice := [c for c in controls if controls.count(c) > 1]:
+            raise ValueError(f"{where}.controls names `{twice[0]}` twice")
     if "sizes" in own:
         sizes = own["sizes"]
         if not (isinstance(sizes, list) and len(sizes) == 2 and all(_whole(s) for s in sizes) and sizes[0] <= sizes[1]):
