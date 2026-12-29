@@ -55,6 +55,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
+from mantle.descriptions import field_descriptions
 from mantle.display import resolve_display
 from mantle.publication import resolve_publication
 from mantle.neighbourhood import resolve_neighbourhood, write_marks
@@ -297,7 +298,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication, "hover": hover,
+                "publication": publication, "hover": hover, "descriptions": field_descriptions(record),
                 "docGraph": {"schemes": drawn, "marks": marks}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))

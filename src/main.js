@@ -19,6 +19,7 @@ import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { documentGraph } from "./document-graph.js";
+import { fieldNote } from "./field-note.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
@@ -219,6 +220,7 @@ async function renderList(db, state, manifest) {
       const d = active && state.dir === "asc" ? "desc" : "asc";
       th.append(el("a", { href: listHref(state, { sort: c.sort, dir: d, page: 1 }), "data-sort": c.sort }, c.label));
     } else th.textContent = c.label;
+    th.append(...fieldNote(manifest, view.scheme, c.name, c.label));
     tr.append(th);
   }
   table.append(el("thead"), el("tbody"));
@@ -344,7 +346,9 @@ async function renderDoc(db, { code }, manifest) {
     else if (pills) dd.append(...pills);
     else if (indexed) dd.append(termLinks(k, v));
     else dd.innerHTML = renderField(v, manifest.schemes);
-    fields.append(el("dt", {}, k), dd);
+    const dt = el("dt", {}, k);
+    dt.append(...fieldNote(manifest, doc.scheme, k));
+    fields.append(dt, dd);
   }
   // Each link under how it reads from here (core/links.js, luria ADR-174): an inbound
   // `extends` is "Extended by", beside this document's own relations. One with no
@@ -355,7 +359,10 @@ async function renderDoc(db, { code }, manifest) {
   rel.append(el("h2", {}, `Relations (${readings.reduce((n, g) => n + g.links.length, 0)})`));
   if (!readings.length) rel.append(el("p", { class: "none" }, "No typed relations"));
   for (const g of readings) {
-    rel.append(el("h3", { "data-reading": g.reading }, `${g.label} (${g.links.length})`));
+    // A reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
+    const h3 = el("h3", { "data-reading": g.reading }, `${g.label} (${g.links.length})`);
+    h3.append(...fieldNote(manifest, doc.scheme, g.reading, g.label));
+    rel.append(h3);
     const ul = el("ul");
     for (const l of g.links) {
       const li = el("li");
