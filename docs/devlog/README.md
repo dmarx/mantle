@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [29 Dec 18:00 — DuckDB reads a Python name where a table is missing](2026-12.md#duckdb-reads-a-python-name-where-a-table-is-missing)
 - [29 Dec 05:09 — Replacing the graph's layout with the viewer's, after measuring both](2026-12.md#replacing-the-graphs-layout-with-the-viewers-after-measuring-both)
 - [28 Dec 18:09 — The graph on a document's page](2026-12.md#the-graph-on-a-documents-page)
 - [28 Dec 03:45 — A work's four pages, linked through its WORK document's code](2026-12.md#a-works-four-pages-linked-through-its-work-documents-code)
@@ -57,9 +58,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-51 entries across 2 books, newest first.
+52 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 48 | 2026-12-20 | 2026-12-29 |
+| [2026-12](2026-12.md) | 49 | 2026-12-20 | 2026-12-29 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
