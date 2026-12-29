@@ -113,7 +113,7 @@ def describe(root: Path) -> dict:
         }
         schemes[prefix]["references"] = {
             r.field: {"label": " ".join((r.label or "").split()), "schemes": list(r.scheme or ()),
-                      "converse": r.converse or ""}
+                      "converse": r.converse or "", "blurb": " ".join((r.blurb or "").split())}
             for r in s.references or ()}
     # Every vocabulary by name, as a composition per term walks it (ADR-026); a sourced term names its document.
     vocabularies = {name: [{"value": str(k), "label": str((m or {}).get("label") or k),

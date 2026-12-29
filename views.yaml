@@ -43,6 +43,24 @@ fields:
 # scheme may give its own under `schemes`, or `hover: null` for none.
 # Without it, links show no hover text.
 hover: "{title}"
+# Optional: the notes that say what a field, a relation or a value means, in
+# the record's own words (ADR-030). Shown by default; `notes: false` shows
+# none. Three settings, each optional:
+#   show: true or false
+#   icon: true or false, the small "i" beside what is described
+#   open: what opens a note: any of icon-click, icon-hover, text-hover
+# Give them under `notes` for all; under `fields`, `relations` or `values`
+# for one kind; under `infobox` (a document's facts), `sidebar` (its
+# relations), `headers` (a list's column headers) or `cells` (a list's rows)
+# for one place; or under a kind inside a place. The narrowest wins, and
+# `true` or `false` alone is short for `show`. The defaults, written out:
+# notes:
+#   icon: true
+#   open: [icon-click, icon-hover]
+#   cells: {icon: false, open: [text-hover]}
+# Some others: `values: false` (no notes on values), `headers: false`,
+# `infobox: {values: {icon: false}}` (rest on a value to read it). A touch
+# screen or a keyboard opens a note only by `icon-click`.
 # Optional: the graph on a document's page, of the document and what it is
 # linked to (ADR-029). Drawn by default; `graph: false` draws none, and a
 # scheme may give the keys that differ for its own pages, or `false`,

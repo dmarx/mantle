@@ -74,7 +74,7 @@
     table { border-collapse: collapse; width: 100%; font-size: .95rem; }
     th, td { border-bottom: 1px solid var(--rule); padding: .55rem .6rem; text-align: left; vertical-align: top; }
     th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-    th a { color: inherit; text-decoration: none; } th[aria-sort=ascending] a::after { content: " ↑"; } th[aria-sort=descending] a::after { content: " ↓"; }
+    th a { color: inherit; text-decoration: none; } th[aria-sort=ascending] a[data-sort]::after { content: " ↑"; } th[aria-sort=descending] a[data-sort]::after { content: " ↓"; }
     tbody tr:hover { background: var(--panel); }
     td.code { white-space: nowrap; }
     tbody td a { text-decoration: none; } tbody td a:hover { text-decoration: underline; }
@@ -132,6 +132,21 @@
     .facts { margin: 0 0 1.5rem; padding: .9rem 1.1rem; background: var(--panel); border-radius: var(--radius); border-left: 3px solid var(--accent); font-size: .92rem; }
     .facts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
     .facts dd { margin: 0 0 .6rem; } .facts dd:last-child { margin-bottom: 0; }
+    /* A described name's or value's "i", and the note it opens (field-note.js). The button is larger than
+       it looks, so a finger finds it. */
+    .note-mark { box-sizing: border-box; width: 1.15em; height: 1.15em; min-width: 14px; min-height: 14px; padding: 1px 0 0; margin-left: .45em;
+      border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font: italic 600 .7rem/1 var(--serif);
+      text-transform: none; letter-spacing: 0; vertical-align: middle; position: relative; top: -.1em; display: inline-grid; place-items: center; cursor: help; }
+    .note-mark::before { content: ""; position: absolute; inset: -6px; }
+    .note-mark:hover, .note-mark[aria-expanded=true] { background: none; border-color: currentColor; color: var(--link); }
+    button.note-mark { cursor: pointer; }
+    .described { white-space: nowrap; } .described > :first-child { white-space: normal; }
+    .described:has(.pill) + .described { margin-inline-start: .5rem; }
+    .field-note { white-space: normal; position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: max-content; max-width: min(24rem, calc(100vw - 16px));
+      max-height: calc(100dvh - 16px); overflow-y: auto; padding: .6rem .8rem; border: 1px solid var(--rule); border-radius: var(--radius);
+      background: var(--panel); color: var(--ink); box-shadow: 0 4px 16px rgb(0 0 0 / .18); font: 400 .875rem/1.5 var(--sans);
+      text-align: left; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+    .field-note a { color: var(--link); text-decoration: underline; }
     .body { font: 1.0625rem/1.65 var(--serif); max-width: var(--measure); }
     .body h2, .body h3 { font-family: var(--sans); }
     .body h2 { font-size: 1.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
