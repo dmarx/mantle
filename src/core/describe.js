@@ -3,12 +3,21 @@
 // manifest's `descriptions` and `meanings`, mantle/descriptions.py), and where a note about
 // it goes on the screen. No DOM here: field-note.js has that.
 
-/** The description of `field` on a document of `scheme`, or null when the record gives none. */
-export function descriptionOf(manifest, scheme, field) {
-  return own(own(manifest.descriptions, scheme), field) || null;
+const own = (table, key) => (table && Object.hasOwn(table, key) ? table[key] : null);
+
+/** What the record says `name` means on a document of `scheme`: {kind, text}, or null when it says nothing. A name
+ *  that is both a field and a relation is described as the relation. */
+export function descriptionOf(manifest, scheme, name) {
+  const names = own(manifest.descriptions, scheme);
+  for (const kind of ["relations", "fields"]) {
+    const text = own(names?.[kind], name);
+    if (text) return { kind, text };
+  }
+  return null;
 }
 
-const own = (table, key) => (table && Object.hasOwn(table, key) ? table[key] : null);
+/** How notes on `kind` work in `place` (views.yaml `notes`, mantle/notes.py): {icon, open}, or null for no note. */
+export const noteStyle = (manifest, place, kind) => own(own(manifest.notes, place), kind);
 
 /** What `value` means in `field` of a `scheme` document: {text, label?, code?}, or null when the record doesn't say. */
 export function meaningOf(manifest, scheme, field, value) {

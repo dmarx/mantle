@@ -6,18 +6,19 @@ from mantle.descriptions import field_descriptions, value_meanings
 from mantle.record_meta import describe
 
 
-def test_fields_plain_fields_and_relations_are_one_table() -> None:
+def test_names_are_described_as_fields_or_as_relations() -> None:
     record = {"schemes": {
         "CLAIM": {"fields": {"role": {"blurb": "whose voice"}, "tags": {"blurb": ""}},
                   "plain": {"defeated_if": {"blurb": "what would\n  defeat it"}},
                   "references": {"rests_on": {"blurb": "what it needs"}, "uses": {}}},
         "LINE": {"fields": {"status": {"blurb": ""}}}}}
     assert field_descriptions(record) == {
-        "CLAIM": {"role": "whose voice", "defeated_if": "what would defeat it", "rests_on": "what it needs"}}
+        "CLAIM": {"fields": {"role": "whose voice", "defeated_if": "what would defeat it"},
+                  "relations": {"rests_on": "what it needs"}}}
 
 
 def test_this_record_describes_its_relations() -> None:
-    assert "reviewed_by" in field_descriptions(describe(Path(__file__).resolve().parents[1]))["ADR"]
+    assert "reviewed_by" in field_descriptions(describe(Path(__file__).resolve().parents[1]))["ADR"]["relations"]
 
 
 def test_a_value_means_what_its_vocabulary_says_wherever_it_is_used() -> None:

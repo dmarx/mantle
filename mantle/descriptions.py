@@ -3,8 +3,8 @@
 page to show beside it: the manifest's `descriptions` and `meanings`.
 
 A scheme's fields, plain fields and references are one namespace to a reader,
-so they are one table here: {scheme: {field: text}}. A field the record
-doesn't describe is absent, and the page then marks nothing.
+so the page looks a name
+up among both. One the record doesn't describe is absent, and gets no mark.
 
 A value's meaning is its vocabulary's, so it is written once per vocabulary,
 and `fields` says which one each scheme's field draws from. A value sourced
@@ -15,14 +15,15 @@ reads its description off the document, and mantle takes what luria read.
 from __future__ import annotations
 
 
-def field_descriptions(record: dict) -> dict[str, dict[str, str]]:
-    """Each scheme's described fields and relations, from `record_meta.describe`."""
+def field_descriptions(record: dict) -> dict[str, dict[str, dict[str, str]]]:
+    """Each scheme's described names, from `record_meta.describe`: {scheme: {fields: {name: text}, relations:
+    {name: text}}}. The two are apart because a site may note one and not the other (notes.py)."""
     out = {}
     for scheme, spec in record["schemes"].items():
-        # A field a vocabulary types and the record also reads as a relation is described as the relation.
-        found = {name: text for kind in ("fields", "plain", "references")
-                 for name, d in (spec.get(kind) or {}).items() if (text := " ".join((d.get("blurb") or "").split()))}
-        if found:
+        said = {kind: {name: text for name, d in (spec.get(kind) or {}).items()
+                       if (text := " ".join((d.get("blurb") or "").split()))} for kind in ("fields", "plain", "references")}
+        found = {"fields": {**said["fields"], **said["plain"]}, "relations": said["references"]}
+        if any(found.values()):
             out[scheme] = found
     return out
 

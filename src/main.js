@@ -19,7 +19,7 @@ import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { documentGraph } from "./document-graph.js";
-import { fieldNote, valueNotes } from "./field-note.js";
+import { nameNote, valueNotes } from "./field-note.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
@@ -230,8 +230,8 @@ async function renderList(db, state, manifest) {
       th.setAttribute("aria-sort", active ? (state.dir === "asc" ? "ascending" : "descending") : "none");
       const d = active && state.dir === "asc" ? "desc" : "asc";
       th.append(el("a", { href: listHref(state, { sort: c.sort, dir: d, page: 1 }), "data-sort": c.sort }, c.label));
-    } else th.textContent = c.label;
-    th.append(...fieldNote(manifest, view.scheme, c.name, c.label));
+    } else th.append(el("span", {}, c.label));
+    nameNote(th.firstChild, manifest, "headers", view.scheme, c.name);
     tr.append(th);
   }
   table.append(el("thead"), el("tbody"));
@@ -260,7 +260,7 @@ async function renderList(db, state, manifest) {
         const m = meaning.get(c.name)?.get(v);
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
-      if (valueNotes(td, manifest, view.scheme, c.name, { quiet: true })) td.removeAttribute("title");
+      if (valueNotes(td, manifest, "cells", view.scheme, c.name)) td.removeAttribute("title");
       row.append(td);
     }
     table.tBodies[0].append(row);
@@ -339,7 +339,7 @@ async function renderDoc(db, { code }, manifest) {
     if (k === "scheme") span.append(schemeLink());
     else if (pills) span.append(...pills);
     else span.append(...plainValues(v, k, doc.scheme, manifest));
-    valueNotes(span, manifest, doc.scheme, k);
+    valueNotes(span, manifest, "infobox", doc.scheme, k);
     line.append(span);
   }
   head.append(line);
@@ -359,9 +359,10 @@ async function renderDoc(db, { code }, manifest) {
     else if (pills) dd.append(...pills);
     else if (indexed) dd.append(termLinks(k, v));
     else dd.append(...plainValues(v, k, doc.scheme, manifest));
-    valueNotes(dd, manifest, doc.scheme, k);
-    const dt = el("dt", {}, k);
-    dt.append(...fieldNote(manifest, doc.scheme, k));
+    valueNotes(dd, manifest, "infobox", doc.scheme, k);
+    const dt = el("dt");
+    dt.append(el("span", {}, k));
+    nameNote(dt.firstChild, manifest, "infobox", doc.scheme, k);
     fields.append(dt, dd);
   }
   // Each link under how it reads from here (core/links.js, luria ADR-174): an inbound
@@ -374,8 +375,9 @@ async function renderDoc(db, { code }, manifest) {
   if (!readings.length) rel.append(el("p", { class: "none" }, "No typed relations"));
   for (const g of readings) {
     // A reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
-    const h3 = el("h3", { "data-reading": g.reading }, `${g.label} (${g.links.length})`);
-    h3.append(...fieldNote(manifest, doc.scheme, g.reading, g.label));
+    const h3 = el("h3", { "data-reading": g.reading });
+    h3.append(el("span", {}, `${g.label} (${g.links.length})`));
+    nameNote(h3.firstChild, manifest, "sidebar", doc.scheme, g.reading, g.label);
     rel.append(h3);
     const ul = el("ul");
     for (const l of g.links) {
