@@ -69,8 +69,9 @@ hover: "{title}"
 # which relations don't count (`hide_relations`), what a node's label,
 # hover text, colour and size are read from (`label_by`, `hover_by`,
 # `color_by`, `size_by`), and the look (`colors`, `palette`, `sizes`, `height`,
-# `label_length`), and which sliders a reader gets in an Options menu
-# (`controls`).
+# `label_length`), and what a reader gets in an Options menu: sliders
+# (`controls`), and a list of fields to shape by (`shape_by`), each value of
+# the one picked having a mark that every node holding it wears.
 graph:
   color_by: scheme
   colors: {ADR: "#4e79a7", DP: "#b07aa1", RETRO: "#59a14f", POSTMORTEM: "#e15759", SOP: "#f28e2b", TAG: "#9c755f"}

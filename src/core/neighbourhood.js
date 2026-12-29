@@ -21,12 +21,15 @@ export function amongQuery(codes, graph) {
   };
 }
 
+/** The column holding all of a field's values, where a binding's holds the first (mantle/neighbourhood.py). */
+const shapeColumn = (field) => `shape.${field}`;
+
 /** What the bindings read of each of `codes`; null when the page has it already. */
 export function marksQuery(codes, graph) {
   const fields = new Set([graph.label_by, graph.hover_by, graph.color_by, graph.size_by]
     .filter((f) => f && f !== "code" && f !== "title"));
-  if (!fields.size) return null;
-  const columns = [...new Set(["code", "scheme", ...fields])].map(name).join(", ");
+  if (!fields.size && !graph.shape_by.length) return null;
+  const columns = [...new Set(["code", "scheme", ...fields, ...graph.shape_by.map(shapeColumn)])].map(name).join(", ");
   return { files: ["graph.marks.parquet"], sql: `SELECT ${columns} FROM 'graph.marks.parquet' WHERE code IN (${listed(codes)})` };
 }
 
@@ -64,14 +67,26 @@ export const CONTROLS = {
   edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
 };
 
-/** The sliders the site asks for, as the viewer takes them. */
-function controlsOf(graph) {
-  return graph.controls.map((key) => {
+/** The menu the site asks for, as the viewer takes it: the fields to shape by, then the sliders. */
+function controlsOf(graph, shapes) {
+  const shape = {
+    key: "shape_by", label: "Shape by", sets: "shapeBy", value: null,
+    options: graph.shape_by.map((f) => ({ value: f, label: shapes[f]?.label ?? f, names: shapes[f]?.names ?? {} })),
+  };
+  return [...(graph.shape_by.length ? [shape] : []), ...graph.controls.map((key) => {
     const control = { key, ...CONTROLS[key] };
     if (key !== "label_length") return control;
     const value = graph.label_length;
     return { ...control, value, min: Math.min(control.min, value), max: Math.max(control.max, value) };
-  });
+  })];
+}
+
+/** Whether a graph has an Options menu. */
+export const hasMenu = (graph) => graph.controls.length > 0 || graph.shape_by.length > 0;
+
+/** All that `mark` holds in each field the graph can be shaped by. A list read by DuckDB is iterable and not an array. */
+function valuesOf(mark, graph) {
+  return Object.fromEntries(graph.shape_by.map((f) => [f, [...(mark?.[shapeColumn(f)] ?? [])]]));
 }
 
 /** A colour for `mark` by its `color_by` field: the graph's for that value, else its pill's (ADR-016), else the palette's, else null. */
@@ -96,10 +111,11 @@ export function sizesOf(codes, marks, graph) {
 
 /**
  * What the viewer draws. `titles` is `neighbours`' and the document's own, `edges` and `marks` the queries'
- * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address.
+ * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address, `shapes` what the
+ * record calls the fields a reader can shape by and their values.
  * The nodes have no places: the viewer arranges them, the one with the most links, which is the document, in the middle.
  */
-export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page }) {
+export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page, shapes = {} }) {
   const codes = [code, ...choose([...titles.keys()], edges, graph.max_nodes)];
   const shown = new Set(codes);
   const pairs = new Map();
@@ -116,9 +132,10 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
   const sizes = sizesOf(codes, by, graph);
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
-    ...(graph.controls.length ? { controls: controlsOf(graph) } : {}),
+    ...(hasMenu(graph) ? { controls: controlsOf(graph, shapes) } : {}),
     nodes: codes.map((c) => ({
       id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+      ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
       ...(relabels ? { fullLabel: read(c, graph.label_by) } : {}),
       // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
       size: c === code ? Math.max(9, sizes.get(c)) : sizes.get(c),

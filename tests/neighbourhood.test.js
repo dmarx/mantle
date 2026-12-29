@@ -2,10 +2,10 @@
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTROLS, amongQuery, choose, colorOf, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, colorOf, hasMenu, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
-  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], controls: [] };
+  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [] };
 const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
 
 describe("which documents", () => {
@@ -121,6 +121,34 @@ describe("neighbourhood", () => {
     const graph = { ...GRAPH, label_by: "title", label_length: 9, controls: ["label_length"] };
     expect(neighbourhood({ ...base, graph }).nodes[1]).toMatchObject({ label: "The firs…", fullLabel: "The first of them" });
     expect(neighbourhood({ ...base, graph: { ...graph, controls: ["node_size"] } }).nodes[1]).not.toHaveProperty("fullLabel");
+  });
+});
+
+describe("shaping by a field", () => {
+  const graph = { ...GRAPH, shape_by: ["tags", "line"], controls: ["node_size"] };
+  const base = { code: "X-1", title: "Itself", titles: new Map([["A-1", "One"], ["A-2", "Two"]]), edges: [], views: [], colors: COLORS, page: "https://site.example/" };
+  const marks = [{ code: "X-1", "shape.tags": new Set(["ethics", "law"]), "shape.line": [] }, { code: "A-1", "shape.tags": ["law"], "shape.line": null }];
+  const shapes = { tags: { label: "Topics", names: { law: "Law" } } };
+
+  it("reads every value of the fields a reader can pick, whatever else is bound", () => {
+    expect(marksQuery(["A-1"], graph).sql).toContain('SELECT "code", "scheme", "shape.tags", "shape.line" FROM');
+  });
+
+  it("offers those fields first in the menu, in the site's order and the record's words, and none to start with", () => {
+    const { controls } = neighbourhood({ ...base, graph, marks, shapes });
+    expect(controls.map((c) => c.sets)).toEqual(["shapeBy", "nodeScale"]);
+    expect(controls[0]).toMatchObject({ value: null, options: [{ value: "tags", label: "Topics", names: { law: "Law" } }, { value: "line", label: "line" }] });
+  });
+
+  it("gives each node all it holds, and none to one the file doesn't have", () => {
+    const { nodes } = neighbourhood({ ...base, graph, marks, shapes });
+    expect(nodes.map((n) => n.values)).toEqual([{ tags: ["ethics", "law"], line: [] }, { tags: ["law"], line: [] }, { tags: [], line: [] }]);
+  });
+
+  it("makes a menu of its own, and sends nothing when the site names no field", () => {
+    expect(hasMenu({ ...graph, controls: [] })).toBe(true);
+    expect(hasMenu(GRAPH)).toBe(false);
+    expect(neighbourhood({ ...base, graph: { ...GRAPH, controls: ["node_size"] }, marks }).nodes[0]).not.toHaveProperty("values");
   });
 });
 

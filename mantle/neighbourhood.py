@@ -15,6 +15,8 @@ it is linked to (ADR-029).
       palette: null             # colours for the other values (a list, or a name in `palettes`); two may share one
       size_by: null             # a field holding a number, or `links`, how many documents it is linked to
       sizes: [5, 11]            # smallest and largest node, in pixels
+      shape_by: []              # fields a reader can pick from under "Shape by" in the Options menu, as [tags, line]:
+                                # every value has a mark, and a node wears one for each it holds. None, no such list
       controls: []              # sliders in an Options menu on the graph, in this order: label_length,
                                 # node_size, edge_width, edge_opacity, edge_curvature. None, no menu
     schemes:
@@ -23,13 +25,14 @@ it is linked to (ADR-029).
 
 The values above are the defaults. A field is one of the export's columns
 (`code`, `title`, `status`, `date`, `number`, `scheme`) or of the
-documents' frontmatter; one holding several values is read by its first.
+documents' frontmatter; one holding several values is read by its first,
+except by `shape_by`, which reads them all.
 A value takes the colour `colors` gives it, else its pill's (`fields`,
 ADR-016), else one of the palette's, else the page's link colour. A setting that
 names nothing, or would change nothing, is refused by name (DP-007).
 
 What the bindings read is written to `graph.marks.parquet` (code, scheme,
-links, and a column per field). With the default bindings the page has it
+links, a column per field, and a list column `shape.FIELD` per `shape_by` field). With the default bindings the page has it
 all already, and no file is written.
 """
 
@@ -46,10 +49,11 @@ from .display import palette_of
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
-            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "controls": []}
+            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": []}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
 CONTROLS = ("label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
+SHAPE = "shape."  # before a field's name, the column holding all its values
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
 
@@ -95,6 +99,16 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
             raise ValueError(f"{where}.hide_relations is a list of relations")
         if stray := [r for r in hidden if r not in relations]:
             raise ValueError(f"{where}.hide_relations: `{stray[0]}` is not a relation ({', '.join(sorted(relations))})")
+    if "shape_by" in own:
+        fields = own["shape_by"]
+        if not isinstance(fields, list):
+            raise ValueError(f"{where}.shape_by is a list of the fields a reader can pick from, as [tags]")
+        if stray := [f for f in fields if f not in known]:
+            raise ValueError(f"{where}.shape_by names `{stray[0]}`, a field no document has ({', '.join(sorted(known))})")
+        if twice := [f for f in fields if fields.count(f) > 1]:
+            raise ValueError(f"{where}.shape_by names `{twice[0]}` twice")
+        if alone := [f for f in fields if f in ("code", "title", "number")]:
+            raise ValueError(f"{where}.shape_by names `{alone[0]}`, which no two documents share")
     if "controls" in own:
         controls = own["controls"]
         if not isinstance(controls, list):
@@ -158,6 +172,32 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
     return out
 
 
+def shape_names(record: dict, graphs: dict[str, dict]) -> dict[str, dict]:
+    """{field: {label, names: {value: label}}} for each field some graph can be shaped by, as the record calls
+    them. `names` holds only the values whose label says something else."""
+    out = {}
+    for field in sorted({f for g in graphs.values() for f in g["shape_by"]}):
+        labels, names = [], {}
+        for spec in record["schemes"].values():
+            declared = spec["fields"].get(field) or spec["plain"].get(field)
+            if not declared:
+                continue
+            labels.append(declared.get("label") or field.capitalize())
+            for v in declared.get("values") or []:
+                if v.get("label") and v["label"] != v["value"]:
+                    names.setdefault(v["value"], v["label"])
+        if field == "scheme":
+            names = {s: spec["title"] for s, spec in record["schemes"].items() if spec.get("title")}
+        # Schemes that call one field different things share only its name.
+        out[field] = {"label": labels[0] if len(set(labels)) == 1 else field.capitalize(), "names": names}
+    return out
+
+
+def _every(value) -> list[str]:
+    values = value if isinstance(value, list) else [value]
+    return list(dict.fromkeys(str(v) for v in values if v is not None and v != "" and not isinstance(v, dict)))
+
+
 def _first(value) -> str | None:
     if isinstance(value, list):
         value = next((v for v in value if v is not None), None)
@@ -174,7 +214,8 @@ def _number(text: str | None) -> bool:
 def write_marks(con, graphs: dict[str, dict], target: Path) -> bool:
     """Write `graph.marks.parquet` from the `docs` and `edges` tables; False, writing nothing, when no binding needs it."""
     bound = {g[key] for g in graphs.values() for key in BINDINGS} - {None}
-    if not bound - ON_PAGE:
+    shapes = sorted({f for g in graphs.values() for f in g["shape_by"]})
+    if not bound - ON_PAGE and not shapes:
         return False
     fields = sorted(bound - ON_PAGE - {LINKS, "scheme"})
     degree = dict(con.execute("""SELECT a, count(DISTINCT b) FROM (SELECT source AS a, target AS b FROM edges
@@ -186,11 +227,13 @@ def write_marks(con, graphs: dict[str, dict], target: Path) -> bool:
         doc = dict(zip(names, values))
         every = {**json.loads(doc["frontmatter"] or "{}"), **doc}
         rows.append({"code": doc["code"], "scheme": doc["scheme"], "links": degree.get(doc["code"], 0),
-                     **{f: _first(every.get(f)) for f in fields}})
+                     **{f: _first(every.get(f)) for f in fields},
+                     **{SHAPE + f: _every(every.get(f)) for f in shapes}})
     for by in sorted({g["size_by"] for g in graphs.values()} - {None, LINKS}):
         if not any(_number(r[by]) for r in rows):
             raise ValueError(f"views.yaml: `size_by: {by}` needs a field holding numbers, and no document's `{by}` is one")
-    schema = pa.schema([("code", pa.string()), ("scheme", pa.string()), ("links", pa.int32()), *((f, pa.string()) for f in fields)])
+    schema = pa.schema([("code", pa.string()), ("scheme", pa.string()), ("links", pa.int32()), *((f, pa.string()) for f in fields),
+                        *((SHAPE + f, pa.list_(pa.string())) for f in shapes)])
     pq.write_table(pa.Table.from_pylist(rows, schema=schema), target / "graph.marks.parquet",
                    compression="zstd", row_group_size=2048)
     return True

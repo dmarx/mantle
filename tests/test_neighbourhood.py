@@ -5,7 +5,7 @@ import duckdb
 import pyarrow.parquet as pq
 import pytest
 
-from mantle.neighbourhood import DEFAULTS, resolve_neighbourhood, write_marks
+from mantle.neighbourhood import DEFAULTS, resolve_neighbourhood, shape_names, write_marks
 
 RECORD = {"schemes": {
     "CLAIM": {"fields": {"status": {}}, "plain": {"weight": {}}, "references": {"rests_on": {}, "line": {}}},
@@ -61,6 +61,10 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
     ({"controls": ["zoom"]}, "`zoom` is not a control .*label_length"),
     ({"controls": "label_length"}, "controls is a list"),
     ({"controls": ["node_size", "node_size"]}, "names `node_size` twice"),
+    ({"shape_by": "tags"}, "shape_by is a list of the fields"),
+    ({"shape_by": ["mood"]}, "shape_by names `mood`, a field no document has"),
+    ({"shape_by": ["status", "status"]}, "shape_by names `status` twice"),
+    ({"shape_by": ["title"]}, "names `title`, which no two documents share"),
     ({"sizes": [9, 4]}, "sizes is the smallest and largest"),
 ])
 def test_a_setting_that_means_nothing_is_refused_by_name(graph, says) -> None:
@@ -119,3 +123,32 @@ def test_the_file_holds_what_any_scheme_binds_and_counts_linked_documents_once(c
 def test_a_size_with_no_number_in_it_is_refused(con, tmp_path) -> None:
     with pytest.raises(ValueError, match="size_by: status.*no document's `status` is one"):
         write_marks(con, {"CLAIM": {**DEFAULTS, "size_by": "status"}}, tmp_path)
+
+
+def test_shape_by_is_no_field_by_default_and_a_scheme_may_give_its_own() -> None:
+    out = resolve(graph={"shape_by": ["status", "summary"]}, schemes={"LINE": {"graph": {"shape_by": []}}})
+    assert DEFAULTS["shape_by"] == []
+    assert (out["CLAIM"]["shape_by"], out["LINE"]["shape_by"]) == (["status", "summary"], [])
+
+
+def test_shape_by_keeps_every_value_beside_the_one_a_binding_reads(con, tmp_path) -> None:
+    graphs = {"CLAIM": {**DEFAULTS, "shape_by": ["tags", "status"]}, "LINE": {**DEFAULTS, "color_by": "tags"}}
+    assert write_marks(con, graphs, tmp_path) is True
+    rows = pq.read_table(tmp_path / "graph.marks.parquet").to_pylist()
+    assert [(r["tags"], r["shape.tags"], r["shape.status"]) for r in rows] == [
+        ("a", ["a", "b"], ["Active"]), (None, [], []), (None, [], ["Active"])]
+
+
+def test_the_page_is_told_what_the_record_calls_the_fields_and_their_values() -> None:
+    record = {"schemes": {
+        "CLAIM": {"title": "Claims", "fields": {"tags": {"label": "Topics", "values": [
+            {"value": "ethics", "label": "Ethics"}, {"value": "law", "label": "law"}]}}, "plain": {}},
+        "ADR": {"title": "Decisions", "fields": {"tags": {"label": "Decision tags", "values": [
+            {"value": "ethics", "label": "Another"}, {"value": "schema", "label": "Schema"}]}}, "plain": {"mood": {}}},
+    }}
+    graphs = {"CLAIM": {**DEFAULTS, "shape_by": ["tags", "scheme"]}, "ADR": {**DEFAULTS, "shape_by": ["mood"]}}
+    assert shape_names(record, graphs) == {
+        "tags": {"label": "Tags", "names": {"ethics": "Ethics", "schema": "Schema"}},
+        "scheme": {"label": "Scheme", "names": {"CLAIM": "Claims", "ADR": "Decisions"}},
+        "mood": {"label": "Mood", "names": {}}}
+    assert shape_names(record, {"CLAIM": DEFAULTS}) == {}
