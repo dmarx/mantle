@@ -58,11 +58,21 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
     ({"color_by": "scheme", "palette": "loud"}, "names palette `loud`"),
     ({"hide_relations": ["likes"]}, "`likes` is not a relation .*line, rests_on"),
     ({"hide_relations": "line"}, "is a list of relations"),
+    ({"controls": ["zoom"]}, "`zoom` is not a control .*label_length"),
+    ({"controls": "label_length"}, "controls is a list"),
+    ({"controls": ["node_size", "node_size"]}, "names `node_size` twice"),
     ({"sizes": [9, 4]}, "sizes is the smallest and largest"),
 ])
 def test_a_setting_that_means_nothing_is_refused_by_name(graph, says) -> None:
     with pytest.raises(ValueError, match=f"graph.*{says}"):
         resolve(graph=graph)
+
+
+def test_controls_are_none_by_default_and_a_scheme_may_give_its_own() -> None:
+    out = resolve(graph={"controls": ["label_length", "edge_curvature"]}, schemes={"LINE": {"graph": {"controls": []}}})
+    assert out["CLAIM"]["controls"] == ["label_length", "edge_curvature"]
+    assert out["LINE"]["controls"] == []
+    assert DEFAULTS["controls"] == []
 
 
 def test_a_relation_only_the_edges_carry_can_be_hidden() -> None:

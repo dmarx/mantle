@@ -1,8 +1,8 @@
 // src/core/neighbourhood.js
 // A document among what it is linked to, as its page draws it (ADR-029):
-// which documents are in the graph, where each sits, and what each looks
-// like. The drawing is strata-g's exported viewer, `<strata-g-graph>`; this
-// makes the data it takes. `graph` is the settings views.yaml gives the
+// which documents are in the graph, what each looks like, and what a reader
+// can adjust. strata-g's exported viewer, `<strata-g-graph>`, places and
+// draws them; this makes the data it takes. `graph` is the settings views.yaml gives the
 // document's scheme (mantle/neighbourhood.py). Nothing here reads the DOM.
 
 import { fnv1a, pillOf } from "./view.js";
@@ -50,64 +50,29 @@ export function choose(codes, edges, most) {
   return [...codes].sort((a, b) => among.get(b).size - among.get(a).size).slice(0, most);
 }
 
-/**
- * Places for `codes` in a `width` by `height` box, the first in the middle. The same input
- * always gives the same places. Every pair pushes apart and links pull together; a last pass
- * separates labels, which are wider than they are tall. `wide` is each label's width.
- */
-export function place(codes, edges, { width, height, wide = () => 76, tall = 34 }) {
-  const n = codes.length;
-  const at = new Map(codes.map((c, i) => [c, i]));
-  const half = codes.map((c) => wide(c) / 2);
-  const rx = half.map((h) => Math.max(1, width / 2 - h)), ry = Math.max(1, height / 2 - tall / 2);
-  const p = codes.map((_, i) => {
-    const turn = (2 * Math.PI * (i - 1)) / Math.max(1, n - 1) - Math.PI / 2;
-    return i === 0 ? [0, 0] : [Math.cos(turn) * rx[i] * 0.8, Math.sin(turn) * ry * 0.8];
-  });
-  const pairs = edges.map((e) => [at.get(e.source), at.get(e.target)]);
-  const ideal = Math.sqrt((width * height) / Math.max(4, n)) * 0.8;
-  const stretch = Math.max(1, width / height);
-  const steps = 200;
-  for (let step = 0; step < steps; step += 1) {
-    const move = p.map(() => [0, 0]);
-    const nudge = (i, j, by) => {
-      const [dx, dy] = apart(i, j);
-      move[i][0] += dx * by; move[i][1] += dy * by;
-      move[j][0] -= dx * by; move[j][1] -= dy * by;
-    };
-    const apart = (i, j) => [(p[i][0] - p[j][0]) / stretch, p[i][1] - p[j][1]];
-    for (let i = 0; i < n; i += 1) {
-      for (let j = i + 1; j < n; j += 1) {
-        const [dx, dy] = apart(i, j);
-        nudge(i, j, (ideal * ideal) / Math.max(1, dx * dx + dy * dy));
-      }
-    }
-    for (const [i, j] of pairs) nudge(i, j, -Math.hypot(...apart(i, j)) / ideal);
-    const heat = (height / 8) * (1 - step / steps);
-    for (let i = 1; i < n; i += 1) {
-      const far = Math.max(1e-6, Math.hypot(...move[i])), go = Math.min(far, heat) / far;
-      p[i][0] = Math.max(-rx[i], Math.min(rx[i], p[i][0] + move[i][0] * go * stretch));
-      p[i][1] = Math.max(-ry, Math.min(ry, p[i][1] + move[i][1] * go));
-    }
-  }
-  for (let step = 0; step < 80; step += 1) {
-    for (let i = 0; i < n; i += 1) {
-      for (let j = i + 1; j < n; j += 1) {
-        const d = [p[j][0] - p[i][0], p[j][1] - p[i][1]];
-        const need = [half[i] + half[j], tall];
-        const over = [need[0] - Math.abs(d[0]), need[1] - Math.abs(d[1])];
-        if (over[0] <= 0 || over[1] <= 0) continue;
-        const axis = over[0] / need[0] < over[1] / need[1] ? 0 : 1;
-        const by = (over[axis] / 2) * (d[axis] < 0 ? -1 : 1);
-        if (i === 0) p[j][axis] += 2 * by; // the document itself stays in the middle
-        else { p[i][axis] -= by; p[j][axis] += by; }
-      }
-    }
-  }
-  return new Map(codes.map((c, i) => [c, { x: p[i][0], y: p[i][1] }]));
-}
-
 const cut = (value, length) => (value.length > length ? `${value.slice(0, length - 1).trimEnd()}…` : value);
+
+/**
+ * What `controls` can name: the viewer setting each slider moves. `node_size`, `edge_width` and `edge_opacity`
+ * multiply what each node or link has, so they start at 1; `edge_curvature` is added to a straight link's 0.
+ */
+export const CONTROLS = {
+  label_length: { sets: "labelLength", label: "Label length", min: 4, max: 60, step: 1 },
+  node_size: { sets: "nodeScale", label: "Node size", min: 0.4, max: 3, step: 0.1, value: 1, unit: "×" },
+  edge_width: { sets: "edgeWidthScale", label: "Link width", min: 0.4, max: 5, step: 0.1, value: 1, unit: "×" },
+  edge_opacity: { sets: "edgeOpacityScale", label: "Link opacity", min: 0, max: 2, step: 0.1, value: 1, unit: "×" },
+  edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
+};
+
+/** The sliders the site asks for, as the viewer takes them. */
+function controlsOf(graph) {
+  return graph.controls.map((key) => {
+    const control = { key, ...CONTROLS[key] };
+    if (key !== "label_length") return control;
+    const value = graph.label_length;
+    return { ...control, value, min: Math.min(control.min, value), max: Math.max(control.max, value) };
+  });
+}
 
 /** A colour for `mark` by its `color_by` field: the graph's for that value, else its pill's (ADR-016), else the palette's, else null. */
 export function colorOf(mark, graph, views) {
@@ -131,9 +96,10 @@ export function sizesOf(codes, marks, graph) {
 
 /**
  * What the viewer draws. `titles` is `neighbours`' and the document's own, `edges` and `marks` the queries'
- * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address, `box` its size.
+ * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address.
+ * The nodes have no places: the viewer arranges them, the one with the most links, which is the document, in the middle.
  */
-export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page, box }) {
+export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page }) {
   const codes = [code, ...choose([...titles.keys()], edges, graph.max_nodes)];
   const shown = new Set(codes);
   const pairs = new Map();
@@ -146,13 +112,14 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
     const value = field === "code" ? c : field === "title" ? (c === code ? title : titles.get(c)) : by.get(c)?.[field];
     return value === null || value === undefined || value === "" ? c : String(value);
   };
-  const label = new Map(codes.map((c) => [c, cut(read(c, graph.label_by), graph.label_length)]));
-  const places = place(codes, kept, { ...box, wide: (c) => label.get(c).length * 6.8 + 10 });
+  const relabels = graph.controls.includes("label_length");
   const sizes = sizesOf(codes, by, graph);
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
+    ...(graph.controls.length ? { controls: controlsOf(graph) } : {}),
     nodes: codes.map((c) => ({
-      id: c, label: label.get(c), title: read(c, graph.hover_by), attrs: {}, ...places.get(c),
+      id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+      ...(relabels ? { fullLabel: read(c, graph.label_by) } : {}),
       // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
       size: c === code ? Math.max(9, sizes.get(c)) : sizes.get(c),
       color: c === code ? colors.accent : colorOf(by.get(c), graph, views) ?? colors.link,

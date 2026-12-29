@@ -18,7 +18,8 @@ export function documentGraph(db, doc, links, manifest) {
   if (titles.size < graph.min_nodes) return null;
   const section = el("section", { class: "graph" });
   const drawing = el("strata-g-graph", {
-    role: "img", style: `height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
+    // An image's contents are hidden from a screen reader, and sliders must not be.
+    role: graph.controls.length ? "group" : "img", style: `height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
   });
   section.append(drawing);
   if (titles.size > graph.max_nodes) {
@@ -28,13 +29,14 @@ export function documentGraph(db, doc, links, manifest) {
   const marks = marksQuery(codes, graph);
   Promise.all([db.rows(amongQuery(codes, graph)), marks ? db.rows(marks) : [], viewer()]).then(([edges, rows]) => {
     const draw = () => {
+      const adjusted = drawing.graph?.settings() ?? {}; // what the reader's sliders are at, kept through a redraw
       const css = getComputedStyle(document.documentElement);
       const colors = Object.fromEntries(COLORS.map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
-      const box = { width: drawing.clientWidth || 360, height: graph.height };
       drawing.setAttribute("data-graph", JSON.stringify(neighbourhood({
-        code: doc.code, title: doc.title, titles, edges, marks: rows, graph, views: manifest.views, colors, page: location.href, box,
+        code: doc.code, title: doc.title, titles, edges, marks: rows, graph, views: manifest.views, colors, page: location.href,
       })));
       if (drawing.isConnected) drawing.connectedCallback(); // its first data may arrive after it joined the page
+      for (const [setting, value] of Object.entries(adjusted)) drawing.graph?.set(setting, value);
     };
     draw();
     // The colours are the page's, so they follow it between light and dark while it is shown.

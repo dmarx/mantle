@@ -51,11 +51,13 @@ hover: "{title}"
 # which relations don't count (`hide_relations`), what a node's label,
 # hover text, colour and size are read from (`label_by`, `hover_by`,
 # `color_by`, `size_by`), and the look (`colors`, `palette`, `sizes`, `height`,
-# `label_length`).
+# `label_length`), and which sliders a reader gets in an Options menu
+# (`controls`).
 graph:
   color_by: scheme
   colors: {ADR: "#4e79a7", DP: "#b07aa1", RETRO: "#59a14f", POSTMORTEM: "#e15759", SOP: "#f28e2b", TAG: "#9c755f"}
   size_by: links
+  controls: [label_length, node_size, edge_curvature]
 # Optional: the site's title, shown in its bar and its tab. Without it, the
 # record's (luria's `site.title` before 3.0, else the repository's name).
 # title: mantle
