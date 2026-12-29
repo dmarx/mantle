@@ -1,6 +1,6 @@
 // tests/describe.test.js
 import { describe, expect, it } from "vitest";
-import { descriptionOf, placeNote } from "../src/core/describe.js";
+import { descriptionOf, meaningOf, placeNote } from "../src/core/describe.js";
 
 const manifest = { descriptions: { CLAIM: { rests_on: "what it needs" } } };
 const at = (left, top) => ({ left, top, bottom: top + 10 });
@@ -14,6 +14,19 @@ describe("descriptionOf", () => {
     expect(descriptionOf(manifest, "CLAIM", "constructor")).toBeNull();
     expect(descriptionOf(manifest, "LINE", "rests_on")).toBeNull();
     expect(descriptionOf({}, "CLAIM", "rests_on")).toBeNull(); // data built before descriptions
+  });
+});
+
+describe("meaningOf", () => {
+  const values = { meanings: { fields: { CLAIM: { line: "lines" } }, values: { lines: { a: { text: "what it asks", code: "LINE-001" } } } } };
+  it("is what the field's vocabulary says of the value", () =>
+    expect(meaningOf(values, "CLAIM", "line", "a")).toEqual({ text: "what it asks", code: "LINE-001" }));
+  it("is null when the record doesn't say", () => {
+    expect(meaningOf(values, "CLAIM", "line", "b")).toBeNull();
+    expect(meaningOf(values, "CLAIM", "line", "toString")).toBeNull();
+    expect(meaningOf(values, "CLAIM", "role", "a")).toBeNull();
+    expect(meaningOf(values, "CASE", "line", "a")).toBeNull();
+    expect(meaningOf({}, "CLAIM", "line", "a")).toBeNull(); // data built before meanings
   });
 });
 

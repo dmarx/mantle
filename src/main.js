@@ -19,7 +19,7 @@ import { codeTitle, docLink, el, named } from "./dom.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { documentGraph } from "./document-graph.js";
-import { fieldNote } from "./field-note.js";
+import { fieldNote, valueNotes } from "./field-note.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
@@ -70,13 +70,24 @@ function linkedValues(view, field, values) {
   const nodes = [];
   values.forEach((x, i) => {
     if (i && !pills) nodes.push(document.createTextNode(", "));
-    const shown = pills?.[i] ?? document.createTextNode(x.value);
+    const shown = pills?.[i] ?? el("span", { "data-value": x.value }, x.value);
     if (!x.href) { nodes.push(shown); return; }
     const a = el("a", { href: x.href, ...(x.href.startsWith("#/terms/") ? { "data-term": x.value } : {}) });
     a.append(shown);
     nodes.push(a);
   });
   return nodes;
+}
+// A field's value as a document's page shows it when it is neither pills nor links: inline markdown, each
+// value of a described vocabulary in an element of its own, for its note (field-note.js).
+function plainValues(value, field, scheme, manifest) {
+  const html = (v) => { const span = el("span"); span.innerHTML = renderField(v, manifest.schemes); return span; }; // safe HTML
+  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || typeof value === "object" && !Array.isArray(value)) return [...html(value).childNodes];
+  return [value].flat().flatMap((v, i) => {
+    const span = html(v);
+    span.dataset.value = String(v);
+    return i ? [", ", span] : [span];
+  });
 }
 // The pages about one term, linked to each other above whichever of them is shown (ADR-028):
 // its manuscript, its defining document, its per-term pages and its documents. The one shown is current.
@@ -249,6 +260,7 @@ async function renderList(db, state, manifest) {
         const m = meaning.get(c.name)?.get(v);
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
+      if (valueNotes(td, manifest, view.scheme, c.name, { quiet: true })) td.removeAttribute("title");
       row.append(td);
     }
     table.tBodies[0].append(row);
@@ -326,7 +338,8 @@ async function renderDoc(db, { code }, manifest) {
     const pills = pillNodes(kind, k, v);
     if (k === "scheme") span.append(schemeLink());
     else if (pills) span.append(...pills);
-    else span.innerHTML = renderField(v, manifest.schemes);
+    else span.append(...plainValues(v, k, doc.scheme, manifest));
+    valueNotes(span, manifest, doc.scheme, k);
     line.append(span);
   }
   head.append(line);
@@ -345,7 +358,8 @@ async function renderDoc(db, { code }, manifest) {
     }));
     else if (pills) dd.append(...pills);
     else if (indexed) dd.append(termLinks(k, v));
-    else dd.innerHTML = renderField(v, manifest.schemes);
+    else dd.append(...plainValues(v, k, doc.scheme, manifest));
+    valueNotes(dd, manifest, doc.scheme, k);
     const dt = el("dt", {}, k);
     dt.append(...fieldNote(manifest, doc.scheme, k));
     fields.append(dt, dd);
