@@ -57,7 +57,9 @@ from omegaconf import OmegaConf
 from mantle import graph_data
 from mantle.descriptions import field_descriptions, value_meanings
 from mantle.display import resolve_display
-from mantle.publication import resolve_publication
+from mantle.home import resolve_home, write_home
+from mantle.publication import page_sources, resolve_publication
+from mantle.repository import resolve_repository
 from mantle.notes import resolve_notes
 from mantle.neighbourhood import field_names, resolve_neighbourhood, write_marks
 from mantle.readings import create_links
@@ -260,7 +262,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     shard_map = pa.table({"code": codes, "shard": [fnv1a(c) % shards for c in codes]})
     con.register("shard_map", shard_map)
     family(con, "documents", [
-        (f"SELECT d.* EXCLUDE (path) FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
+        (f"SELECT d.* FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
          target / f"documents.{k}.parquet") for k in range(shards)], doc_group, ["code"])
     record = json.loads(Path(meta).read_text(encoding="utf-8"))
     # Each link from both ends, read the way its page lists it: inbound as the
@@ -288,6 +290,12 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     scheme = str((spec.get("docs") or {}).get("scheme") or "")
     docs = resolve_docs(spec, record, dict(con.execute(
         "SELECT code, path FROM docs WHERE scheme = ?", [scheme]).fetchall()))  # the site's documentation
+    paths = dict(con.execute("SELECT code, path FROM docs").fetchall())
+    page_sources(publication, paths)
+    repository = resolve_repository(spec, root)
+    if docs and repository and not docs["sourceUrl"]:
+        docs["sourceUrl"] = repository["source"]
+    home = write_home(resolve_home(spec, root, docs, publication.get("pages", []), set(paths)), root, target)
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
@@ -304,6 +312,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
+                "home": home, **({"repository": repository} if repository else {}),
                 "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))

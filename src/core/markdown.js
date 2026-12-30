@@ -16,6 +16,8 @@
 //   caller says where the body's source is and where its repository shows a
 //   file (a docs page, views.yaml `docs.source_url`), when the link is read
 //   from the source and opens there.
+// The front page is the one body whose HTML is shown (ADR-031): `html: true` leaves its HTML and
+// images in the output, which is then NOT safe until src/safe-html.js has been over it.
 import MarkdownIt from "markdown-it";
 
 const CODE_FILE = /(?:^|\/)([A-Z][A-Z0-9]*-[A-Za-z0-9]+)\.md(?:#.*)?$/;
@@ -55,9 +57,11 @@ function linkBareCodes(md, schemes) {
 }
 
 function escapeHtml(md) {
-  const shown = (tokens, i) => md.utils.escapeHtml(tokens[i].content.replace(/<!--[\s\S]*?-->/g, ""));
-  md.renderer.rules.html_block = (tokens, i) => {
-    const text = shown(tokens, i);
+  const said = (tokens, i) => tokens[i].content.replace(/<!--[\s\S]*?-->/g, "");
+  const shown = (tokens, i, _opts, env) => (env.html ? said(tokens, i) : md.utils.escapeHtml(said(tokens, i)));
+  md.renderer.rules.html_block = (tokens, i, opts, env) => {
+    const text = shown(tokens, i, opts, env);
+    if (env.html) return text;
     return text.trim() ? `<p>${text}</p>\n` : "";
   };
   md.renderer.rules.html_inline = shown;
@@ -80,6 +84,10 @@ function rewriteLinks(md) {
       env.closes.push("</a>");
       return `<a href="${esc(href)}">`;
     }
+    if (env.html && href.startsWith("#")) { // a section of the page itself
+      env.closes.push("</a>");
+      return `<a href="${esc(href)}">`;
+    }
     if (EXTERNAL.test(href)) {
       env.closes.push("</a>");
       return `<a href="${esc(href)}" rel="noopener" target="_blank">`;
@@ -93,9 +101,10 @@ function rewriteLinks(md) {
     return `<span class="unpublished" title="not published here: ${esc(href)}">`;
   };
   md.renderer.rules.link_close = (_tokens, _i, _opts, env) => env.closes.pop();
-  md.renderer.rules.image = (tokens, i) => {
+  md.renderer.rules.image = (tokens, i, _opts, env) => {
     const tok = tokens[i];
     const alt = tok.children ? md.renderer.renderInlineAsText(tok.children, md.options, {}) : tok.content;
+    if (env.html) return `<img src="${esc(tok.attrGet("src") ?? "")}" alt="${esc(alt)}">`;
     return `<span class="unpublished" title="not published here: ${esc(tok.attrGet("src") ?? "")}">${esc(alt)}</span>`;
   };
 }
@@ -136,8 +145,9 @@ function parser(schemes, { linkify = false } = {}) {
 /**
  * A body as HTML, with bare codes of `schemes` linked. `source` ({path, url}) is where the body was
  * written and where its repository shows a file, for a link to a file the site does not publish.
+ * With `html`, the output holds the text's own HTML: only safe-html.js asks for it.
  */
-export const renderMarkdown = (text, schemes, source = null) => parser(schemes).render(text, source ? { source } : {});
+export const renderMarkdown = (text, schemes, source = null, { html = false } = {}) => parser(schemes).render(text, { html, ...(source ? { source } : {}) });
 
 /**
  * A frontmatter value as inline HTML: a string as inline markdown, a list

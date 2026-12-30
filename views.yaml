@@ -81,6 +81,16 @@ graph:
 # Optional: the site's title, shown in its bar and its tab. Without it, the
 # record's (luria's `site.title` before 3.0, else the repository's name).
 # title: mantle
+# Optional: what the site opens on (ADR-031): a markdown file by its path,
+# `{page: NAME}` (one of `pages`; with `term: VALUE` for a page per term),
+# `{document: CODE}`, or `browse`, the list of everything. Without it, the
+# docs' home on a site with `docs`, else the README.
+# home: README.md
+# Optional: where the record's files are kept, for the link in the bar and
+# each page's link to its own file. Without it, the checkout's `origin` when
+# that is on GitHub; `false` gives no links. `mantle/repository.py` has the
+# longer form, for elsewhere.
+# repository: https://github.com/OWNER/REPO
 # The site's own palettes, by name; mantle ships none.
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
@@ -115,10 +125,13 @@ files:
 # `[summary]`; `[]` reads title and body alone.
 # search:
 #   fields: [summary]
+# `filters` names the fields a reader can filter results by, several values
+# at a time (ADR-032). Without it, `[scheme]`, the kind of document.
+#   filters: [scheme, status, tags]
 
 # `docs`: the record's documents that are the site's documentation, kept
 # apart from the record (docs_part.py). The site opens on `home`, a page of
-# them; the nav has a Docs and a Record part, and Record's lists leave the
+# them, unless the site's own `home` says otherwise; the nav has a Docs and a Record part, and Record's lists leave the
 # docs out. A docs page reads as a page: no facts, no relations. With
 # `source_url`, a link in one to a file the site does not publish opens
 # where the repository shows it. This record has no docs.
@@ -196,7 +209,8 @@ files:
 # one of the site's routes (`#/page/...`) against it.
 # `pages`: compositions the site shows at `#/page/NAME`, or once per term at
 # `#/page/NAME/TERM` with `each:`, laid out when the site is built and
-# written to no file (ADR-026). They take `root`, `each` and `title`.
+# written to no file (ADR-026). They take `root`, `each`, `title`, and `list`,
+# how Browse lists the terms: `lines` (a line each), `inline` or `none`.
 # pages:
 #   backlog:
 #     root: SEC-010

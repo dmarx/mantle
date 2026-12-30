@@ -35,7 +35,7 @@ def record(tmp_path: Path) -> Path:
 
 def test_a_work_is_its_folder_and_its_chapters_the_numbered_files_in_it(tmp_path: Path) -> None:
     index, _ = collect(record(tmp_path), {"dir": "scratch/ms", "field": "works"}, META, CODES)
-    assert index["field"] == "works"
+    assert index["field"] == "works" and index["dir"] == "scratch/ms"
     [alpha] = index["works"]  # beta has no chapter yet, so nothing to publish
     assert (alpha["work"], alpha["label"], alpha["blurb"]) == ("alpha", "The Alpha Paper", "a first paper")
     assert [(c["slug"], c["title"]) for c in alpha["chapters"]] == [("01-start", "Where it starts"), ("02-on", "02-on")]
@@ -86,5 +86,5 @@ def test_no_manuscripts_key_writes_an_empty_index_and_no_shards(tmp_path: Path) 
     root, out = record(tmp_path), tmp_path / "site"
     index, cited = collect(root, None, META, CODES)
     write(root, out, None, index, cited, shards=3)
-    assert json.loads((out / "data" / "manuscripts.json").read_text()) == {"field": None, "works": [], "citedShards": 0}
+    assert json.loads((out / "data" / "manuscripts.json").read_text()) == {"field": None, "dir": "", "works": [], "citedShards": 0}
     assert not (out / "data" / "cited").exists()

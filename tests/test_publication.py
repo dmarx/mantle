@@ -209,7 +209,21 @@ def test_a_page_is_a_composition_the_site_shows() -> None:
     assert pub["files"] == []
     backlog, account = pub["pages"]
     assert backlog["name"] == "backlog" and backlog["title"] == "Backlog" and len(backlog["terms"]) == 2
-    assert account == {"name": "account", "root": "SEC-002", "title": "account"}
+    assert account == {"name": "account", "root": "SEC-002", "title": "account", "list": "lines"}
+
+
+def test_browse_lists_a_page_s_terms_as_told_and_each_page_names_its_file() -> None:
+    from mantle.publication import page_sources
+    vocab = {**VOCAB, "vocabularies": {**VOCAB["vocabularies"], "briefs": [{"value": "a", "label": "A", "code": "BRIEF-001"}]}}
+    pub = resolve_publication({"pages": {"backlog": {"root": "SEC-001", "each": "lead-methods", "list": "inline"},
+                                         "brief": {"root": "term", "each": "briefs", "list": "none"}}}, vocab)
+    assert [p["list"] for p in pub["pages"]] == ["inline", "none"]
+    page_sources(pub, {"SEC-001": "record/passages.d/SEC-001.md", "BRIEF-001": "record/briefs.d/BRIEF-001.md"})
+    backlog, brief = pub["pages"]
+    assert backlog["source"] == "record/passages.d/SEC-001.md" and "source" not in backlog["terms"][0]
+    assert brief["terms"][0]["source"] == "record/briefs.d/BRIEF-001.md" and "source" not in brief
+    with pytest.raises(ValueError, match="pages.x: `list` says how Browse lists it: lines, inline, none, not `rows`"):
+        resolve_publication({"pages": {"x": {"root": "SEC-001", "list": "rows"}}}, VOCAB)
 
 
 def test_a_page_is_refused_a_key_it_does_not_take() -> None:
