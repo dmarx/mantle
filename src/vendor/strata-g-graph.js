@@ -5,7 +5,7 @@
   // second must not throw on a duplicate customElements.define.
   if (window.customElements && customElements.get(TAG)) return;
 
-  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page.\n   Two are the graph's: see the pinch below. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }\n/* The drawing has what the key leaves of the element's height. A page that\n   would rather the element grew by the key gives it \"height: auto\" and the\n   drawing's own height here. */\ncanvas { display: block; width: 100%; flex: 1 1 var(--strata-graph-height, 0px); min-height: 0; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options { position: absolute; top: 8px; right: 8px; width: min(230px, calc(100% - 16px));\n  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }\n.options > * { pointer-events: auto; }\n.options button {\n  font: inherit; font-size: 12px; color: inherit; padding: 3px 9px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n/* The gear is drawn: many phones show the character as a coloured emoji. */\n.options .gear { padding: 5px; }\n.gear span { display: block; width: 16px; height: 16px; background: currentColor; forced-color-adjust: none;\n  clip-path: path(evenodd, \"M6.6 2.8L6.7 0.5L9.3 0.5L9.4 2.8L10.7 3.3L12.4 1.8L14.2 3.6L12.7 5.3L13.2 6.6L15.5 6.7L15.5 9.3L13.2 9.4L12.7 10.7L14.2 12.4L12.4 14.2L10.7 12.7L9.4 13.2L9.3 15.5L6.7 15.5L6.6 13.2L5.3 12.7L3.6 14.2L1.8 12.4L3.3 10.7L2.8 9.4L0.5 9.3L0.5 6.7L2.8 6.6L3.3 5.3L1.8 3.6L3.6 1.8L5.3 3.3ZM8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2Z\"); }\n.options button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n.menu {\n  width: 100%; max-height: calc(var(--strata-h, 480px) - 50px); overflow-y: auto; padding: 8px 10px;\n  font-size: 12px; border-radius: 4px; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.menu[hidden] { display: none; }\n.menu label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }\n.menu input, .menu select { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: var(--strata-fg); }\n.menu select { font: inherit; color: inherit; background: var(--strata-bg); padding: 2px 4px; border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n/* Under the drawing, not over it: it says what the colours and marks mean. */\n.key { flex: none; max-height: 35%; overflow-y: auto; padding: 5px 8px; font-size: 11px;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 14%, transparent); }\n.key[hidden] { display: none; }\n.key ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1px 10px; }\n.key ul + ul { margin-top: 4px; }\n.key .of { opacity: 0.65; }\n.key li { display: flex; align-items: center; gap: 4px; cursor: default; }\n.key canvas { flex: none; width: 14px; height: 14px; cursor: inherit; }\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n";
+  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page.\n   Two are the graph's: see the pinch below. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }\n/* The drawing has what the key leaves of the element's height. A page that\n   would rather the element grew by the key gives it \"height: auto\" and the\n   drawing's own height here. */\ncanvas { display: block; width: 100%; flex: 1 1 var(--strata-graph-height, 0px); min-height: 0; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options { position: absolute; top: 8px; right: 8px; width: min(230px, calc(100% - 16px));\n  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }\n.options > * { pointer-events: auto; }\n.options button {\n  font: inherit; font-size: 12px; color: inherit; padding: 3px 9px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n/* The gear is drawn: many phones show the character as a coloured emoji. */\n.options .gear { padding: 5px; }\n.gear span { display: block; width: 16px; height: 16px; background: currentColor; forced-color-adjust: none;\n  clip-path: path(evenodd, \"M6.6 2.8L6.7 0.5L9.3 0.5L9.4 2.8L10.7 3.3L12.4 1.8L14.2 3.6L12.7 5.3L13.2 6.6L15.5 6.7L15.5 9.3L13.2 9.4L12.7 10.7L14.2 12.4L12.4 14.2L10.7 12.7L9.4 13.2L9.3 15.5L6.7 15.5L6.6 13.2L5.3 12.7L3.6 14.2L1.8 12.4L3.3 10.7L2.8 9.4L0.5 9.3L0.5 6.7L2.8 6.6L3.3 5.3L1.8 3.6L3.6 1.8L5.3 3.3ZM8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2Z\"); }\n.options button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n.menu {\n  width: 100%; max-height: calc(var(--strata-h, 480px) - 50px); overflow-y: auto; padding: 8px 10px;\n  font-size: 12px; border-radius: 4px; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.menu[hidden] { display: none; }\n.menu label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }\n.menu input, .menu select { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: var(--strata-fg); }\n.menu select { font: inherit; color: inherit; background: var(--strata-bg); padding: 2px 4px; border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n/* Under the drawing, not over it: it says what the colours and marks mean. */\n.key { flex: none; max-height: 35%; overflow-y: auto; padding: 5px 8px; font-size: 11px;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 14%, transparent); }\n.key[hidden] { display: none; }\n.key ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1px 10px; }\n.key ul + ul { margin-top: 4px; }\n.key .of { opacity: 0.65; }\n.key li { display: flex; align-items: center; gap: 4px; cursor: default; }\n.key canvas { flex: none; width: 14px; height: 14px; cursor: inherit; }\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n\n.tools { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 60px); display: flex; align-items: flex-start; gap: 6px;\n  pointer-events: none; font-size: 12px; }\n.tools > div { display: flex; pointer-events: auto; }\n.tools button { display: block; padding: 4px; line-height: 0; color: inherit; cursor: pointer; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n.tools button:first-child { border-radius: 4px 0 0 4px; }\n.tools button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }\n.tools button:hover { background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg)); }\n.tools button[aria-pressed=\"true\"] { background: var(--strata-fg); color: var(--strata-bg); }\n.tools svg { width: 18px; height: 18px; }\n.tools p { margin: 0; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--strata-bg) 88%, transparent); overflow-wrap: anywhere; }\n/* Kept in the page: one that was not there is not read out when it fills. */\n.tools p:empty { padding: 0; }\n";
 
   // A URL is only ever written to an href if it is http(s).
   //
@@ -170,6 +170,66 @@
       }
       return { x: x, y: y, overlaps: overlaps };
     }
+  }
+
+
+  // Expand's glyph is the app's own. The app has no cursor: its default pans.
+  var TOOLS = [
+    { key: "cursor", label: "Cursor", glyph: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l13 8.5-5.7 1.2 3.2 6-2.6 1.4-3.2-6L6 18z"/></svg>' },
+    { key: "expand", label: "Expand: click a node to add what it is linked to", glyph: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5L6.5 18"/><path d="M8.4 16.9L6.5 18L6.1 15.8"/><path d="M12 6.5L17.5 18"/><path d="M17.9 15.8L17.5 18L15.6 16.9"/><circle cx="12" cy="6.5" r="2.2" fill="currentColor" stroke="none"/></svg>' }
+  ];
+
+  // A button for each tool and a line that says what the last click did.
+  function buildTools(use) {
+    var box = document.createElement("div"), group = document.createElement("div"), said = document.createElement("p");
+    box.className = "tools";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Tools");
+    said.setAttribute("role", "status");
+    var buttons = TOOLS.map(function (tool) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.title = tool.label;
+      button.setAttribute("aria-label", tool.label.split(":")[0]);
+      // Parsed, as making an SVG element takes the namespace's address, and a
+      // file that names no address needs no one to check what it is for.
+      var svg = new DOMParser().parseFromString(tool.glyph, "text/html").querySelector("svg");
+      svg.setAttribute("aria-hidden", "true");
+      button.appendChild(svg);
+      button.addEventListener("click", function () { use(tool.key); });
+      group.appendChild(button);
+      return button;
+    });
+    box.appendChild(group);
+    box.appendChild(said);
+    return {
+      box: box,
+      show: function (key) { buttons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(TOOLS[i].key === key)); }); },
+      say: function (text) { said.textContent = text; }
+    };
+  }
+
+  // Gives each of 'fresh' the free place nearest 'origin', and moves nothing
+  // that has one: a graph that shifted under a click would lose its reader.
+  // box(n) is half the width and height to keep clear, in the graph's units.
+  function placeNear(fresh, origin, placed, box) {
+    var taken = placed.map(function (n) { return [n.x, n.y].concat(box(n)); });
+    var turn = 0;
+    fresh.forEach(function (n) {
+      var own = box(n), x, y;
+      // Outward along a spiral, going on from where the last one fitted: what
+      // was full for it is as good as full for this one.
+      for (var tries = 0; tries < 20000; tries++) {
+        turn++;
+        var out = own[1] * 1.1 * Math.sqrt(turn);
+        x = origin.x + Math.cos(turn * 2.399963) * out * 1.4;
+        y = origin.y + Math.sin(turn * 2.399963) * out;
+        if (!taken.some(function (t) { return Math.abs(t[0] - x) < t[2] + own[0] && Math.abs(t[1] - y) < t[3] + own[1]; })) break;
+      }
+      n.x = x;
+      n.y = y;
+      taken.push([x, y].concat(own));
+    });
   }
 
   function buildShell(root, data) {
@@ -415,10 +475,11 @@
     // edge to a node that isn't shown is skipped wherever edges are read.
     var nodes, byId, neighbours;
     // The data's order is its ranking: a limit keeps the first so many, and
-    // whatever is pinned besides.
+    // whatever is pinned besides. What an expansion brought is shown whatever
+    // the limit, and what only it brought has no place in the ranking.
     function limitTo(most) {
       var left = most;
-      nodes = all.filter(function (n) { return n.pinned || left-- > 0; });
+      nodes = all.filter(function (n) { return n.pinned || (!n.added && left-- > 0) || n.brought; });
       byId = {};
       neighbours = {};
       nodes.forEach(function (n, i) { n.i = i; byId[n.id] = n; neighbours[n.id] = {}; });
@@ -443,10 +504,13 @@
     // 'spread' is how many frames across a graph arranged here is. One that
     // needs several is seen whole at a distance: smaller, and with the labels
     // there is room for. Zooming in brings the rest.
-    var baseScale = 1, sizeUnit = 1, spread = 1;
+    var baseScale = 1, sizeUnit = 1, spread = 1, grown = false;
     var MAX_NODE_FRACTION = 0.055;
     var LABEL_FONT = "12px ui-sans-serif, system-ui, sans-serif";
     var hovered = null, selected = null, dpr = 1, drawnLabels = [];
+    // The tool in hand, the node being looked up, how much more each expanded
+    // one has, and which were expanded, in order.
+    var tools = null, tool = "cursor", waiting = null, opened = new Map(), trail = [], broughtColors = [], gone = false;
     // True while the camera is where fit() put it, so a change to what has to
     // fit may refit without taking away a view someone moved to.
     var atFit = false;
@@ -482,7 +546,7 @@
       marks.forEach(function (mark, value) { if (!held.has(value)) marks.delete(value); });
       el.key.textContent = "";
       var colors = data.colorKey;
-      if (colors && Array.isArray(colors.entries)) keyList(colors.label, shownColors(colors.entries).map(function (entry) {
+      if (colors && Array.isArray(colors.entries)) keyList(colors.label, shownColors(colors.entries.concat(broughtColors)).map(function (entry) {
         return { label: entry.label,
                  paint: function (pen) { pen.fillStyle = entry.color; pen.beginPath(); pen.arc(14, 14, 9, 0, Math.PI * 2); pen.fill(); },
                  has: function (n) { return n.color === entry.color; } };
@@ -495,7 +559,8 @@
       var by = new Map();
       entries.forEach(function (entry) {
         if (Array.isArray(entry.nodes) && !entry.nodes.some(function (id) { return byId[id]; })) return;
-        by.set(entry.color, (by.get(entry.color) || []).concat(entry.label));
+        var labels = by.get(entry.color) || [];
+        if (labels.indexOf(entry.label) === -1) by.set(entry.color, labels.concat(entry.label));
       });
       return Array.from(by, function (one) { return { color: one[0], label: one[1].join(", ") }; });
     }
@@ -603,13 +668,18 @@
       unplaced = false;
       var maxSize = nodes.reduce(function (most, n) { return Math.max(most, n.size); }, 0), unit = unitFor(maxSize);
       ctx.font = LABEL_FONT;
-      spread = arrange(nodes, edges, byId, width(), height(), function (n) {
+      spread = arrange(nodes, edges, byId, width(), height(), roomFor(unit), margins(maxSize));
+      grown = false;
+      return true;
+    }
+    // Half the width and height a node needs, in pixels where it is full size.
+    function roomFor(unit) {
+      return function (n) {
         var r = Math.max(1.5, n.size * unit * setting("nodeScale", 1)) + 3 + markReach(n);
         // A bare graph shows every label, under its node.
         if (!data.bare) return [r, r];
         return [Math.max(r, ctx.measureText(labelOf(n) || "").width / 2 + 4), r + 6];
-      }, margins(maxSize));
-      return true;
+      };
     }
 
     function fit() {
@@ -625,7 +695,6 @@
       });
       camera.x = (minX + maxX) / 2;
       camera.y = (minY + maxY) / 2;
-      sizeUnit = unitFor(maxSize) / spread;
       var edge = margins(maxSize), side = edge[0], margin = edge[1];
       var spanX = maxX - minX, spanY = maxY - minY;
       var scale = Math.min(
@@ -637,6 +706,10 @@
       if (!isFinite(scale) || scale <= 0 || (spanX < 1e-6 && spanY < 1e-6)) scale = 1;
       camera.scale = scale;
       baseScale = scale;
+      // Past what it was arranged in, a graph is as many frames across as it
+      // has to be shrunk to be seen whole.
+      if (grown && placeless) spread = Math.max(1, 1 / scale);
+      sizeUnit = unitFor(maxSize) / spread;
       draw();
     }
 
@@ -724,6 +797,16 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
         });
+        if (n.id === waiting || opened.get(n.id) > 0) {
+          // Dashed: there is more to it than is shown, as in the app.
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, r + markReach(n) + 3.5, 0, Math.PI * 2);
+          ctx.strokeStyle = data.labelColor;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
         if (!isDim && n.label && (labelShows(r) || n.id === hovered || n.id === selected)) {
           labelled.push({ n: n, p: p, r: r + markReach(n) });
         }
@@ -935,7 +1018,7 @@
         return;
       }
       var over = nodeAt(ev.clientX - rect.left, ev.clientY - rect.top);
-      canvas.style.cursor = data.navigateOnClick && over && safeHref(over.url) ? "pointer" : "";
+      canvas.style.cursor = tool === "expand" ? (over ? "copy" : "") : data.navigateOnClick && over && safeHref(over.url) ? "pointer" : "";
       var next = over ? over.id : null;
       if (next !== hovered) {
         hovered = next;
@@ -960,6 +1043,10 @@
       if (!lift(ev) || moved) return;
       var rect = canvas.getBoundingClientRect();
       var hit = nodeAt(ev.clientX - rect.left, ev.clientY - rect.top);
+      if (tool === "expand") {
+        if (hit) expand(hit.id);
+        return;
+      }
       // navigateOnClick is for a graph whose nodes ARE pages — a docs site,
       // where following the link is what a click means and an attribute table
       // is the detour. Off by default: in an exported data graph the inspector
@@ -1028,6 +1115,85 @@
       });
     }
 
+    // Which tool a click is for. Expanding asks the page, through a function it
+    // gives the element, since a graph's data holds only what it opened with:
+    //
+    //   element.neighbors = async (id, { shown, known }) =>
+    //     ({ nodes, edges, colorKey: entries, remaining })
+    //
+    // An element without one has no tools: one that did nothing would be a
+    // promise the page can't keep.
+    function use(key) {
+      if (!tools || !TOOLS.some(function (t) { return t.key === key; })) return;
+      tool = key;
+      canvas.style.cursor = "";
+      tools.show(key);
+      tools.say("");
+    }
+    if (host && typeof host.neighbors === "function") {
+      tools = buildTools(use);
+      canvas.parentNode.appendChild(tools.box);
+      use("cursor");
+    }
+
+    function ids(list) { return list.map(function (n) { return n.id; }); }
+    // Resolves to how many nodes it added. One at a time: the next answer
+    // depends on what this one shows.
+    function expand(id) {
+      if (!tools || waiting !== null || !byId[id]) return Promise.resolve(0);
+      waiting = id;
+      tools.say("Looking up " + nameOf(byId[id]) + "...");
+      draw();
+      return Promise.resolve().then(function () {
+        return host.neighbors(id, { shown: ids(nodes), known: ids(all) });
+      }).then(function (answer) { return gone ? 0 : grow(id, answer || {}); }, function (error) {
+        waiting = null;
+        if (gone) return 0;
+        console.warn("strata-g: " + id + " was not expanded", error);
+        tools.say("Couldn't look up " + nameOf(byId[id] || { id: id }));
+        draw();
+        return 0;
+      });
+    }
+    function grow(id, answer) {
+      waiting = null;
+      var known = {}, linked = {}, before = byId, origin = all.filter(function (n) { return n.id === id; })[0];
+      all.forEach(function (n) { known[n.id] = n; });
+      (answer.nodes || []).forEach(function (n) {
+        if (!known[n.id]) all.push(known[n.id] = Object.assign({}, n, { added: true }));
+        known[n.id].brought = true;
+      });
+      // A pair already joined is not joined twice, whichever way it is written.
+      function pair(e) { return JSON.stringify([e.source, e.target].sort()); }
+      edges.forEach(function (e) { linked[pair(e)] = true; });
+      edges = edges.concat((answer.edges || []).filter(function (e) { return !linked[pair(e)]; }));
+      broughtColors = broughtColors.concat(answer.colorKey || []);
+      var remaining = Math.max(0, Number(answer.remaining) || 0);
+      opened.set(id, remaining);
+      trail.push(id);
+
+      limitTo(setting("nodeLimit", Infinity));
+      var fresh = nodes.filter(function (n) { return !before[n.id]; });
+      assign(); // first, as marks take room
+      var homeless = fresh.filter(function (n) { return placeless || !Number.isFinite(n.x) || !Number.isFinite(n.y); });
+      ctx.font = LABEL_FONT;
+      // The unit the graph's nodes were sized in, and pixels to the graph's own.
+      var room = roomFor(sizeUnit * spread), full = baseScale * spread;
+      placeNear(homeless, origin, nodes.filter(function (n) { return homeless.indexOf(n) === -1; }), function (n) {
+        return room(n).map(function (half) { return half / full; });
+      });
+      if (homeless.length) grown = true;
+      sayCounts();
+      var fitted = atFit;
+      resize(); // the key takes its room from the drawing
+      if (fitted) fit();
+      var name = nameOf(origin);
+      tools.say(!fresh.length ? "Nothing more is linked to " + name
+        : fresh.length + " added" + (remaining ? ", " + remaining + " more: click again" : ""));
+      host.dispatchEvent(new CustomEvent("strata-g-expand", { bubbles: true, detail: { id: id, added: fresh.length, remaining: remaining } }));
+      return fresh.length;
+    }
+
     el.fitBtn.addEventListener("click", fit);
     el.clearBtn.addEventListener("click", function () {
       el.search.value = "";
@@ -1072,7 +1238,11 @@
       selected: function () { return selected; },
       hover: function (id) { hovered = id; draw(); },
       search: function (q) { el.search.value = q; runSearch(); return el.hits; },
-      destroy: function () { if (observer) observer.disconnect(); }
+      tool: function () { return tool; },
+      use: use,
+      expand: expand,
+      expansions: function () { return trail.slice(); },
+      destroy: function () { gone = true; if (observer) observer.disconnect(); }
     };
   }
 

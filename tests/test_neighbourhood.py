@@ -43,6 +43,8 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
 @pytest.mark.parametrize("graph, says", [
     (["title"], "is a mapping of settings"),
     ({"labelBy": "title"}, "`labelBy` is not a graph setting .*label_by"),
+    ({"tools": "expand"}, r"tools is a list \(expand\)"),
+    ({"tools": ["collapse"]}, r"tools: `collapse` is not a tool \(expand\)"),
     ({"max_nodes": -1}, "max_nodes is a whole number, 1 or more, or 0 for no cutoff"),
     ({"max_nodes": False}, "max_nodes is a whole number"),
     ({"min_nodes": 0}, "min_nodes is a whole number, 1 or more, not 0"),

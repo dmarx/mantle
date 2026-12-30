@@ -13,15 +13,22 @@ const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
 mkdirSync("site", { recursive: true });
+// A browser keeps a file for as long as its host says, ten minutes on GitHub
+// Pages, and each on its own clock. So a page's scripts are asked for by what
+// is in them: a new page never runs with an old one.
+const versioned = (name, path) => `${name}?v=${createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12)}`;
+const viewer = "src/vendor/strata-g-graph.js";
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex) },
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
-copyFileSync("index.html", "site/index.html");
-copyFileSync("src/vendor/strata-g-graph.js", "site/strata-g-graph.js");
+const page = readFileSync("index.html", "utf8");
+if (!page.includes('"./app.js"')) throw new Error("index.html has no script ./app.js to give a version");
+writeFileSync("site/index.html", page.replace('"./app.js"', `"./${versioned("app.js", "site/app.js")}"`));
+copyFileSync(viewer, "site/strata-g-graph.js");
 
 if (!searchIndex) console.warn("no site/search index: building without search (mantle.search.index, then scripts/build-bm25.mjs)");
 

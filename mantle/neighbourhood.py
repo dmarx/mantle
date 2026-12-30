@@ -20,6 +20,8 @@ it is linked to (ADR-029).
       controls: []              # sliders in an Options menu on the graph, in this order: max_nodes, label_length,
                                 # node_size, edge_width, edge_opacity, edge_curvature. None, no menu. `max_nodes`
                                 # lets a reader move that cutoff, up to all there are, on a graph it cuts something from
+      tools: []                 # tools a reader can pick beside the cursor: `expand`, with which a click on a node
+                                # adds what it is linked to, `max_nodes` at a time. None, no buttons
       legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
         fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
         labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it
@@ -55,11 +57,12 @@ from .display import palette_of
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
-            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": [],
+            "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": [], "tools": [],
             "legend": {"fields": None, "labels": {}, "names": {}, "self": "This document"}}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
 CONTROLS = ("max_nodes", "label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
+TOOLS = ("expand",)  # beside the cursor, which a graph always has
 SHAPE = "shape."  # before a field's name, the column holding all its values
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
@@ -118,14 +121,16 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
             raise ValueError(f"{where}.shape_by names `{twice[0]}` twice")
         if alone := [f for f in fields if f in ("code", "title", "number")]:
             raise ValueError(f"{where}.shape_by names `{alone[0]}`, which no two documents share")
-    if "controls" in own:
-        controls = own["controls"]
-        if not isinstance(controls, list):
-            raise ValueError(f"{where}.controls is a list ({', '.join(CONTROLS)})")
-        if stray := [c for c in controls if c not in CONTROLS]:
-            raise ValueError(f"{where}.controls: `{stray[0]}` is not a control ({', '.join(CONTROLS)})")
-        if twice := [c for c in controls if controls.count(c) > 1]:
-            raise ValueError(f"{where}.controls names `{twice[0]}` twice")
+    for key, kind, known_ones in (("controls", "control", CONTROLS), ("tools", "tool", TOOLS)):
+        if key not in own:
+            continue
+        given = own[key]
+        if not isinstance(given, list):
+            raise ValueError(f"{where}.{key} is a list ({', '.join(known_ones)})")
+        if stray := [c for c in given if c not in known_ones]:
+            raise ValueError(f"{where}.{key}: `{stray[0]}` is not a {kind} ({', '.join(known_ones)})")
+        if twice := [c for c in given if given.count(c) > 1]:
+            raise ValueError(f"{where}.{key} names `{twice[0]}` twice")
     if "legend" in own:
         _check_legend(f"{where}.legend", own["legend"], known)
     if "sizes" in own:
