@@ -29,7 +29,7 @@ try {
     const got = await page.evaluate(async (options) => {
       const { ids, total, results } = await window.__mantle.search(options);
       return { ids, total, results };
-    }, want.options);
+    }, (({ scheme, ...o }) => ({ ...o, filters: scheme ? { scheme: [scheme] } : {} }))(want.options));
     const problems = [];
     if (JSON.stringify(got.ids) !== JSON.stringify(want.ids)) problems.push("token ids or terms");
     if (got.total !== want.total) problems.push(`total ${got.total} not ${want.total}`);

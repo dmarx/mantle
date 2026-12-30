@@ -1,7 +1,7 @@
 // tests/rank.test.js
 // The same cases as tests/test_rank.py: rank.js and rank.py agree by construction.
 import { describe, expect, it } from "vitest";
-import { boost, docScores, graph, like, order, within } from "../src/core/rank.js";
+import { boost, docScores, graph, like, order, satisfying, within } from "../src/core/rank.js";
 
 const EDGES = new Uint32Array([0, 1, 1, 2, 3, 4, 1, 0, 2, 1, 4, 4]);
 const nbrsOf = (g, d) => [...g.nbrs.slice(g.indptr[d], g.indptr[d + 1])];
@@ -16,6 +16,14 @@ function block(vectors, owners, dims) { // one cluster block: int8 vectors then 
 }
 
 describe("rank", () => {
+  it("keeps what holds any value of every filter", () => {
+    const status = [[0], [1], [], [0]];
+    const tags = [[0, 1], [1], [1], [2]];
+    expect(ids(satisfying([], 4))).toEqual([0, 1, 2, 3]);
+    expect(ids(satisfying([{ held: tags, at: [0, 2] }], 4))).toEqual([0, 3]);
+    expect(ids(satisfying([{ held: status, at: [0, 1] }, { held: tags, at: [1] }], 4))).toEqual([0, 1]);
+  });
+
   it("builds an undirected graph without duplicates or self loops", () => {
     const g = graph(EDGES, 6);
     expect([0, 1, 2, 3, 4, 5].map((d) => nbrsOf(g, d))).toEqual([[1], [0, 2], [1], [4], [3], []]);

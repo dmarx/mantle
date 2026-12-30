@@ -40,6 +40,7 @@ describe.skipIf(!BUILT)("the record server's search is the site's", () => {
     const { codes, schemes, scheme } = JSON.parse(readFileSync(join(SITE, "search/codes.json"), "utf8"));
     const words = ["record", "decision", "search", "page", "link", "build"];
     const seed = (await page.search({ engine: "bm25", q: words.join(" ") })).results[0]?.[0] ?? codes[0];
+    const others = schemes.filter((_, k) => scheme.includes(k)).slice(0, 2);
     const busiest = schemes[[...schemes.keys()].sort((a, b) => scheme.filter((x) => x === b).length - scheme.filter((x) => x === a).length)[0]];
     cases = [];
     for (const engine of ["blink8m", "bm25"]) {
@@ -49,12 +50,13 @@ describe.skipIf(!BUILT)("the record server's search is the site's", () => {
         if (engine === "blink8m") cases.push({ engine, query: q, boost: true }, { engine, query: q, boost: true, near: seed });
       }
     }
+    cases.push({ engine: "bm25", query: words.join(" "), filters: { scheme: others } });
     cases.push({ like: seed }, { like: seed, near: seed }, { like: seed, scheme: busiest, page: 2 });
   });
   afterAll(() => server?.close());
 
   // The tool's arguments as the page's search options (core/search-route.js's searchOptions).
-  const asPage = (c) => ({ engine: c.engine ?? "blink8m", q: c.query ?? null, like: c.like ?? null, scheme: c.scheme ?? null,
+  const asPage = (c) => ({ engine: c.engine ?? "blink8m", q: c.query ?? null, like: c.like ?? null, filters: { ...c.filters, ...(c.scheme ? { scheme: [c.scheme] } : {}) },
     boost: c.boost ? BOOST : 0, near: c.near ?? null, hops: c.hops ?? 2, page: c.page ?? 1 });
 
   it("gives the page's results for every search, from a directory and through the cache", async () => {
@@ -90,6 +92,9 @@ describe.skipIf(!BUILT)("the record server's search is the site's", () => {
       expect(why, JSON.stringify(c)).toBeTruthy();
       await expect(fromDir.search(c)).rejects.toThrow(why);
     }
+    // A filter named like one of the search's own options would be lost in the address, so it is refused.
+    await expect(fromDir.search({ query: "x", filters: { page: ["2"] } })).rejects.toThrow("`page` is not a filter");
+    await expect(fromDir.search({ query: "x", filters: { nope: ["2"] } })).rejects.toThrow("`nope` is not a filter of this site's search");
     await expect(fromDir.search({ query: "x", hops: 3 })).rejects.toThrow("hops `3` is neither 1 nor 2");
   });
 });

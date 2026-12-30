@@ -19,6 +19,7 @@ const TYPES = {
   integer: (v) => Number.isInteger(v),
   number: (v) => typeof v === "number" && Number.isFinite(v),
   boolean: (v) => typeof v === "boolean",
+  object: (v) => typeof v === "object" && !Array.isArray(v),
 };
 
 /** The problems with `args` against a tool's inputSchema, as sentences; [] when there are none. */
@@ -34,7 +35,7 @@ export function check(schema, args) {
       continue;
     }
     if (v === null || v === undefined) continue;
-    if (p.type && !TYPES[p.type](v)) problems.push(`\`${k}\` must be ${p.type === "integer" ? "an" : "a"} ${p.type}, not ${JSON.stringify(v)}`);
+    if (p.type && !TYPES[p.type](v)) problems.push(`\`${k}\` must be ${/^[aeiou]/.test(p.type) ? "an" : "a"} ${p.type}, not ${JSON.stringify(v)}`);
     else if (p.enum && !p.enum.includes(v)) problems.push(`\`${k}\` must be one of ${p.enum.join(", ")}, not ${JSON.stringify(v)}`);
     else if (p.minimum !== undefined && v < p.minimum) problems.push(`\`${k}\` must be at least ${p.minimum}`);
     else if (p.maximum !== undefined && v > p.maximum) problems.push(`\`${k}\` must be at most ${p.maximum}`);

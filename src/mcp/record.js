@@ -66,11 +66,14 @@ export function openRecord(source, { refresh = 5 * 60_000, now = () => Date.now(
   return {
     source,
 
-    /** search(query | like, engine, scheme, boost, near, hops, page, size): the site's search, its options and its refusals. */
-    async search({ query = "", engine = "blink8m", like = null, scheme = null, boost = false, near = null, hops = 2, page = 1, size = SEARCH_PAGE } = {}) {
+    /** search(query | like, engine, scheme, filters, boost, near, hops, page, size): the site's search, its options and its refusals. */
+    async search({ query = "", engine = "blink8m", like = null, scheme = null, filters = {}, boost = false, near = null, hops = 2, page = 1, size = SEARCH_PAGE } = {}) {
       const b = await build();
       // The site's own route parser reads the options, so an option the site refuses is refused here, in its words.
-      const state = parseSearch(searchHref(parseSearch("#/search"), { engine, q: query ?? "", like, scheme, boost: Boolean(boost), near, hops, page }));
+      const picked = Object.fromEntries(Object.entries({ ...filters, ...(scheme ? { scheme } : {}) }).map(([k, v]) => [k, [v].flat().map(String)]));
+      const state = parseSearch(searchHref(parseSearch("#/search"), { engine, q: query ?? "", like, filters: picked, boost: Boolean(boost), near, hops, page }));
+      const lost = Object.keys(picked).find((k) => picked[k].length && !state.filters[k]);
+      if (lost) throw new Error(`\`${lost}\` is not a filter: it is an option of the search itself`);
       if (!state.q && !state.like) throw new Error("give a `query`, or `like` (a code): the site runs no search without one");
       if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) throw new Error(`size \`${size}\` is not a whole number from 1 to ${MAX_SIZE}`);
       const s = await b.search();
@@ -81,7 +84,7 @@ export function openRecord(source, { refresh = 5 * 60_000, now = () => Date.now(
         ...(state.engine === "bm25" && !state.like ? { terms: r.ids } : {}),
         total: r.total, page: state.page, pages: r.pages, size,
         results: r.results.map(([code, title, score]) => ({ code, title, score })),
-        ...(reason ? { why: reason } : !r.total ? { why: `no document matches${state.scheme ? ` of scheme ${state.scheme}` : ""}${state.near ? ` within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}` : ""}` } : {}),
+        ...(reason ? { why: reason } : !r.total ? { why: `no document matches${Object.entries(state.filters).map(([k, v]) => ` with ${k} ${v.join(" or ")}`).join(" and")}${state.near ? ` within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}` : ""}` } : {}),
         ...(size === SEARCH_PAGE ? { href: href(b, searchHref(state)) } : {}),
       });
     },
