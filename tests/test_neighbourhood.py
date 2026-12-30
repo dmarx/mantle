@@ -43,7 +43,9 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
 @pytest.mark.parametrize("graph, says", [
     (["title"], "is a mapping of settings"),
     ({"labelBy": "title"}, "`labelBy` is not a graph setting .*label_by"),
-    ({"max_nodes": 0}, "max_nodes is a whole number"),
+    ({"max_nodes": -1}, "max_nodes is a whole number, 1 or more, or 0 for no cutoff"),
+    ({"max_nodes": False}, "max_nodes is a whole number"),
+    ({"min_nodes": 0}, "min_nodes is a whole number, 1 or more, not 0"),
     ({"max_nodes": True}, "max_nodes is a whole number"),
     ({"max_nodes": 3, "min_nodes": 4}, r"min_nodes \(4\) is more than max_nodes \(3\)"),
     ({"color_by": "mood"}, "color_by names `mood`, a field no document has"),
@@ -171,3 +173,8 @@ def test_a_legend_is_there_until_turned_off_and_a_setting_of_it_leaves_the_rest(
                   schemes={"LINE": {"graph": {"shape_by": []}}})
     assert out["CLAIM"]["legend"] == {**DEFAULTS["legend"], "fields": ["scheme"], "names": {"scheme": {"LINE": "Threads"}}}
     assert out["LINE"]["legend"] == out["CLAIM"]["legend"]  # inherited, though this scheme no longer shows the field
+
+
+def test_a_cutoff_of_0_is_none_and_no_smaller_than_min_nodes():
+    out = resolve(graph={"max_nodes": 0, "min_nodes": 4}, schemes={"LINE": {"graph": {"max_nodes": 8}}})
+    assert (out["CLAIM"]["max_nodes"], out["LINE"]["max_nodes"]) == (0, 8)

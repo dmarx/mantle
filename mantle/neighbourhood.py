@@ -3,7 +3,7 @@
 it is linked to (ADR-029).
 
     graph:                      # optional; `graph: false` draws none
-      max_nodes: 14             # linked documents shown, the best connected of them
+      max_nodes: 14             # linked documents shown, the best connected of them; 0 for all of them
       min_nodes: 2              # with fewer, no graph
       height: 300               # pixels
       hide_relations: []        # relations that don't count as a link here
@@ -17,8 +17,9 @@ it is linked to (ADR-029).
       sizes: [5, 11]            # smallest and largest node, in pixels
       shape_by: []              # fields a reader can pick from under "Shape by" in the Options menu, as [tags, line]:
                                 # every value has a mark, and a node wears one for each it holds. None, no such list
-      controls: []              # sliders in an Options menu on the graph, in this order: label_length,
-                                # node_size, edge_width, edge_opacity, edge_curvature. None, no menu
+      controls: []              # sliders in an Options menu on the graph, in this order: max_nodes, label_length,
+                                # node_size, edge_width, edge_opacity, edge_curvature. None, no menu. `max_nodes`
+                                # lets a reader move that cutoff, up to all there are, on a graph it cuts something from
       legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
         fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
         labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it
@@ -58,7 +59,7 @@ DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": []
             "legend": {"fields": None, "labels": {}, "names": {}, "self": "This document"}}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
-CONTROLS = ("label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
+CONTROLS = ("max_nodes", "label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
 SHAPE = "shape."  # before a field's name, the column holding all its values
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
@@ -84,8 +85,10 @@ def _whole(value) -> bool:
 def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
     """Refuse a setting of `own` that can't mean anything."""
     for key in COUNTS:
+        if key == "max_nodes" and own.get(key) == 0 and not isinstance(own[key], bool):
+            continue  # no cutoff
         if key in own and not _whole(own[key]):
-            raise ValueError(f"{where}.{key} is a whole number, 1 or more, not {own[key]!r}")
+            raise ValueError(f"{where}.{key} is a whole number, 1 or more{", or 0 for no cutoff" if key == "max_nodes" else ""}, not {own[key]!r}")
     for key in BINDINGS:
         name = own.get(key)
         if name is None:
@@ -172,7 +175,7 @@ def _legend_of(where: str, legend, graph: dict, schemes: dict) -> dict | None:
 
 def _together(where: str, graph: dict, display: dict, schemes: dict) -> None:
     """Refuse settings that are each fine and mean nothing together."""
-    if graph["min_nodes"] > graph["max_nodes"]:
+    if 0 < graph["max_nodes"] < graph["min_nodes"]:
         raise ValueError(f"{where}: min_nodes ({graph['min_nodes']}) is more than max_nodes ({graph['max_nodes']})")
     field = graph["color_by"]
     for key in ("palette", "colors"):
