@@ -43,6 +43,13 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
 @pytest.mark.parametrize("graph, says", [
     (["title"], "is a mapping of settings"),
     ({"labelBy": "title"}, "`labelBy` is not a graph setting .*label_by"),
+    ({"tools": "expand"}, r"tools is a list \(expand, "),
+    ({"tools": ["lasso"]}, r"tools: `lasso` is not a tool \(expand, collapse, "),
+    ({"tools": ["undo"]}, "`undo` needs a tool to undo"),
+    ({"tools": ["expand", {"expand": {}}]}, "tools names `expand` twice"),
+    ({"tools": [{"deep-expand": 2}]}, "a tool is its name, or its name and parameters"),
+    ({"tools": [{"deep-expand": {"depth": 2}}]}, r"tools.deep-expand: `depth` is not a parameter \(spiderMode, "),
+    ({"tools": [{"collapse": {"depth": 2}}]}, r"tools.collapse: `depth` is not a parameter \(it has none\)"),
     ({"max_nodes": -1}, "max_nodes is a whole number, 1 or more, or 0 for no cutoff"),
     ({"max_nodes": False}, "max_nodes is a whole number"),
     ({"min_nodes": 0}, "min_nodes is a whole number, 1 or more, not 0"),
@@ -88,6 +95,12 @@ def test_controls_are_none_by_default_and_a_scheme_may_give_its_own() -> None:
     assert out["CLAIM"]["controls"] == ["label_length", "edge_curvature"]
     assert out["LINE"]["controls"] == []
     assert DEFAULTS["controls"] == []
+
+
+def test_tools_are_none_by_default_and_go_to_the_viewer_in_order_with_their_parameters() -> None:
+    assert resolve()["CLAIM"]["tools"] == []
+    asked = resolve(graph={"tools": ["expand", {"deep-expand": {"spiderDepth": 2}}, "undo"]})
+    assert asked["CLAIM"]["tools"] == [{"key": "expand", "params": {}}, {"key": "deep-expand", "params": {"spiderDepth": 2}}, {"key": "undo", "params": {}}]
 
 
 def test_a_relation_only_the_edges_carry_can_be_hidden() -> None:

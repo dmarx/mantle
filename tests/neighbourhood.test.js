@@ -2,10 +2,10 @@
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTROLS, amongQuery, choose, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, expansion, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf, toAdd } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
-  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [],
+  hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [], tools: [],
   legend: { fields: null, labels: {}, names: {}, self: "This document" } };
 const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
 
@@ -184,6 +184,39 @@ describe("the key", () => {
     expect(colorKey.entries[1]).toMatchObject({ color: "#00a", label: "No scheme" });
     expect(neighbourhood({ ...base, graph: GRAPH })).not.toHaveProperty("colorKey");
     expect([hasParts(GRAPH), hasParts({ ...GRAPH, color_by: "scheme" }), hasParts({ ...GRAPH, color_by: "scheme", legend: null })]).toEqual([false, true, false]);
+  });
+});
+
+describe("what a click with the expansion tool adds", () => {
+  const titles = new Map([["A-1", "One"], ["A-2", "Two"], ["A-3", "Three"], ["X-1", "Itself"]]);
+  const edges = [{ source: "A-2", target: "B-1" }, { source: "A-2", target: "X-1" }, { source: "X-1", target: "A-2" }, { source: "A-1", target: "A-3" }, { source: "X-1", target: "B-1" }];
+  const base = { code: "B-1", titles, known: ["X-1", "B-1"], sized: ["X-1", "B-1"], edges, graph: GRAPH, views: [], colors: COLORS, page: "https://site.example/" };
+
+  it("is what isn't shown yet, the best connected first", () => {
+    expect(toAdd(titles, ["X-1", "B-1"], edges)).toEqual(["A-2", "A-1", "A-3"]);
+  });
+
+  it("comes as many at a time as a graph opens with, and says how many are left", () => {
+    const candidates = ["A-2", "A-1", "A-3"];
+    const some = expansion({ ...base, candidates, graph: { ...GRAPH, max_nodes: 2 } });
+    expect([some.nodes.map((n) => n.id), some.remaining]).toEqual([["A-2", "A-1"], 1]);
+    const all = expansion({ ...base, candidates, graph: { ...GRAPH, max_nodes: 0 } });
+    expect([all.nodes.length, all.remaining]).toEqual([3, 0]);
+    const asked = expansion({ ...base, candidates, limit: 1, graph: { ...GRAPH, max_nodes: 2 } }); // the tool's own, over the site's
+    expect([asked.nodes.length, asked.remaining]).toEqual([1, 2]);
+  });
+
+  it("is joined to the clicked document even by a mention, once to each it is linked to, and to nothing already joined", () => {
+    const { edges: got } = expansion({ ...base, candidates: ["A-2", "A-1"] });
+    expect(got.map((e) => [e.source, e.target].sort().join(" ")).sort()).toEqual(["A-1 B-1", "A-2 B-1", "A-2 X-1"]);
+  });
+
+  it("looks as it would have from the start, with its colours for the key", () => {
+    const graph = { ...GRAPH, color_by: "scheme", colors: { A: "#00a" }, size_by: "links", label_by: "short", legend: { fields: null, labels: {}, names: {}, self: "This document" } };
+    const marks = [{ code: "A-1", scheme: "A", links: 90, short: "Uno" }, { code: "X-1", scheme: "X", links: 9 }, { code: "B-1", scheme: "B", links: 4 }];
+    const { nodes, colorKey } = expansion({ ...base, candidates: ["A-1"], graph, marks, names: { scheme: { label: "Scheme", names: { A: "Accounts" } } } });
+    expect(nodes[0]).toMatchObject({ id: "A-1", label: "Uno", title: "One", color: "#00a", size: graph.sizes[1], url: "https://site.example/#/doc/A-1" });
+    expect(colorKey).toEqual([{ color: "#00a", label: "Accounts", nodes: ["A-1"] }]);
   });
 });
 

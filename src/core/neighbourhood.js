@@ -42,6 +42,14 @@ export function neighbours(code, links, graph) {
   return out;
 }
 
+/** What a click on `code` can still add: those it is linked to that aren't `shown`, the best connected first. */
+export function toAdd(titles, shown, edges) {
+  const there = new Set(shown);
+  const candidates = [...titles.keys()].filter((c) => !there.has(c));
+  const wanted = new Set(candidates);
+  return choose([...candidates, ...shown], edges, Infinity).filter((c) => wanted.has(c));
+}
+
 /** The `most` neighbours with the most links among the rest; ties keep the page's order. */
 export function choose(codes, edges, most) {
   const among = new Map(codes.map((c) => [c, new Set()]));
@@ -127,7 +135,7 @@ function controlsOf(graph, names, linked) {
 export const hasMenu = (graph, linked) => graph.shape_by.length > 0 || graph.controls.some((key) => key !== "max_nodes" || movable(graph, linked));
 
 /** Whether a graph is more than a picture: a menu to use, or a key to read. */
-export const hasParts = (graph, linked) => hasMenu(graph, linked) || Boolean(graph.color_by && lists(graph, graph.color_by));
+export const hasParts = (graph, linked) => hasMenu(graph, linked) || graph.tools.length > 0 || Boolean(graph.color_by && lists(graph, graph.color_by));
 
 /** All that `mark` holds in each field the graph can be shaped by. A list read by DuckDB is iterable and not an array. */
 function valuesOf(mark, graph) {
@@ -142,16 +150,67 @@ export function colorOf(mark, graph, views) {
   return own ?? (graph.palette ? graph.palette[fnv1a(String(value)) % graph.palette.length] : null);
 }
 
-/** Each code's radius. Area follows the value, from none to the largest shown; a node with no number is the smallest. */
-export function sizesOf(codes, marks, graph) {
+/** Each code's radius. Area follows the value, from none to the largest of `among`; a node with no number is the smallest. */
+export function sizesOf(codes, marks, graph, among = codes) {
   const [least, most] = graph.sizes;
   if (!graph.size_by) return new Map(codes.map((c) => [c, least + 1]));
   const value = (c) => {
     const v = marks.get(c)?.[graph.size_by];
     return v === null || v === undefined || v === "" ? 0 : Math.max(0, Number(v) || 0);
   };
-  const top = Math.max(...codes.map(value));
-  return new Map(codes.map((c) => [c, top ? least + (most - least) * Math.sqrt(value(c) / top) : least]));
+  const top = Math.max(...among.map(value));
+  return new Map(codes.map((c) => [c, top ? least + (most - least) * Math.sqrt(Math.min(1, value(c) / top)) : least]));
+}
+
+/** The one link of each pair in `edges` that joins two of `shown`. */
+function pairsOf(edges, shown) {
+  const pairs = new Map();
+  for (const { source, target } of edges) {
+    if (shown.has(source) && shown.has(target)) pairs.set([source, target].sort().join(" "), { source, target });
+  }
+  return [...pairs.values()];
+}
+
+/** How a node looks: `read` gives a code's value of a field, or the code where it has none. */
+function nodeOf(c, { graph, by, read, sizes, colorAt, page }) {
+  return {
+    id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+    ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
+    ...(graph.controls.includes("label_length") ? { fullLabel: read(c, graph.label_by) } : {}),
+    size: sizes.get(c), color: colorAt(c),
+    url: new URL(`#/doc/${encodeURIComponent(c)}`, page).href,
+  };
+}
+
+const reader = (titles, by) => (c, field) => {
+  const value = field === "code" ? c : field === "title" ? titles.get(c) : by.get(c)?.[field];
+  return value === null || value === undefined || value === "" ? c : String(value);
+};
+
+const edgeOf = ({ source, target }, code, colors) => ({
+  source, target, curvature: 0, directed: false, size: 1,
+  color: source === code || target === code ? `${colors.muted}88` : colors.rule,
+});
+
+/**
+ * What a click on `code` adds to a graph that has `known`, as the viewer takes it: of `candidates`, in the order `toAdd`
+ * gives, as many as `limit` or the site's cutoff lets one click bring. `marks` covers them and `sized`, the documents the graph
+ * opened with, which the sizes are relative to.
+ */
+export function expansion({ code, candidates, titles, known, sized, edges, marks = [], limit = 0, graph, views, colors, page, names = {} }) {
+  const codes = candidates.slice(0, limit || graph.max_nodes || candidates.length);
+  const by = new Map(marks.map((m) => [m.code, m]));
+  const colorAt = (c) => colorOf(by.get(c), graph, views) ?? colors.link;
+  const look = { graph, by, read: reader(titles, by), sizes: sizesOf(codes, by, graph, sized), colorAt, page };
+  // A document can be linked by a mention, which is no edge of the record's: what a click adds is joined to it regardless.
+  const all = [...codes.map((c) => ({ source: code, target: c })), ...edges];
+  const fresh = new Set(codes);
+  return {
+    nodes: codes.map((c) => nodeOf(c, look)),
+    edges: pairsOf(all, new Set([...known, ...codes])).filter((e) => fresh.has(e.source) || fresh.has(e.target)).map((e) => edgeOf(e, code, colors)),
+    colorKey: colorKeyOf({ ...graph, legend: graph.legend && { ...graph.legend, self: false } }, codes, null, colorAt, by, names)?.entries ?? [],
+    remaining: candidates.length - codes.length,
+  };
 }
 
 /**
@@ -164,37 +223,22 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
   const linked = titles.size;
   // In the order the cutoff takes them, which is the order the viewer goes by when a reader moves it.
   const codes = [code, ...choose([...titles.keys()], edges, sent(graph, linked))];
-  const shown = new Set(codes);
-  const pairs = new Map();
-  for (const { source, target } of edges) {
-    if (shown.has(source) && shown.has(target)) pairs.set([source, target].sort().join(" "), { source, target });
-  }
-  const kept = [...pairs.values()];
   const by = new Map(marks.map((m) => [m.code, m]));
-  const read = (c, field) => {
-    const value = field === "code" ? c : field === "title" ? (c === code ? title : titles.get(c)) : by.get(c)?.[field];
-    return value === null || value === undefined || value === "" ? c : String(value);
-  };
   // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
   const colorAt = (c) => (c === code ? colors.accent : colorOf(by.get(c), graph, views) ?? colors.link);
   const colorKey = colorKeyOf(graph, codes.slice(1), colors.accent, colorAt, by, names);
-  const relabels = graph.controls.includes("label_length");
-  const sizes = sizesOf(codes, by, graph);
+  const look = { graph, by, read: reader(new Map([...titles, [code, title]]), by), sizes: sizesOf(codes, by, graph), colorAt, page };
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
+    ...(graph.tools.length ? { tools: graph.tools } : {}),
     ...(hasMenu(graph, linked) ? { controls: controlsOf(graph, names, linked) } : {}),
     ...(colorKey ? { colorKey } : {}),
-    nodes: codes.map((c) => ({
-      id: c, ...(c === code ? { pinned: true } : {}), label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
-      ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
-      ...(relabels ? { fullLabel: read(c, graph.label_by) } : {}),
-      size: c === code ? Math.max(9, sizes.get(c)) : sizes.get(c),
-      color: colorAt(c),
-      ...(c === code ? {} : { url: new URL(`#/doc/${encodeURIComponent(c)}`, page).href }),
-    })),
-    edges: kept.map(({ source, target }) => ({
-      source, target, curvature: 0, directed: false, size: 1,
-      color: source === code || target === code ? `${colors.muted}88` : colors.rule,
-    })),
+    nodes: codes.map((c) => {
+      const node = nodeOf(c, look);
+      if (c !== code) return node;
+      const { url, ...self } = node; // a click on the document has nowhere to go
+      return { ...self, pinned: true, size: Math.max(9, self.size) };
+    }),
+    edges: pairsOf(edges, new Set(codes)).map((e) => edgeOf(e, code, colors)),
   };
 }
