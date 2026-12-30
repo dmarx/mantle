@@ -5,7 +5,7 @@
   // second must not throw on a duplicate customElements.define.
   if (window.customElements && customElements.get(TAG)) return;
 
-  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page.\n   Two are the graph's: see the pinch below. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }\n/* The drawing has what the key leaves of the element's height. A page that\n   would rather the element grew by the key gives it \"height: auto\" and the\n   drawing's own height here. */\ncanvas { display: block; width: 100%; flex: 1 1 var(--strata-graph-height, 0px); min-height: 0; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options { position: absolute; top: 8px; right: 8px; width: min(230px, calc(100% - 16px));\n  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }\n.options > * { pointer-events: auto; }\n.options button {\n  font: inherit; font-size: 12px; color: inherit; padding: 3px 9px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n/* The gear is drawn: many phones show the character as a coloured emoji. */\n.options .gear { padding: 5px; }\n.gear span { display: block; width: 16px; height: 16px; background: currentColor; forced-color-adjust: none;\n  clip-path: path(evenodd, \"M6.6 2.8L6.7 0.5L9.3 0.5L9.4 2.8L10.7 3.3L12.4 1.8L14.2 3.6L12.7 5.3L13.2 6.6L15.5 6.7L15.5 9.3L13.2 9.4L12.7 10.7L14.2 12.4L12.4 14.2L10.7 12.7L9.4 13.2L9.3 15.5L6.7 15.5L6.6 13.2L5.3 12.7L3.6 14.2L1.8 12.4L3.3 10.7L2.8 9.4L0.5 9.3L0.5 6.7L2.8 6.6L3.3 5.3L1.8 3.6L3.6 1.8L5.3 3.3ZM8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2Z\"); }\n.options button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n.menu {\n  width: 100%; max-height: calc(var(--strata-h, 480px) - 50px); overflow-y: auto; padding: 8px 10px;\n  font-size: 12px; border-radius: 4px; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.menu[hidden] { display: none; }\n.menu label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }\n.menu input, .menu select { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: var(--strata-fg); }\n.menu select { font: inherit; color: inherit; background: var(--strata-bg); padding: 2px 4px; border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n/* Under the drawing, not over it: it says what the colours and marks mean. */\n.key { flex: none; max-height: 35%; overflow-y: auto; padding: 5px 8px; font-size: 11px;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 14%, transparent); }\n.key[hidden] { display: none; }\n.key ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1px 10px; }\n.key ul + ul { margin-top: 4px; }\n.key .of { opacity: 0.65; }\n.key li { display: flex; align-items: center; gap: 4px; cursor: default; }\n.key canvas { flex: none; width: 14px; height: 14px; cursor: inherit; }\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n\n.tools { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 60px); display: flex; align-items: flex-start; gap: 6px;\n  pointer-events: none; font-size: 12px; }\n.tools > div { display: flex; pointer-events: auto; }\n.tools button { display: block; padding: 4px; line-height: 0; color: inherit; cursor: pointer; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n.tools button:first-child { border-radius: 4px 0 0 4px; }\n.tools button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }\n.tools button:hover { background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg)); }\n.tools button[aria-pressed=\"true\"] { background: var(--strata-fg); color: var(--strata-bg); }\n.tools svg { width: 18px; height: 18px; }\n.tools p { margin: 0; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--strata-bg) 88%, transparent); overflow-wrap: anywhere; }\n/* Kept in the page: one that was not there is not read out when it fills. */\n.tools p:empty { padding: 0; }\n";
+  var STYLE = "\n:host {\n  /* The host sizes the embed; these are defaults it can override, because a\n     host-page rule beats a :host rule. */\n  display: block;\n  height: 480px;\n  contain: content;\n}\n*, *::before, *::after { box-sizing: border-box; }\n.wrap {\n  display: flex; height: 100%; overflow: hidden;\n  font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif;\n  background: var(--strata-bg); color: var(--strata-fg);\n}\n/* A bare graph sits in the flow of a page, so a finger drags the page.\n   Two are the graph's: see the pinch below. */\n.wrap.bare canvas { touch-action: pan-y; }\n.stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }\n/* The drawing has what the key leaves of the element's height. A page that\n   would rather the element grew by the key gives it \"height: auto\" and the\n   drawing's own height here. */\ncanvas { display: block; width: 100%; flex: 1 1 var(--strata-graph-height, 0px); min-height: 0; touch-action: none; cursor: grab; }\ncanvas.dragging { cursor: grabbing; }\n.panel {\n  width: 300px; flex: none; padding: 14px; overflow-y: auto;\n  background: color-mix(in srgb, var(--strata-fg) 6%, var(--strata-bg));\n  border-left: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\n/* Narrow is decided from the HOST's width, not the viewport: a 400px embed in\n   a wide page has to stack, and a media query would never know. */\n.wrap.narrow { flex-direction: column; }\n.wrap.narrow .panel {\n  width: auto; max-height: 45%; border-left: none;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 18%, transparent);\n}\nh1 { font-size: 15px; margin: 0 0 2px; font-weight: 600; overflow-wrap: anywhere; }\n.muted { opacity: 0.65; }\n.counts { font-size: 12px; margin: 0 0 12px; }\ninput[type=\"search\"] {\n  width: 100%; padding: 6px 8px; margin-bottom: 10px; font: inherit;\n  color: inherit; background: var(--strata-bg); border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\ninput[type=\"search\"]:focus {\n  outline: 2px solid color-mix(in srgb, var(--strata-fg) 40%, transparent); outline-offset: -1px;\n}\n.hits { list-style: none; margin: 0 0 12px; padding: 0; max-height: 30%; overflow-y: auto; }\n.hits li { padding: 4px 6px; border-radius: 3px; cursor: pointer; overflow-wrap: anywhere; }\n.hits li:hover, .hits li:focus-visible { background: color-mix(in srgb, var(--strata-fg) 12%, transparent); }\n.detail h2 { font-size: 13px; margin: 0 0 6px; overflow-wrap: anywhere; }\n.detail h2 a { color: inherit; }\n.legend { list-style: none; margin: 0 0 12px; padding: 0; font-size: 12px; }\n.legend li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }\n.legend .swatch { width: 18px; height: 3px; border-radius: 2px; flex: none; }\n.detail p { margin: 0 0 6px; }\n.detail table { width: 100%; border-collapse: collapse; }\n.detail th, .detail td {\n  text-align: left; vertical-align: top; padding: 3px 4px; font-weight: normal;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 12%, transparent); overflow-wrap: anywhere;\n}\n.detail th { width: 38%; opacity: 0.7; }\n.controls { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; }\n.controls button {\n  font: inherit; color: inherit; padding: 4px 10px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.options { position: absolute; top: 8px; right: 8px; width: min(230px, calc(100% - 16px));\n  display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }\n.options > * { pointer-events: auto; }\n.options button {\n  font: inherit; font-size: 12px; color: inherit; padding: 3px 9px; border-radius: 4px; cursor: pointer;\n  background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg));\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n/* The gear is drawn: many phones show the character as a coloured emoji. */\n.options .gear { padding: 5px; }\n.gear span { display: block; width: 16px; height: 16px; background: currentColor; forced-color-adjust: none;\n  clip-path: path(evenodd, \"M6.6 2.8L6.7 0.5L9.3 0.5L9.4 2.8L10.7 3.3L12.4 1.8L14.2 3.6L12.7 5.3L13.2 6.6L15.5 6.7L15.5 9.3L13.2 9.4L12.7 10.7L14.2 12.4L12.4 14.2L10.7 12.7L9.4 13.2L9.3 15.5L6.7 15.5L6.6 13.2L5.3 12.7L3.6 14.2L1.8 12.4L3.3 10.7L2.8 9.4L0.5 9.3L0.5 6.7L2.8 6.6L3.3 5.3L1.8 3.6L3.6 1.8L5.3 3.3ZM8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2Z\"); }\n.options button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n.menu {\n  width: 100%; max-height: calc(var(--strata-h, 480px) - 50px); overflow-y: auto; padding: 8px 10px;\n  font-size: 12px; border-radius: 4px; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent);\n}\n.menu[hidden] { display: none; }\n.menu label { display: grid; grid-template-columns: 1fr auto; margin-bottom: 6px; }\n.menu input, .menu select { grid-column: 1 / -1; width: 100%; margin: 2px 0 0; accent-color: var(--strata-fg); }\n.menu select { font: inherit; color: inherit; background: var(--strata-bg); padding: 2px 4px; border-radius: 4px;\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n/* Under the drawing, not over it: it says what the colours and marks mean. */\n.key { flex: none; max-height: 35%; overflow-y: auto; padding: 5px 8px; font-size: 11px;\n  border-top: 1px solid color-mix(in srgb, var(--strata-fg) 14%, transparent); }\n.key[hidden] { display: none; }\n.key ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 1px 10px; }\n.key ul + ul { margin-top: 4px; }\n.key .of { opacity: 0.65; }\n.key li { display: flex; align-items: center; gap: 4px; cursor: default; }\n.key canvas { flex: none; width: 14px; height: 14px; cursor: inherit; }\n.controls button:hover { background: color-mix(in srgb, var(--strata-fg) 18%, var(--strata-bg)); }\n\n.tools { position: absolute; top: 8px; left: 8px; max-width: calc(100% - 60px); display: flex; align-items: flex-start; gap: 6px;\n  pointer-events: none; font-size: 12px; }\n.tools > div { display: flex; pointer-events: auto; }\n.tools button { display: block; padding: 4px; line-height: 0; color: inherit; cursor: pointer; background: var(--strata-bg);\n  border: 1px solid color-mix(in srgb, var(--strata-fg) 25%, transparent); }\n.tools button:first-child { border-radius: 4px 0 0 4px; }\n.tools button:last-child { border-radius: 0 4px 4px 0; }\n.tools button + button { border-left: 0; }\n.tools button:disabled { cursor: default; }\n.tools button:disabled svg { opacity: 0.35; }\n.tools button:hover:not(:disabled, [aria-pressed=\"true\"]) { background: color-mix(in srgb, var(--strata-fg) 10%, var(--strata-bg)); }\n.tools button[aria-pressed=\"true\"] { background: var(--strata-fg); color: var(--strata-bg); }\n.tools svg { width: 18px; height: 18px; }\n.tools p { margin: 0; padding: 3px 7px; border-radius: 4px; background: color-mix(in srgb, var(--strata-bg) 88%, transparent); overflow-wrap: anywhere; }\n/* Kept in the page: one that was not there is not read out when it fills. */\n.tools p:empty { padding: 0; }\n";
 
   // A URL is only ever written to an href if it is http(s).
   //
@@ -172,28 +172,23 @@
     }
   }
 
-
-  // Expand's glyph is the app's own. The app has no cursor: its default pans.
-  var TOOLS = [
-    { key: "cursor", label: "Cursor", glyph: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l13 8.5-5.7 1.2 3.2 6-2.6 1.4-3.2-6L6 18z"/></svg>' },
-    { key: "expand", label: "Expand: click a node to add what it is linked to", glyph: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5L6.5 18"/><path d="M8.4 16.9L6.5 18L6.1 15.8"/><path d="M12 6.5L17.5 18"/><path d="M17.9 15.8L17.5 18L15.6 16.9"/><circle cx="12" cy="6.5" r="2.2" fill="currentColor" stroke="none"/></svg>' }
-  ];
+  var StrataTools=function(R){"use strict";const x=e=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e}</svg>`,C={expand:x('<path d="M12 6.5L6.5 18"/><path d="M8.4 16.9L6.5 18L6.1 15.8"/><path d="M12 6.5L17.5 18"/><path d="M17.9 15.8L17.5 18L15.6 16.9"/><circle cx="12" cy="6.5" r="2.2" fill="currentColor" stroke="none"/>'),collapse:x('<path d="M6.5 6.5L9.7 12.5"/><path d="M10 10.3L9.7 12.5L7.7 11.5"/><path d="M17.5 6.5L14.3 12.5"/><path d="M16.3 11.5L14.3 12.5L14 10.3"/><circle cx="6.5" cy="6.5" r="1.6" stroke-dasharray="2 1.7"/><circle cx="17.5" cy="6.5" r="1.6" stroke-dasharray="2 1.7"/><circle cx="12" cy="16.8" r="2.3" fill="currentColor" stroke="none"/>'),"deep-expand":x('<path d="M12 4.6L6.5 12"/><path d="M12 4.6L17.5 12"/><path d="M6.5 12L4.5 19.6"/><path d="M6.2 18.2L4.5 19.6L3.7 17.5"/><path d="M6.5 12L9 19.6"/><path d="M9.7 17.5L9 19.6L7.2 18.3"/><path d="M17.5 12L15 19.6"/><path d="M16.8 18.3L15 19.6L14.3 17.5"/><path d="M17.5 12L19.5 19.6"/><path d="M20.3 17.5L19.5 19.6L17.8 18.2"/><circle cx="6.5" cy="12" r="1.7"/><circle cx="17.5" cy="12" r="1.7"/><circle cx="12" cy="4.6" r="2.2" fill="currentColor" stroke="none"/>'),"deep-contract":x('<path d="M6.5 12L12 19.4"/><path d="M17.5 12L12 19.4"/><path d="M4.5 4.4L5.7 9.1"/><path d="M6.5 7L5.7 9.1L4 7.7"/><path d="M9 4.4L7.5 9.1"/><path d="M9.3 7.8L7.5 9.1L6.8 7"/><path d="M15 4.4L16.6 9.1"/><path d="M17.2 7L16.6 9.1L14.8 7.8"/><path d="M19.5 4.4L18.3 9.1"/><path d="M20 7.7L18.3 9.1L17.5 7"/><circle cx="4.5" cy="4.4" r="1.3" stroke-dasharray="2 1.7"/><circle cx="9" cy="4.4" r="1.3" stroke-dasharray="2 1.7"/><circle cx="15" cy="4.4" r="1.3" stroke-dasharray="2 1.7"/><circle cx="19.5" cy="4.4" r="1.3" stroke-dasharray="2 1.7"/><circle cx="6.5" cy="12" r="1.7"/><circle cx="17.5" cy="12" r="1.7"/><circle cx="12" cy="19.4" r="2.2" fill="currentColor" stroke="none"/>'),"blow-leaves":x('<circle cx="12" cy="17.5" r="2.6" fill="currentColor" stroke="none"/><path d="M10.6 15.3L7.2 9.6M13.4 15.3l3.4-5.7"/><circle cx="6.2" cy="7.6" r="1.9" stroke-dasharray="2 1.8"/><circle cx="17.8" cy="7.6" r="1.9" stroke-dasharray="2 1.8"/><path d="M3.4 10.4l5.4-5.4M15.2 5l5.4 5.4" stroke-width="1.3"/>'),sweep:x('<circle cx="8" cy="12" r="4.2" fill="currentColor" stroke="none"/><circle cx="15.6" cy="9" r="1.9" stroke-dasharray="2.6 1.6"/><circle cx="17.6" cy="14.5" r="1.4" stroke-dasharray="1.8 1.8"/><circle cx="20.6" cy="10.8" r="0.9" stroke-dasharray="1.2 1.8"/>'),delete:x('<circle cx="7" cy="17" r="2.4" fill="currentColor" stroke="none"/><path d="M9 15L15.5 8.5" opacity="0.55"/><circle cx="17.3" cy="6.7" r="2.2" opacity="0.55"/><path d="M14 13l6 6M20 13l-6 6" stroke-width="1.9"/>')},z={bindingChannels:new Map,edgeColorModes:new Map,forces:new Map,toolModes:new Map,toolGroups:new Map,nodeDecorators:new Map,nodeColorModes:new Map,layerKinds:new Map,backendConnectors:new Map,detailRenderers:new Map,cellRenderers:new Map,agentTools:new Map,palettes:new Map,categoricalPalettes:new Map,nodeMetrics:new Map,labelMergeStrategies:new Map,fileLoaders:new Map,searchProviders:new Map,operationHooks:new Map,intakeKinds:new Map,sourceAnalyzers:new Map,columnTransforms:new Map,exporters:new Map},pe=new Map;function E(e,t){const n=t.key;z[e].has(n)&&console.warn(`[plugin-registry] overwriting existing ${e} plugin: "${n}"`),z[e].set(n,t);for(const o of pe.get(e)??[])o(t,n);me()}const ue="strataG.pluginOverrides";function he(){try{return JSON.parse(globalThis.localStorage?.getItem(ue)??"{}")}catch{return{}}}let ge=new Set,H=he();const fe=new Set;function me(){for(const e of fe)e()}function we(e,t){const n=`${e}:${t}`;return n in H?H[n]:ge.has(n)}function ye(e){return[...z[e].entries()].filter(([t])=>!we(e,t)).map(([,t])=>t)}function ze(e){return e}const be="strataG.prefOverrides";function ke(){try{const e=JSON.parse(globalThis.localStorage?.getItem(be)??"{}");return e&&typeof e=="object"?e:{}}catch{return{}}}ke();function V(e){let t=null,n=null;const o=()=>{const a=new Map;for(const l of e)a.set(l.source,(a.get(l.source)??0)+1),a.set(l.target,(a.get(l.target)??0)+1);return a},s=()=>{const a=new Map;for(const l of e)a.has(l.source)||a.set(l.source,new Set),a.has(l.target)||a.set(l.target,new Set),a.get(l.source).add(l.target),a.get(l.target).add(l.source);return a};return{degree:a=>(t??=o()).get(a)??0,forEachNeighbor:(a,l)=>{const i=(n??=s()).get(a);if(i)for(const c of i)l(c)}}}function Ie(e,t){const n=new Set([t]),o=[t];for(let s=0;s<o.length;s++)e.forEachNeighbor(o[s],a=>{n.has(a)||(n.add(a),o.push(a))});return n}function q(e,t,n,o,s){const a=n.size>0,l=c=>!a||(o?n.has(c):!n.has(c));if(s!==void 0&&t.degree(s)===0)return new Set(e.filter(c=>t.degree(c.id)===0&&l(c.id)).map(c=>c.id));let i=()=>!0;if(s!==void 0){const c=Ie(t,s);i=p=>c.has(p)}return new Set(e.filter(c=>t.degree(c.id)===1&&i(c.id)&&l(c.id)).map(c=>c.id))}E("toolModes",{key:"blow-leaves",hotkey:"o",priority:50,group:"simplify",label:"Blow leaves",icon:C["blow-leaves"],hint:"Hover a node to preview which degree-1 nodes will be removed from its connected component; click to remove them. With a selection, hover/click inside it to remove only selected leaves, outside to protect the selection.",headless:!0,embed:{hint:"Click a node to remove the nodes joined to its part of the graph by a single link"},computePreview:(e,t)=>{const n=t.selectedIds.size>0&&t.selectedIds.has(e.id),o=q(t.nodes,t.index,t.selectedIds,n,e.id);return o.size===0?null:{kind:"blow-leaves",targetIds:o}},onNodeClick:(e,t)=>{const n=t.selectedIds.size>0&&t.selectedIds.has(e.id),o=q(t.nodes,V(t.edges),t.selectedIds,n,e.id);o.size!==0&&t.deleteNodes(t.nodes.filter(s=>o.has(s.id)))}});function Me(e,t){const n=new Set,o=new Map;for(const s of t)s.source===e&&n.add(s.target),s.target===e&&n.add(s.source),o.set(s.source,(o.get(s.source)??0)+1),o.set(s.target,(o.get(s.target)??0)+1);return new Set([...n].filter(s=>(o.get(s)??0)===1))}E("toolModes",{key:"collapse",hotkey:"c",priority:135,group:"explore",label:"Collapse",icon:C.collapse,hint:"Click an expanded node to collapse it — removes that one expansion, dropping the leaves it introduced while keeping any nodes still reachable through another expansion. Clicking inside a selection collapses every selected node (one undo step). The inverse of Expand",headless:!0,embed:{needs:"neighbors",hint:"Click an expanded node to take back what expanding it added, except what something else is linked to"},clickAppliesToSelection:!0,onNodeClick:(e,t)=>{t.contract(e)},computePreview:(e,t)=>{const n=e.primaryObjectId??e.id;return t.expandedIds.has(n)?{kind:"will-collapse",originIds:new Set([e.id]),neighborIds:Me(e.id,t.edges)}:null}});function K(e){const t=e.member_ids;return Array.isArray(t)&&t.length>0?t:[e.id]}function j(e,t){return t.size===0?!1:t.has(Se(e))?!0:K(e).some(n=>t.has(n))}function Se(e){return String(e.primaryObjectId??e.id)}function W(e){const t=new Map;for(const n of e)t.has(n.source)||t.set(n.source,[]),t.has(n.target)||t.set(n.target,[]),t.get(n.source).push(n.target),t.get(n.target).push(n.source);return t}function J(e,t,n,o,s=new Set){const a=new Map(t.map(p=>[p.id,p])),l=W(n),i=new Set([e]);let c=[e];for(;c.length>0;){const p=[];for(const d of c)for(const f of l.get(d)??[])i.has(f)||(i.add(f),p.push(f));if(p.length===0)break;const m=p.map(d=>a.get(d)).filter(d=>!!d&&!o.has(d.primaryObjectId??d.id)&&!j(d,s));if(m.length>0){const d=new Set(m.map(g=>g.id)),f=new Set([...i].filter(g=>g!==e&&!d.has(g)));return{targets:m,pathIds:f}}c=p}return{targets:[],pathIds:new Set}}function X(e,t,n){const o=new Map(t.map(d=>[d.id,d]));if(!o.has(e))return[];const s=W(n),a=new Map([[e,0]]),l=[e];for(let d=0;d<l.length;d++){const f=a.get(l[d]);for(const g of s.get(l[d])??[])a.has(g)||(a.set(g,f+1),l.push(g))}let i=0;for(const d of a.values())d>i&&(i=d);if(i===0)return[];const c=[...a.entries()].filter(([,d])=>d===i).map(([d])=>o.get(d)).filter(d=>!!d),p=d=>(s.get(d)??[]).length,m=Math.min(...c.map(d=>p(d.id)));return c.filter(d=>p(d.id)===m)}function ve(e,t){if(t<=0||t>=e.length)return e;const n=[...e];for(let o=n.length-1;o>0;o--){const s=Math.floor(Math.random()*(o+1));[n[o],n[s]]=[n[s],n[o]]}return n.slice(0,t)}E("toolModes",{key:"deep-contract",hotkey:"z",priority:60,group:"explore",label:"Deep contract",icon:C["deep-contract"],hint:"Click a node to peel back the outermost shell of expanded nodes in its neighborhood — each click strips one layer, working inward toward the core",headless:!0,embed:{needs:"neighbors",hint:"Click a node to take back the outermost of the nodes that expanding added, a layer at a time"},onNodeClick:(e,t)=>{const n=X(e.id,t.nodes,t.edges);n.length!==0&&t.contractNodes(n)},computePreview:(e,t)=>{const n=X(e.id,t.nodes,t.edges);return n.length===0?null:{kind:"contract",originIds:new Set([e.id]),targetIds:new Set(n.map(o=>o.id))}}}),E("toolModes",{key:"delete",hotkey:"d",priority:46,group:"simplify",label:"Delete",icon:C.delete,hint:"Click a node or edge to remove it from the current view — clicking inside a selection removes every selected node (one undo step). Not permanent, a fresh layer run or an expansion can bring it back",skipDetailsOnClick:!0,headless:!0,embed:{hint:"Click a node or a link to take it off the graph"},clickAppliesToSelection:!0,onNodeClick:(e,t)=>{t.captureUndo(),t.deleteNodes([e])},onEdgeClick:(e,t,n)=>{n.captureUndo(),n.deleteEdge(e,t)},dragGesture:{overlay:"slice",pauseSim:"drag",shiftStraightens:!0,collectIntersections:!0,onDragEnd:(e,t)=>{if(!(e.intersectedEdges.length===0&&e.intersectedNodes.length===0)){t.captureUndo();for(const{source:n,target:o}of e.intersectedEdges)t.deleteEdge(n,o);e.intersectedNodes.length>0&&t.deleteNodes(e.intersectedNodes)}}}});const Q="expandObjectLimit",Z={key:Q,label:"Fetch limit",type:"select",default:"0",options:[{value:"0",label:"Unbounded"},{value:"10",label:"10"},{value:"25",label:"25"},{value:"50",label:"50"},{value:"100",label:"100"},{value:"250",label:"250"}]};E("toolModes",{key:"expand",hotkey:"e",priority:140,group:"explore",label:"Expand",icon:C.expand,hint:"Click a node to expand its neighborhood — pulls in its neighbors from the source data. Clicking inside a selection expands every selected node (one undo step). A dashed ring means the node is partially expanded — click again to fetch more. Clicking a fully-expanded node does nothing (Shift+click forces a re-fetch anyway); use the Collapse tool to remove an expansion",headless:!0,embed:{needs:"neighbors",hint:"Click a node to add what it is linked to. A dashed ring means there is more: click it again"},clickAppliesToSelection:!0,params:[Z],onNodeClick:async(e,t)=>{const n=e.primaryObjectId??e.id,o=t.modifiers.shift;t.expandedIds.has(n)&&!t.partialExpandedIds.has(n)&&!o||j(e,t.expandLockedIds)||(t.captureUndo(),await t.expand(e,o?{force:!0}:void 0))},computePreview:(e,t)=>{const n=e.primaryObjectId??e.id;if(t.expandedIds.has(n)&&!t.partialExpandedIds.has(n)||j(e,t.expandLockedIds))return null;const o=new Set;for(const s of t.edges)s.source===e.id&&o.add(s.target),s.target===e.id&&o.add(s.source);return{kind:"will-expand",originIds:new Set([e.id]),neighborIds:o}}});const F=e=>e>0?e:1/0;function ee(e,t,n){if(!e)return[];const o=[];for(const s of e.nodes){const a=String(s.primaryObjectId??s.id);t.has(a)||(t.add(a),n(s)&&o.push(s))}return o}async function Le(e,t,n){const o=n.sample??((f,g)=>g>0&&g<f.length?f.slice(0,g):f),s=F(t.depth),a=F(t.breadth);let l=F(t.budget);const i=new Set(e.map(f=>String(f.primaryObjectId??f.id)));let c=0,p=0;if(t.mode==="bfs"){let f=e,g=1;for(;f.length>0&&g<=s&&l>0&&(n.shouldContinue?.()??!0);){const L=Math.min(a,l),v=L===1/0?f:o(f,L),N=await Promise.all(v.map(n.expand));c+=v.length,l-=v.length,p=g;const b=[];for(const T of N)b.push(...ee(T,i,n.isEligible));f=b,g+=1}return{expanded:c,levels:p}}const m=[];for(let f=e.length-1;f>=0;f--)m.push({n:e[f],d:1});const d=new Map;for(;m.length>0&&l>0&&(n.shouldContinue?.()??!0);){const{n:f,d:g}=m.pop();if(g>s||(d.get(g)??0)>=a)continue;const L=await n.expand(f);c+=1,l-=1,d.set(g,(d.get(g)??0)+1),g>p&&(p=g);const v=ee(L,i,n.isEligible);for(let N=v.length-1;N>=0;N--)m.push({n:v[N],d:g+1})}return{expanded:c,levels:p}}const xe=[{key:"spiderMode",label:"Order",type:"select",default:"bfs",options:[{value:"bfs",label:"Breadth-first"},{value:"dfs",label:"Depth-first"}]},{key:"spiderDepth",label:"Depth",type:"number",default:1,min:0,step:1},{key:"depthLimit",label:"Breadth",type:"number",default:0,min:0,step:1},{key:"spiderBudget",label:"Budget",type:"number",default:0,min:0,step:1},Z],Y=(e,t)=>{const n=Number(e);return Number.isFinite(n)&&n>=0?n:t},Ce=async(e,t)=>{const n=t.getParam("spiderMode")==="dfs"?"dfs":"bfs",o=e.primaryObjectId??e.id,s=!t.expandedIds.has(o)&&!j(e,t.expandLockedIds)?[e]:J(e.id,t.nodes,t.edges,t.expandedIds,t.expandLockedIds).targets;if(s.length===0)return;const a=new Set(t.expandedIds),l=t.expandLockedIds,i=Y(t.getParam("spiderBudget"),0),c=String(e.title??e.cluster_label??o),p=t.beginOperation({kind:n==="bfs"?"spider-bfs":"spider-dfs",label:`Spider (${n.toUpperCase()}) · ${c}`,originId:e.id,total:i>0?i:void 0});let m=0;t.captureUndo();try{await Le(s,{mode:n,depth:Y(t.getParam("spiderDepth"),1),breadth:Y(t.getParam("depthLimit"),0),budget:i},{expand:async d=>(a.add(String(d.primaryObjectId??d.id)),p.progress(++m),t.expand(d,{opId:p.id})),isEligible:d=>!a.has(String(d.primaryObjectId??d.id))&&!j(d,l)&&d.queryProfileId!=null,sample:ve,shouldContinue:()=>p.alive()})}finally{p.done()}},Ee=(e,t)=>{const n=e.primaryObjectId??e.id;if(!t.expandedIds.has(n)&&!j(e,t.expandLockedIds)){const a=new Set;for(const l of t.edges)l.source===e.id&&a.add(l.target),l.target===e.id&&a.add(l.source);return{kind:"will-expand",originIds:new Set([e.id]),neighborIds:a}}const{targets:o,pathIds:s}=J(e.id,t.nodes,t.edges,t.expandedIds,t.expandLockedIds);return o.length===0?null:{kind:"deep-expand-bfs",originIds:new Set([e.id]),targetIds:new Set(o.map(a=>a.id)),pathIds:s}};E("toolModes",{key:"deep-expand",hotkey:"x",priority:70,group:"explore",label:"Spider",icon:C["deep-expand"],hint:"Click a node to crawl its web — expands the node (or, if already expanded, the nearest un-expanded shell), then keeps expanding what the crawl pulls in, in the chosen Order. Depth = levels per click (1 = one wave, 0 = unbounded); Breadth = max expansions per level (0 = all, random sample); Budget = max total expansions per click (0 = unbounded). Fetch limit pages each expansion (#601)",relaySlow:!0,headless:!0,embed:{needs:"neighbors",hint:"Click a node to expand it, or if it is expanded, the nearest nodes that are not"},params:xe,onNodeClick:Ce,computePreview:Ee});function Oe(e,t){const n=new Map,o=new Set;for(const s of t)n.set(s.source,(n.get(s.source)??0)+1),n.set(s.target,(n.get(s.target)??0)+1);for(const s of t)s.source===e&&o.add(s.target),s.target===e&&o.add(s.source);return{degree:n,neighborIds:o}}function te(e,t,n){const{degree:o,neighborIds:s}=Oe(e,n);if(s.size===0)return{targetIds:new Set};const a=Math.min(...[...s].map(p=>o.get(p)??0)),l=new Set([...s].filter(p=>(o.get(p)??0)===a)),i=n.filter(p=>!l.has(p.source)&&!l.has(p.target)),c=new Map;for(const p of i)c.set(p.source,(c.get(p.source)??0)+1),c.set(p.target,(c.get(p.target)??0)+1);for(const p of t)!l.has(p.id)&&p.id!==e&&!c.has(p.id)&&l.add(p.id);return{targetIds:l}}E("toolModes",{key:"sweep",hotkey:"p",priority:48,group:"simplify",label:"Sweep",icon:C.sweep,hint:"Click a node to peel its lowest-degree neighbors — each click removes all neighbors tied for the current minimum degree, working inward until only the clicked node remains",headless:!0,embed:{hint:"Click a node to remove its least connected neighbors, a few at a time"},onNodeClick:(e,t)=>{const{targetIds:n}=te(e.id,t.nodes,t.edges);n.size!==0&&t.deleteNodes(t.nodes.filter(o=>n.has(o.id)))},computePreview:(e,t)=>{const{targetIds:n}=te(e.id,t.nodes,t.edges);return n.size===0?null:{kind:"contract",originIds:new Set([e.id]),targetIds:n}}});function Ne(e,t,n,o){const s=o.find(i=>K(i).includes(e.originId))?.id,a=new Map;for(const i of n)a.has(i.source)||a.set(i.source,new Set),a.has(i.target)||a.set(i.target,new Set),a.get(i.source).add(i.target),a.get(i.target).add(i.source);const l=new Set(t.map(i=>i.originId));return e.nodes.filter(i=>{const c=i.primaryObjectId??i.id;if(l.has(c)||!s)return!0;const p=o.find(d=>K(d).includes(i.id))?.id;return p?[...a.get(p)??new Set].some(d=>d!==s):!1})}function Pe(e,t,n){return[...e.slice(-49),t]}function je(e){return e.length===0?null:{snapshot:e[e.length-1],stack:e.slice(0,-1)}}function De(e){let t=0,n=!1;return{capture:()=>{if(t===0){e();return}n||(n=!0,e())},run:async o=>{t===0&&(n=!1),t++;try{return await o()}finally{t--}}}}function ne(e,t){return Object.create(e,{getParam:{value:n=>n in t?t[n]:e.getParam(n)}})}const D="embed",O=e=>JSON.stringify([e.source,e.target].sort());function Ae(e){const{neighbors:t}=e,n=new Map(e.nodes.map(r=>[r.id,r])),o=[],s=new Map,a=r=>{let u=s.get(r);if(!u){const{label:h,title:k}=n.get(r);u={id:r,title:k??h??r,_layerId:D,queryProfileId:t?D:null},s.set(r,u)}return u};let l=e.nodes.map(r=>r.id),i={expansions:[],deleted:new Set,cut:new Set},c=[],p=null,m=!0,d=!1,f=0;const g=new Set,L=new Set,v=new Set;let N=0,b;function T(){const r=new Set(l.filter(w=>!i.deleted.has(w)));for(const w of i.expansions)for(const S of w.nodes)r.add(S.id);const u=w=>r.has(w.source)&&r.has(w.target)&&!i.cut.has(O(w)),h=e.edges.filter(u),k=new Set(h.map(O));for(const w of i.expansions)for(const S of w.edges)!u(S)||k.has(O(S))||(k.add(O(S)),h.push(S));const I=new Map;for(const w of h)w.source!==w.target&&I.set(O(w),{source:w.source,target:w.target,_layerId:D});b={nodes:[...r].map(a),edges:[...I.values()],drawn:h}}T();function A(r,u=null){i={...i,...r},T(),e.changed(u)}const P=De(()=>{c=Pe(c,i)});async function $e(r,u){const h=r.id,k=()=>m&&!(u?.opId&&L.has(u.opId)),I=i.expansions.find(y=>y.originId===h);if(!t||g.has(h)||!k()||I&&!I.remaining&&!u?.force)return null;g.add(h),e.waiting();let w;try{w=await t(h,{shown:b.nodes.map(y=>y.id),known:[...n.keys()],limit:f})??{}}catch(y){return console.warn(`strata-g: ${h} was not expanded`,y),p=h,null}finally{g.delete(h),m&&e.waiting()}if(!k()||!b.nodes.some(y=>y.id===h))return null;for(const y of w.nodes??[])n.has(y.id)||n.set(y.id,y);o.push(...w.colorKey??[]);const S={nodes:(w.nodes??[]).map(y=>a(y.id)),edges:(w.edges??[]).map(y=>({...y,_layerId:D}))},_=i.expansions.find(y=>y.originId===h),G=[...new Set([..._?.nodes??[],...S.nodes])],B={originId:h,layerId:D,queryProfileId:D,nodes:G,edges:[..._?.edges??[],...S.edges],remaining:Math.max(0,Number(w.remaining)||0)},U=new Set(S.edges.map(O));return A({expansions:[...i.expansions.filter(y=>y!==_),B],cut:new Set([...i.cut].filter(y=>!U.has(y)))},h),B}const oe=r=>i.expansions.map(u=>({...u,nodes:u.nodes.filter(h=>!r.has(h.id)),edges:u.edges.filter(h=>!r.has(h.source)&&!r.has(h.target))})).filter(u=>u.nodes.length>0&&!r.has(u.originId)),M=r=>()=>{throw new Error(`an embedded graph can't ${r}`)};let se={shift:!1,alt:!1};const ae={get nodes(){return b.nodes},get edges(){return b.edges},get index(){return V(b.edges)},get expandedIds(){return new Set(i.expansions.map(r=>r.originId).filter(Boolean))},get partialExpandedIds(){return new Set(i.expansions.filter(r=>r.remaining>0).map(r=>r.originId))},get modifiers(){return se},selectedIds:new Set,expandLockedIds:new Set,selectionCombineMode:"replace",getNodePosition:()=>{},getParam:()=>{},captureUndo:P.capture,runWithUndoBatch:P.run,expand:$e,contract:r=>{const u=i.expansions.find(I=>I.originId===r.id);if(!u)return!1;P.capture();const h=i.expansions.filter(I=>I!==u),k=Ne(u,h,b.edges,b.nodes);return A({expansions:k.length?[...h,{...u,originId:"",nodes:k,remaining:0}]:h}),!0},contractNodes:r=>{const u=new Set(r.map(h=>h.id));P.capture(),A({expansions:oe(u)})},deleteNodes:r=>{const u=new Set(r.map(h=>h.id));P.capture(),A({expansions:oe(u),deleted:new Set([...i.deleted,...u])})},deleteEdge:(r,u)=>{P.capture(),A({cut:new Set([...i.cut,O({source:r,target:u})])})},beginOperation:()=>{const r=`op-${++N}`;return v.add(r),{id:r,alive:()=>m&&!L.has(r),progress:()=>{},done:()=>{v.delete(r),L.delete(r)}}},setExpandLocked:M("lock a node"),contractEdge:M("merge nodes"),contractInto:M("merge nodes"),unpackNode:M("unpack a node"),selectNodes:M("select nodes"),toggleFreeze:M("freeze a node"),tagNodes:M("annotate nodes"),addEdge:M("draw a link"),addNodeWithEdge:M("draw a node"),draftRecordEntry:M("draft an entry"),moveNodesToLayer:M("move nodes to a layer"),setLayerVisibility:M("hide a layer"),invertLayerVisibility:M("hide a layer"),dispatchToolClick:M("run a macro"),showDetails:()=>{},reheatPhysics:()=>{},activateLiveMetric:()=>{}},ie=({plugin:r,params:u})=>({...Object.fromEntries((r.params??[]).map(h=>[h.key,h.default])),...u});async function de(r,u,h,k){if(d||!m)return null;const I=b,w=c,S=ie(r);d=!0,f=Number(S[Q])||0,se={shift:!!k?.shift,alt:!!k?.alt},p=null;try{await P.run(async()=>{await u(ne(ae,S))})}finally{d=!1}const _=new Set(I.nodes),G=new Set(b.nodes),B=b.nodes.filter($=>!_.has($)).length,U=I.nodes.filter($=>!G.has($)).length,y=b.drawn.length-I.drawn.length,ce=B>0||U>0||y!==0;return ce||(c=w),{added:B,removed:U,links:y,remaining:i.expansions.find($=>$.originId===h)?.remaining??0,failed:p,changed:ce}}const le=r=>b.nodes.find(u=>u.id===r);return{click(r,u,h){const k=le(u);return de(r,I=>k&&r.plugin.onNodeClick?.(k,I),u,h)},clickEdge(r,u,h){return de(r,k=>r.plugin.onEdgeClick?.(u,h,k),null)},preview(r,u){const h=le(u);return h&&r.plugin.computePreview?.(h,ne(ae,ie(r)))||null},setBase(r){l=r,T()},seen:()=>({ids:b.nodes.map(r=>r.id),edges:b.drawn}),node:r=>n.get(r),colorKey:()=>o,pending:()=>[...g],unfinished:r=>g.has(r)||i.expansions.some(u=>u.originId===r&&u.remaining>0),canUndo:()=>c.length>0,undo(){const r=je(c);return!r||d?!1:(c=r.stack,A(r.snapshot),!0)},stop(){for(const r of v)L.add(r)},close(){m=!1}}}const Re={key:"cursor",label:"Cursor",hint:"Move the graph, and open what you click",icon:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l13 8.5-5.7 1.2 3.2 6-2.6 1.4-3.2-6L6 18z"/></svg>'},Te={key:"undo",label:"Undo",hint:"Take back the last change a tool made",icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>'},_e=e=>({key:e.key,label:e.label,hint:e.embed.hint,icon:e.icon,plugin:e}),re=()=>[...ye("toolModes").filter(e=>e.embed).sort((e,t)=>(t.priority??0)-(e.priority??0)).map(_e),Te];function Be(e,t,n){const o=re(),s=[];for(const a of e){const{key:l,params:i}=typeof a=="string"?{key:a,params:void 0}:a,c=o.find(m=>m.key===l),p=Object.keys(i??{}).find(m=>!c?.plugin?.params?.some(d=>d.key===m));c?c.plugin?.embed?.needs==="neighbors"&&!t?n(`the tool "${l}" needs a neighbors function on the element`):p!==void 0?n(`the tool "${l}" has no parameter "${p}"`):s.some(m=>m.key===l)||s.push({...c,params:i}):n(`an embedded graph has no tool "${l}"; it can have ${o.map(m=>m.key).join(", ")}`)}return s.some(a=>a.plugin)?[Re,...s]:[]}return R.available=re,R.createHost=Ae,R.toolsFor=Be,Object.defineProperty(R,Symbol.toStringTag,{value:"Module"}),R}({});
 
   // A button for each tool and a line that says what the last click did.
-  function buildTools(use) {
+  function buildTools(tools, use) {
     var box = document.createElement("div"), group = document.createElement("div"), said = document.createElement("p");
     box.className = "tools";
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", "Tools");
     said.setAttribute("role", "status");
-    var buttons = TOOLS.map(function (tool) {
+    var buttons = tools.map(function (tool) {
       var button = document.createElement("button");
       button.type = "button";
-      button.title = tool.label;
-      button.setAttribute("aria-label", tool.label.split(":")[0]);
+      button.title = tool.label + ": " + tool.hint;
+      button.setAttribute("aria-label", tool.label);
       // Parsed, as making an SVG element takes the namespace's address, and a
       // file that names no address needs no one to check what it is for.
-      var svg = new DOMParser().parseFromString(tool.glyph, "text/html").querySelector("svg");
+      var svg = new DOMParser().parseFromString(tool.icon, "text/html").querySelector("svg");
       svg.setAttribute("aria-hidden", "true");
       button.appendChild(svg);
       button.addEventListener("click", function () { use(tool.key); });
@@ -204,27 +199,65 @@
     box.appendChild(said);
     return {
       box: box,
-      show: function (key) { buttons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(TOOLS[i].key === key)); }); },
+      // Undo is done and not held, so it is pressed by nothing.
+      show: function (key, canUndo) {
+        buttons.forEach(function (b, i) {
+          if (tools[i].key === "undo") b.disabled = !canUndo;
+          else b.setAttribute("aria-pressed", String(tools[i].key === key));
+        });
+      },
       say: function (text) { said.textContent = text; }
     };
   }
 
-  // Gives each of 'fresh' the free place nearest 'origin', and moves nothing
-  // that has one: a graph that shifted under a click would lose its reader.
+  // What a click with a tool came to, in a few words.
+  function outcomeOf(done, name, asked) {
+    if (done.failed !== null && !done.changed) return "Couldn't look up " + name(done.failed);
+    var said = [];
+    if (done.added) said.push(done.added + " added");
+    if (done.removed) said.push(done.removed + " removed");
+    if (!said.length && done.links) said.push(Math.abs(done.links) + (Math.abs(done.links) === 1 ? " link" : " links") + (done.links > 0 ? " added" : " removed"));
+    if (done.remaining && asked) said.push(done.remaining + " more: click again");
+    return said.join(", ") || (asked ? "Nothing more to add" : "Nothing changed");
+  }
+
+  // The nodes a tool says a click on one would touch, and which it would remove.
+  var REMOVES = ["contract", "will-collapse", "blow-leaves"];
+  function foreseenIn(preview) {
+    var touched = new Set(), removed = new Set();
+    ["originIds", "neighborIds", "pathIds", "targetIds"].forEach(function (key) {
+      (preview[key] || []).forEach(function (id) {
+        touched.add(id);
+        if (key !== "originIds" && REMOVES.indexOf(preview.kind) !== -1) removed.add(id);
+      });
+    });
+    return { touched: touched, removed: removed };
+  }
+
+  // Gives each of 'fresh' the free place nearest the one it came from, and moves
+  // nothing that has one: a graph that shifted under a click would lose its
+  // reader. One that was here before goes back if its place is still free.
   // box(n) is half the width and height to keep clear, in the graph's units.
-  function placeNear(fresh, origin, placed, box) {
+  function placeNear(fresh, from, had, placed, box) {
     var taken = placed.map(function (n) { return [n.x, n.y].concat(box(n)); });
-    var turn = 0;
+    var turns = new Map();
     fresh.forEach(function (n) {
-      var own = box(n), x, y;
-      // Outward along a spiral, going on from where the last one fitted: what
-      // was full for it is as good as full for this one.
-      for (var tries = 0; tries < 20000; tries++) {
-        turn++;
-        var out = own[1] * 1.1 * Math.sqrt(turn);
-        x = origin.x + Math.cos(turn * 2.399963) * out * 1.4;
-        y = origin.y + Math.sin(turn * 2.399963) * out;
-        if (!taken.some(function (t) { return Math.abs(t[0] - x) < t[2] + own[0] && Math.abs(t[1] - y) < t[3] + own[1]; })) break;
+      var own = box(n), origin = from(n), x = n.x, y = n.y;
+      function free() {
+        return !taken.some(function (t) { return Math.abs(t[0] - x) < t[2] + own[0] && Math.abs(t[1] - y) < t[3] + own[1]; });
+      }
+      if (!had(n) || !free()) {
+        // Outward along a spiral, going on from where the last one fitted: what
+        // was full for it is as good as full for this one.
+        var turn = turns.get(origin) || 0;
+        for (var tries = 0; tries < 20000; tries++) {
+          turn++;
+          var out = own[1] * 1.1 * Math.sqrt(turn);
+          x = origin.x + Math.cos(turn * 2.399963) * out * 1.4;
+          y = origin.y + Math.sin(turn * 2.399963) * out;
+          if (free()) break;
+        }
+        turns.set(origin, turn);
       }
       n.x = x;
       n.y = y;
@@ -469,17 +502,39 @@
   // written to any global from in here — the caller decides what to publish.
   function mount(root, data, host) {
     // Copies: a node is given its place here, and the page may render the same
-    // data again at another size.
-    var all = data.nodes.map(function (n) { return Object.assign({}, n); }), edges = data.edges;
+    // data again at another size. 'made' has them by id, and those a tool brings.
+    var made = new Map();
+    function drawn(n) {
+      if (!made.has(n.id)) made.set(n.id, Object.assign({}, n));
+      return made.get(n.id);
+    }
+    var all = data.nodes.map(drawn), edges = data.edges;
+    // The tools (ADR-tmpm3mxv). With any, what is on the graph is their host's
+    // to say; without, it is the data. The page answers for a node's neighbours
+    // through a function it gives the element before its data:
+    //
+    //   element.neighbors = async (id, { shown, known, limit }) =>
+    //     ({ nodes, edges, colorKey: entries, remaining })
+    var asks = host && typeof host.neighbors === "function";
+    var offered = StrataTools.toolsFor(data.tools || [], asks, function (why) { console.error("strata-g: " + why); });
+    var graph = offered.length ? StrataTools.createHost({
+      nodes: data.nodes, edges: data.edges, changed: changed, waiting: waiting,
+      neighbors: asks ? function (id, request) { return host.neighbors(id, request); } : undefined
+    }) : null;
     // What is shown of them, by id, and who is linked to whom among it. An
     // edge to a node that isn't shown is skipped wherever edges are read.
     var nodes, byId, neighbours;
     // The data's order is its ranking: a limit keeps the first so many, and
-    // whatever is pinned besides. What an expansion brought is shown whatever
-    // the limit, and what only it brought has no place in the ranking.
+    // whatever is pinned besides. What a tool brought is shown whatever the limit.
     function limitTo(most) {
       var left = most;
-      nodes = all.filter(function (n) { return n.pinned || (!n.added && left-- > 0) || n.brought; });
+      nodes = all.filter(function (n) { return n.pinned || left-- > 0; });
+      if (graph) {
+        graph.setBase(ids(nodes));
+        var seen = graph.seen();
+        nodes = seen.ids.map(function (id) { return drawn(graph.node(id)); });
+        edges = seen.edges;
+      }
       byId = {};
       neighbours = {};
       nodes.forEach(function (n, i) { n.i = i; byId[n.id] = n; neighbours[n.id] = {}; });
@@ -508,9 +563,11 @@
     var MAX_NODE_FRACTION = 0.055;
     var LABEL_FONT = "12px ui-sans-serif, system-ui, sans-serif";
     var hovered = null, selected = null, dpr = 1, drawnLabels = [];
-    // The tool in hand, the node being looked up, how much more each expanded
-    // one has, and which were expanded, in order.
-    var tools = null, tool = "cursor", waiting = null, opened = new Map(), trail = [], broughtColors = [], gone = false;
+    // The buttons, the tool in hand, and the clicks made with one, in order.
+    var tools = null, tool = "cursor", clicks = [], asked = false, gone = false;
+    // What the tool in hand would do to the node under the pointer, if it can
+    // tell, and the link under it, if the tool is for links.
+    var foreseen = null, overEdge = null;
     // True while the camera is where fit() put it, so a change to what has to
     // fit may refit without taking away a view someone moved to.
     var atFit = false;
@@ -541,12 +598,12 @@
       // Dealt over every node, so a value keeps its mark as nodes come and go,
       // unless that is more values than there are marks. Listed if shown.
       var held = new Set([].concat.apply([], nodes.map(valuesOf)));
-      var ever = new Set([].concat.apply([], all.map(valuesOf)));
+      var ever = new Set([].concat.apply([], Array.from(made.values()).map(valuesOf)));
       marks = assignMarks(Array.from(ever.size > SHAPES.length * MARK_COLORS.length ? held : ever));
       marks.forEach(function (mark, value) { if (!held.has(value)) marks.delete(value); });
       el.key.textContent = "";
       var colors = data.colorKey;
-      if (colors && Array.isArray(colors.entries)) keyList(colors.label, shownColors(colors.entries.concat(broughtColors)).map(function (entry) {
+      if (colors && Array.isArray(colors.entries)) keyList(colors.label, shownColors(colors.entries.concat(graph ? graph.colorKey() : [])).map(function (entry) {
         return { label: entry.label,
                  paint: function (pen) { pen.fillStyle = entry.color; pen.beginPath(); pen.arc(14, 14, 9, 0, Math.PI * 2); pen.fill(); },
                  has: function (n) { return n.color === entry.color; } };
@@ -661,7 +718,7 @@
     // not mixed: half a layout is no layout. An element that is not shown yet
     // has no size to arrange for, so its graph waits until it does.
     var placeless = !all.every(function (n) { return Number.isFinite(n.x) && Number.isFinite(n.y); });
-    var unplaced = placeless;
+    var unplaced = placeless, arranged = 0;
     if (unplaced) all.forEach(function (n) { n.x = 0; n.y = 0; });
     function arrangeIfNeeded() {
       if (!unplaced || !width() || !height()) return false;
@@ -670,6 +727,8 @@
       ctx.font = LABEL_FONT;
       spread = arrange(nodes, edges, byId, width(), height(), roomFor(unit), margins(maxSize));
       grown = false;
+      arranged++;
+      nodes.forEach(function (n) { n.placed = arranged; });
       return true;
     }
     // Half the width and height a node needs, in pixels where it is full size.
@@ -718,8 +777,30 @@
 
     function dimmed(id) {
       if (lit !== null) return !lit(byId[id]);
+      if (foreseen) return !foreseen.touched.has(id);
       if (hovered === null) return false;
       return id !== hovered && !neighbours[hovered][id];
+    }
+
+    function bendOf(edge) { return (edge.curvature || 0) + setting("edgeCurvature", 0) - (start.edgeCurvature || 0); }
+    // The nearest link within a few pixels of a point, along the line drawn.
+    function edgeAt(sx, sy) {
+      var best = null, least = 6;
+      edges.forEach(function (e) {
+        if (!byId[e.source] || !byId[e.target]) return;
+        var a = toScreen(byId[e.source]), b = toScreen(byId[e.target]), bend = bendOf(e);
+        var cx = (a.x + b.x) / 2 - (b.y - a.y) * bend, cy = (a.y + b.y) / 2 + (b.x - a.x) * bend, was = a;
+        for (var k = 1, steps = bend ? 16 : 1; k <= steps; k++) {
+          var t = k / steps, u = 1 - t;
+          var is = { x: u * u * a.x + 2 * u * t * cx + t * t * b.x, y: u * u * a.y + 2 * u * t * cy + t * t * b.y };
+          var dx = is.x - was.x, dy = is.y - was.y, along = ((sx - was.x) * dx + (sy - was.y) * dy) / (dx * dx + dy * dy || 1);
+          along = Math.max(0, Math.min(1, along));
+          var off = Math.hypot(was.x + along * dx - sx, was.y + along * dy - sy);
+          if (off < least) { least = off; best = e; }
+          was = is;
+        }
+      });
+      return best;
     }
 
     function draw() {
@@ -742,10 +823,10 @@
           if (own < 1) ctx.strokeStyle = edge.color.slice(0, 7);
           ctx.globalAlpha *= Math.min(1, own * now.edgeOpacityScale);
         }
-        ctx.lineWidth = Math.max(0.5, edge.size * Math.max(sizeUnit, 0.35) * zoomFactor()) * setting("edgeWidthScale", 1);
+        ctx.lineWidth = Math.max(0.5, edge.size * Math.max(sizeUnit, 0.35) * zoomFactor()) * setting("edgeWidthScale", 1) * (edge === overEdge ? 3 : 1);
         // Added rather than multiplied: straight edges are the default, and
         // no multiple of 0 bends them.
-        var bend = (edge.curvature || 0) + setting("edgeCurvature", 0) - (start.edgeCurvature || 0);
+        var bend = bendOf(edge);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         if (bend) {
@@ -797,7 +878,7 @@
           ctx.lineWidth = 1.5;
           ctx.stroke();
         });
-        if (n.id === waiting || opened.get(n.id) > 0) {
+        if (graph && graph.unfinished(n.id)) {
           // Dashed: there is more to it than is shown, as in the app.
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
@@ -806,6 +887,16 @@
           ctx.lineWidth = 1.2;
           ctx.stroke();
           ctx.setLineDash([]);
+        }
+        if (foreseen && foreseen.removed.has(n.id)) {
+          // Struck out: a click would take it off.
+          var arm = r + 4;
+          ctx.beginPath();
+          ctx.moveTo(p.x - arm, p.y - arm); ctx.lineTo(p.x + arm, p.y + arm);
+          ctx.moveTo(p.x + arm, p.y - arm); ctx.lineTo(p.x - arm, p.y + arm);
+          ctx.strokeStyle = data.labelColor;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
         }
         if (!isDim && n.label && (labelShows(r) || n.id === hovered || n.id === selected)) {
           labelled.push({ n: n, p: p, r: r + markReach(n) });
@@ -1018,10 +1109,13 @@
         return;
       }
       var over = nodeAt(ev.clientX - rect.left, ev.clientY - rect.top);
-      canvas.style.cursor = tool === "expand" ? (over ? "copy" : "") : data.navigateOnClick && over && safeHref(over.url) ? "pointer" : "";
-      var next = over ? over.id : null;
-      if (next !== hovered) {
-        hovered = next;
+      var next = over ? over.id : null, held = inHand(), link = overEdge;
+      overEdge = held && !over && held.plugin.onEdgeClick ? edgeAt(ev.clientX - rect.left, ev.clientY - rect.top) : null;
+      if (next !== hovered) { hovered = next; foresee(); } else if (link === overEdge) next = undefined;
+      // A tool that can tell and has nothing to do here doesn't ask for a click.
+      var acts = held ? overEdge || over && (foreseen || !held.plugin.computePreview) : data.navigateOnClick && over && safeHref(over.url);
+      canvas.style.cursor = acts ? held && held.plugin.cursor || "pointer" : "";
+      if (next !== undefined) {
         // The browser's own tooltip: a label is short, and a title is not.
         canvas.title = over && over.title ? over.title : "";
         draw();
@@ -1043,8 +1137,11 @@
       if (!lift(ev) || moved) return;
       var rect = canvas.getBoundingClientRect();
       var hit = nodeAt(ev.clientX - rect.left, ev.clientY - rect.top);
-      if (tool === "expand") {
-        if (hit) expand(hit.id);
+      var held = inHand();
+      if (held) {
+        var link = hit || !held.plugin.onEdgeClick ? null : edgeAt(ev.clientX - rect.left, ev.clientY - rect.top);
+        if (hit) click({ tool: tool, id: hit.id, shift: ev.shiftKey, alt: ev.altKey });
+        else if (link) click({ tool: tool, source: link.source, target: link.target });
         return;
       }
       // navigateOnClick is for a graph whose nodes ARE pages — a docs site,
@@ -1061,7 +1158,7 @@
     });
 
     canvas.addEventListener("pointerleave", function () {
-      if (hovered !== null) { hovered = null; draw(); }
+      if (hovered !== null || overEdge) { hovered = overEdge = null; foresee(); draw(); }
     });
 
     canvas.addEventListener("wheel", function (ev) {
@@ -1075,8 +1172,8 @@
 
     function sayCounts() {
       if (!("nodeLimit" in now)) return;
-      var drawn = edges.filter(function (e) { return byId[e.source] && byId[e.target]; }).length;
-      el.counts.textContent = nodes.length.toLocaleString() + " of " + all.length.toLocaleString() + " nodes / " + drawn.toLocaleString() + " edges";
+      var joined = edges.filter(function (e) { return byId[e.source] && byId[e.target]; }).length;
+      el.counts.textContent = nodes.length.toLocaleString() + " of " + made.size.toLocaleString() + " nodes / " + joined.toLocaleString() + " edges";
     }
     function set(name, value) {
       if (!(name in now)) return;
@@ -1091,7 +1188,7 @@
       if (host) host.dispatchEvent(new CustomEvent("strata-g-setting", { bubbles: true, detail: { name: name, value: value } }));
       if (name === "nodeLimit") {
         limitTo(value);
-        hovered = null;
+        hovered = overEdge = foreseen = null;
         if (selected !== null && !byId[selected]) show(null);
         unplaced = placeless;
         sayCounts();
@@ -1115,83 +1212,96 @@
       });
     }
 
-    // Which tool a click is for. Expanding asks the page, through a function it
-    // gives the element, since a graph's data holds only what it opened with:
-    //
-    //   element.neighbors = async (id, { shown, known }) =>
-    //     ({ nodes, edges, colorKey: entries, remaining })
-    //
-    // An element without one has no tools: one that did nothing would be a
-    // promise the page can't keep.
+    // The tool in hand, unless it is the cursor.
+    function inHand() { return offered.filter(function (t) { return t.key === tool && t.plugin; })[0] || null; }
     function use(key) {
-      if (!tools || !TOOLS.some(function (t) { return t.key === key; })) return;
+      if (!tools || !offered.some(function (t) { return t.key === key; })) return;
+      // Whichever button it is, one that is pressed stops what a tool is still at.
+      graph.stop();
+      if (key === "undo") { undo(); return; }
       tool = key;
       canvas.style.cursor = "";
-      tools.show(key);
+      foresee();
+      tools.show(key, graph.canUndo());
       tools.say("");
-    }
-    if (host && typeof host.neighbors === "function") {
-      tools = buildTools(use);
-      canvas.parentNode.appendChild(tools.box);
-      use("cursor");
-    }
-
-    function ids(list) { return list.map(function (n) { return n.id; }); }
-    // Resolves to how many nodes it added. One at a time: the next answer
-    // depends on what this one shows.
-    function expand(id) {
-      if (!tools || waiting !== null || !byId[id]) return Promise.resolve(0);
-      waiting = id;
-      tools.say("Looking up " + nameOf(byId[id]) + "...");
       draw();
-      return Promise.resolve().then(function () {
-        return host.neighbors(id, { shown: ids(nodes), known: ids(all) });
-      }).then(function (answer) { return gone ? 0 : grow(id, answer || {}); }, function (error) {
-        waiting = null;
-        if (gone) return 0;
-        console.warn("strata-g: " + id + " was not expanded", error);
-        tools.say("Couldn't look up " + nameOf(byId[id] || { id: id }));
-        draw();
-        return 0;
+    }
+    function foresee() {
+      var held = inHand(), preview = held && hovered !== null ? graph.preview(held, hovered) : null;
+      foreseen = preview ? foreseenIn(preview) : null;
+    }
+    if (graph) {
+      tools = buildTools(offered, use);
+      canvas.parentNode.appendChild(tools.box);
+      tools.show(tool, false);
+    }
+
+    // Click with a tool, as { tool, id, shift, alt }, or source and target for
+    // a link. Resolves to what it did, or null if it did nothing: with no such
+    // tool, or while the last click is still being answered.
+    function click(what) {
+      var held = offered.filter(function (t) { return t.key === what.tool && t.plugin; })[0];
+      if (!held) return Promise.resolve(null);
+      if (!graph.pending().length) asked = false;
+      return ("id" in what ? graph.click(held, what.id, what) : graph.clickEdge(held, what.source, what.target)).then(function (done) {
+        if (!done || gone) return null;
+        if (done.changed) clicks.push(what);
+        tools.show(tool, graph.canUndo());
+        tools.say(outcomeOf(done, nameById, asked));
+        tell(what.tool, what.id, done);
+        return done;
       });
     }
-    function grow(id, answer) {
-      waiting = null;
-      var known = {}, linked = {}, before = byId, origin = all.filter(function (n) { return n.id === id; })[0];
-      all.forEach(function (n) { known[n.id] = n; });
-      (answer.nodes || []).forEach(function (n) {
-        if (!known[n.id]) all.push(known[n.id] = Object.assign({}, n, { added: true }));
-        known[n.id].brought = true;
-      });
-      // A pair already joined is not joined twice, whichever way it is written.
-      function pair(e) { return JSON.stringify([e.source, e.target].sort()); }
-      edges.forEach(function (e) { linked[pair(e)] = true; });
-      edges = edges.concat((answer.edges || []).filter(function (e) { return !linked[pair(e)]; }));
-      broughtColors = broughtColors.concat(answer.colorKey || []);
-      var remaining = Math.max(0, Number(answer.remaining) || 0);
-      opened.set(id, remaining);
-      trail.push(id);
+    function undo() {
+      if (!graph || !graph.undo()) return;
+      clicks.pop();
+      tools.show(tool, graph.canUndo());
+      tools.say("");
+      tell("undo", null, {});
+    }
+    function tell(key, id, done) {
+      if (host) host.dispatchEvent(new CustomEvent("strata-g-tool", {
+        bubbles: true, detail: { tool: key, id: id, added: done.added || 0, removed: done.removed || 0, remaining: done.remaining || 0 }
+      }));
+    }
+    function nameById(id) { return nameOf(byId[id] || { id: id }); }
+    function ids(list) { return list.map(function (n) { return n.id; }); }
 
+    // The page is looking something up, or is done.
+    function waiting() {
+      var pending = graph.pending();
+      asked = true;
+      if (pending.length) tools.say("Looking up " + (pending.length === 1 ? nameById(pending[0]) : pending.length + " nodes") + "...");
+      draw();
+    }
+    // What is on the graph changed: by expanding 'origin', or otherwise.
+    function changed(origin) {
+      if (gone) return;
+      var before = byId;
       limitTo(setting("nodeLimit", Infinity));
-      var fresh = nodes.filter(function (n) { return !before[n.id]; });
+      if (hovered !== null && !byId[hovered]) hovered = null;
+      if (selected !== null && !byId[selected]) show(null);
+      overEdge = null;
+      foresee();
       assign(); // first, as marks take room
-      var homeless = fresh.filter(function (n) { return placeless || !Number.isFinite(n.x) || !Number.isFinite(n.y); });
-      ctx.font = LABEL_FONT;
-      // The unit the graph's nodes were sized in, and pixels to the graph's own.
-      var room = roomFor(sizeUnit * spread), full = baseScale * spread;
-      placeNear(homeless, origin, nodes.filter(function (n) { return homeless.indexOf(n) === -1; }), function (n) {
-        return room(n).map(function (half) { return half / full; });
-      });
-      if (homeless.length) grown = true;
+      var homeless = unplaced ? [] : nodes.filter(function (n) { return !before[n.id] && (placeless || n.placed || !Number.isFinite(n.x) || !Number.isFinite(n.y)); });
+      if (homeless.length) {
+        ctx.font = LABEL_FONT;
+        var settled = nodes.filter(function (n) { return homeless.indexOf(n) === -1; }), camp = { x: camera.x, y: camera.y };
+        // The unit the graph's nodes were sized in, and pixels to the graph's own.
+        var room = roomFor(sizeUnit * spread), full = baseScale * spread;
+        placeNear(homeless, function (n) {
+          return byId[origin] || settled.filter(function (s) { return neighbours[n.id][s.id]; })[0] || camp;
+        }, function (n) { return n.placed === Math.max(1, arranged); }, settled, function (n) {
+          return room(n).map(function (half) { return half / full; });
+        });
+        homeless.forEach(function (n) { n.placed = Math.max(1, arranged); });
+        grown = true;
+      }
       sayCounts();
       var fitted = atFit;
       resize(); // the key takes its room from the drawing
       if (fitted) fit();
-      var name = nameOf(origin);
-      tools.say(!fresh.length ? "Nothing more is linked to " + name
-        : fresh.length + " added" + (remaining ? ", " + remaining + " more: click again" : ""));
-      host.dispatchEvent(new CustomEvent("strata-g-expand", { bubbles: true, detail: { id: id, added: fresh.length, remaining: remaining } }));
-      return fresh.length;
     }
 
     el.fitBtn.addEventListener("click", fit);
@@ -1240,9 +1350,12 @@
       search: function (q) { el.search.value = q; runSearch(); return el.hits; },
       tool: function () { return tool; },
       use: use,
-      expand: expand,
-      expansions: function () { return trail.slice(); },
-      destroy: function () { gone = true; if (observer) observer.disconnect(); }
+      tools: function () { return offered.map(function (t) { return t.key; }); },
+      click: click,
+      undo: undo,
+      // The clicks that changed something, for a page that renders again to repeat.
+      clicks: function () { return clicks.slice(); },
+      destroy: function () { gone = true; if (graph) graph.close(); if (observer) observer.disconnect(); }
     };
   }
 

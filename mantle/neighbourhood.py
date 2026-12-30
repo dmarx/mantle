@@ -20,8 +20,11 @@ it is linked to (ADR-029).
       controls: []              # sliders in an Options menu on the graph, in this order: max_nodes, label_length,
                                 # node_size, edge_width, edge_opacity, edge_curvature. None, no menu. `max_nodes`
                                 # lets a reader move that cutoff, up to all there are, on a graph it cuts something from
-      tools: []                 # tools a reader can pick beside the cursor: `expand`, with which a click on a node
-                                # adds what it is linked to, `max_nodes` at a time. None, no buttons
+      tools: []                 # tools a reader can pick beside the cursor, in this order, as [expand, undo]: what a click
+                                # on a node does. `expand` adds what it is linked to, `max_nodes` at a time, and `collapse`
+                                # takes that back; `deep-expand` and `deep-contract` do so over many nodes; `delete`, `sweep`
+                                # and `blow-leaves` remove; `undo` is a button. A tool with parameters takes them as
+                                # {deep-expand: {spiderDepth: 2}}. None, no buttons
       legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
         fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
         labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it
@@ -62,7 +65,12 @@ DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": []
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
 CONTROLS = ("max_nodes", "label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
-TOOLS = ("expand",)  # beside the cursor, which a graph always has
+# The tools strata-g's viewer has beside the cursor, each with its parameters. tests/graph-tools.test.js holds this to
+# the viewer in src/vendor, and reads it as JSON.
+TOOLS = {
+    "expand": ["expandObjectLimit"], "collapse": [], "deep-expand": ["spiderMode", "spiderDepth", "depthLimit", "spiderBudget", "expandObjectLimit"],
+    "deep-contract": [], "blow-leaves": [], "sweep": [], "delete": [], "undo": []
+}
 SHAPE = "shape."  # before a field's name, the column holding all its values
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
@@ -83,6 +91,18 @@ def _own(where: str, value) -> dict | None:
 
 def _whole(value) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+
+def _tool(where: str, given) -> dict:
+    """A tool as the viewer takes it, `{key, params}`, from its name or `{name: {parameter: value}}`."""
+    if isinstance(given, str):
+        return {"key": given, "params": {}}
+    if not (isinstance(given, dict) and len(given) == 1 and isinstance(params := next(iter(given.values())), dict)):
+        raise ValueError(f"{where}: a tool is its name, or its name and parameters as {{deep-expand: {{spiderDepth: 2}}}}, not {given!r}")
+    key = next(iter(given))
+    if key in TOOLS and (stray := [p for p in params if p not in TOOLS[key]]):
+        raise ValueError(f"{where}.{key}: `{stray[0]}` is not a parameter ({', '.join(TOOLS[key]) or 'it has none'})")
+    return {"key": key, "params": params}
 
 
 def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
@@ -125,6 +145,8 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
         if key not in own:
             continue
         given = own[key]
+        if key == "tools" and isinstance(given, list):
+            given = [_tool(f"{where}.tools", t)["key"] for t in given]
         if not isinstance(given, list):
             raise ValueError(f"{where}.{key} is a list ({', '.join(known_ones)})")
         if stray := [c for c in given if c not in known_ones]:
@@ -210,6 +232,10 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
             return None
         _check(where, own, known, relations)
         graph = {**(base or DEFAULTS), **own}
+        if "tools" in own:
+            graph["tools"] = [_tool(f"{where}.tools", t) for t in own["tools"]]
+            if own["tools"] and all(t["key"] == "undo" for t in graph["tools"]):
+                raise ValueError(f"{where}.tools: `undo` needs a tool to undo")
         if own.get("palette") is not None:
             graph["palette"] = palette_of(f"{where}.palette", own["palette"], palettes)
         graph["colors"] = {str(value): color for value, color in graph["colors"].items()}

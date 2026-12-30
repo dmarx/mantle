@@ -30,11 +30,11 @@ export function documentGraph(db, doc, links, manifest) {
       const n = drawing.graph?.settings().nodeLimit ?? shown;
       const more = (drawing.graph?.shown().length ?? 0) - 1 - n;
       caption.textContent = (n < titles.size ? `The ${n} best connected of ${titles.size} linked documents` : `All ${titles.size} linked documents`)
-        + (more > 0 ? `, and ${more} more by expanding` : "");
+        + (more > 0 ? `, and ${more} more added` : more < 0 ? `, less ${-more} removed` : "");
     };
     say();
     // The viewer tells of a setting before it draws by it.
-    for (const change of ["strata-g-setting", "strata-g-expand", "strata-g-ready"]) drawing.addEventListener(change, () => queueMicrotask(say));
+    for (const change of ["strata-g-setting", "strata-g-tool", "strata-g-ready"]) drawing.addEventListener(change, () => queueMicrotask(say));
     section.append(caption);
   }
   const codes = [doc.code, ...titles.keys()];
@@ -45,11 +45,11 @@ export function documentGraph(db, doc, links, manifest) {
       return Object.fromEntries(COLORS.map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
     };
     const shared = { graph, views: manifest.views, page: location.href, names: manifest.docGraph.names };
-    if (graph.tools.includes("expand")) {
+    if (graph.tools.length) {
       const opened = [doc.code, ...titles.keys()];
       const called = new Map([...titles, [doc.code, doc.title]]);
-      // What the viewer asks of its page when a reader expands a node (strata-g's viewer, `element.neighbors`).
-      drawing.neighbors = async (code, { shown: there, known }) => {
+      // What the viewer asks of its page when a tool expands a node (strata-g's viewer, `element.neighbors`).
+      drawing.neighbors = async (code, { shown: there, known, limit }) => {
         const found = neighbours(code, await db.rows(linksQuery(code, manifest)), graph);
         for (const [c, t] of found) called.set(c, t);
         const missing = [...found.keys()].filter((c) => !there.includes(c));
@@ -57,14 +57,14 @@ export function documentGraph(db, doc, links, manifest) {
         const reached = [...new Set([...known, ...missing])];
         const query = marksQuery([...new Set([...missing, ...opened])], graph);
         const [among, looks] = await Promise.all([db.rows(amongQuery(reached, graph)), query ? db.rows(query) : []]);
-        return expansion({ ...shared, code, candidates: toAdd(found, there, among), titles: called, known, sized: opened, edges: among, marks: looks, colors: palette() });
+        return expansion({ ...shared, code, limit, candidates: toAdd(found, there, among), titles: called, known, sized: opened, edges: among, marks: looks, colors: palette() });
       };
     }
-    let owed = []; // expansions a redraw has yet to make again
+    let owed = []; // the clicks of a tool a redraw has yet to make again
     const draw = async () => {
       const adjusted = drawing.graph?.settings() ?? {}; // what the reader's sliders are at, kept through a redraw
       const tool = drawing.graph?.tool();
-      owed = [...(drawing.graph?.expansions() ?? []), ...owed];
+      owed = [...(drawing.graph?.clicks() ?? []), ...owed];
       drawing.setAttribute("data-graph", JSON.stringify(neighbourhood({
         code: doc.code, title: doc.title, titles, edges, marks: rows, colors: palette(), ...shared,
       })));
@@ -73,7 +73,7 @@ export function documentGraph(db, doc, links, manifest) {
       if (tool) drawing.graph?.use(tool);
       const mine = drawing.graph;
       while (owed.length && drawing.graph === mine) {
-        await mine.expand(owed[0]);
+        await mine.click(owed[0]);
         if (drawing.graph === mine) owed.shift();
       }
     };

@@ -202,6 +202,8 @@ describe("what a click with the expansion tool adds", () => {
     expect([some.nodes.map((n) => n.id), some.remaining]).toEqual([["A-2", "A-1"], 1]);
     const all = expansion({ ...base, candidates, graph: { ...GRAPH, max_nodes: 0 } });
     expect([all.nodes.length, all.remaining]).toEqual([3, 0]);
+    const asked = expansion({ ...base, candidates, limit: 1, graph: { ...GRAPH, max_nodes: 2 } }); // the tool's own, over the site's
+    expect([asked.nodes.length, asked.remaining]).toEqual([1, 2]);
   });
 
   it("is joined to the clicked document even by a mention, once to each it is linked to, and to nothing already joined", () => {

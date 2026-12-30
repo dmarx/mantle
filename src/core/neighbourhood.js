@@ -194,11 +194,11 @@ const edgeOf = ({ source, target }, code, colors) => ({
 
 /**
  * What a click on `code` adds to a graph that has `known`, as the viewer takes it: of `candidates`, in the order `toAdd`
- * gives, as many as the site's cutoff lets a graph open with. `marks` covers them and `sized`, the documents the graph
+ * gives, as many as `limit` or the site's cutoff lets one click bring. `marks` covers them and `sized`, the documents the graph
  * opened with, which the sizes are relative to.
  */
-export function expansion({ code, candidates, titles, known, sized, edges, marks = [], graph, views, colors, page, names = {} }) {
-  const codes = candidates.slice(0, graph.max_nodes || candidates.length);
+export function expansion({ code, candidates, titles, known, sized, edges, marks = [], limit = 0, graph, views, colors, page, names = {} }) {
+  const codes = candidates.slice(0, limit || graph.max_nodes || candidates.length);
   const by = new Map(marks.map((m) => [m.code, m]));
   const colorAt = (c) => colorOf(by.get(c), graph, views) ?? colors.link;
   const look = { graph, by, read: reader(titles, by), sizes: sizesOf(codes, by, graph, sized), colorAt, page };
@@ -230,6 +230,7 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
   const look = { graph, by, read: reader(new Map([...titles, [code, title]]), by), sizes: sizesOf(codes, by, graph), colorAt, page };
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
+    ...(graph.tools.length ? { tools: graph.tools } : {}),
     ...(hasMenu(graph, linked) ? { controls: controlsOf(graph, names, linked) } : {}),
     ...(colorKey ? { colorKey } : {}),
     nodes: codes.map((c) => {
