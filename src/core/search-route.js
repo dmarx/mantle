@@ -1,6 +1,8 @@
 // src/core/search-route.js
-// The search route: #/search?engine=bm25&q=…&like=CODE&scheme=…&boost=1&near=CODE&hops=1|2&page=N.
-// engine is blink8m (by meaning; the default) or bm25 (by keyword).
+// The search route: #/search?engine=bm25&q=…&like=CODE&boost=1&near=CODE&hops=1|2&page=N&FILTER=VALUE…
+// engine is blink8m (by meaning; the default) or bm25 (by keyword). Any other name is one of the site's
+// filters (views.yaml `search.filters`), given once per value picked: scheme=LIT&scheme=NOTE&status=Read.
+// Which filters there are is the index's to say, so search.js refuses one it doesn't have.
 // What each option does is search.js's (and core/rank.js's).
 
 /** The boost's alpha when `boost=1`: the value evaluated (experiments/static-search/README.md, "Graph options"). */
@@ -8,7 +10,7 @@ export const BOOST = 0.3;
 import { ENGINES } from "../search.js";
 
 export { ENGINES };
-const DEFAULTS = { engine: "blink8m", q: "", like: null, scheme: null, boost: false, near: null, hops: 2, page: 1 };
+const DEFAULTS = { engine: "blink8m", q: "", like: null, boost: false, near: null, hops: 2, page: 1 };
 
 export function parseSearch(hash) {
   const p = new URLSearchParams(hash.split("?")[1] ?? "");
@@ -20,8 +22,13 @@ export function parseSearch(hash) {
   if (!Object.hasOwn(ENGINES, engine)) throw new Error(`search engine \`${engine}\` is not one of ${Object.keys(ENGINES).join(", ")}`);
   const rawBoost = p.get("boost") ?? "0";
   if (rawBoost !== "0" && rawBoost !== "1") throw new Error(`boost \`${rawBoost}\` is neither 0 nor 1`);
-  return { engine, q: p.get("q") ?? "", like: p.get("like") || null, scheme: p.get("scheme") || null, boost: rawBoost === "1",
-    near: p.get("near") || null, hops: Number(rawHops), page: Number(rawPage) };
+  const filters = {};
+  for (const k of new Set(p.keys())) {
+    const values = [...new Set(p.getAll(k).filter(Boolean))];
+    if (!Object.hasOwn(DEFAULTS, k) && values.length) filters[k] = values;
+  }
+  return { engine, q: p.get("q") ?? "", like: p.get("like") || null, boost: rawBoost === "1",
+    near: p.get("near") || null, hops: Number(rawHops), page: Number(rawPage), filters };
 }
 
 export function searchHref(state, patch = {}) {
@@ -32,12 +39,13 @@ export function searchHref(state, patch = {}) {
     if (v === DEFAULTS[k] || v === null || v === "") continue;
     p.set(k, k === "boost" ? "1" : String(v));
   }
+  for (const [k, values] of Object.entries(next.filters)) for (const v of values) p.append(k, v);
   const s = p.toString();
   return `#/search${s ? `?${s}` : ""}`;
 }
 
 export function searchOptions(state) {
-  return { engine: state.engine, q: state.q || null, like: state.like, scheme: state.scheme, boost: state.boost ? BOOST : 0,
+  return { engine: state.engine, q: state.q || null, like: state.like, filters: state.filters, boost: state.boost ? BOOST : 0,
     near: state.near, hops: state.hops, page: state.page };
 }
 

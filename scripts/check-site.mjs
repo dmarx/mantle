@@ -5,7 +5,7 @@
 //
 //   node scripts/check-site.mjs --url https://dmarx.github.io/mantle/
 //
-// It opens, in Chromium, the docs' home when the site has docs, the list of
+// It opens, in Chromium, the front page (views.yaml `home`), the list of
 // views, the first list, the first
 // document that list links to, a search when the site has an index, and the
 // first chapter of the first manuscript when it publishes any.
@@ -57,9 +57,9 @@ export async function checkSite(url) {
     return true;
   };
   // Every page runs the same shell: once one doesn't render, the rest won't say more.
-  // A site with docs (views.yaml `docs`) opens on their home, and keeps its views at #/list.
-  if (!(await visit(manifest.docs ? "docs home" : "views", ""))) { await browser.close(); return { problems, opened }; }
-  if (manifest.docs) await visit("views", "#/list");
+  // Whatever the site opens on (views.yaml `home`), its views are at #/list.
+  if (!(await visit("front page", ""))) { await browser.close(); return { problems, opened }; }
+  await visit("views", "#/list");
   const first = manifest.views.find((v) => v.n > 0);
   if (!first) problems.push("the manifest lists no view with documents: an empty site is not a published one");
   else {

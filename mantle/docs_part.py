@@ -7,11 +7,11 @@ apart from the record they document.
       home: DOC-001                # the docs' front page, and the site's
       source_url: https://github.com/OWNER/REPO/blob/HEAD/   # optional
 
-The site opens on `home`, shows a docs page as a page rather than a record
+The site opens on `home` (unless views.yaml has a `home` of its own, home.py), shows a docs page as a page rather than a record
 entry (no facts, no relations), and marks which part the reader is in. A
 relative link in a docs page that names no document (a source file, a
 generated page) is read from the page's source and linked at `source_url`,
-where the repository shows it; without `source_url` it is shown as text
+where the repository shows it (`repository`, when `source_url` is not given; repository.py); with neither it is shown as text
 that says it is not published here, as in any other body. A key, a scheme
 or a home this does not know is refused by name (DP-007).
 """

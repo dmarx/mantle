@@ -6,6 +6,7 @@ it is linked to (ADR-029).
       max_nodes: 14             # linked documents shown, the best connected of them; 0 for all of them
       min_nodes: 2              # with fewer, no graph
       height: 300               # pixels
+      wheel: zoom               # what scrolling over the graph does: `zoom` it, or scroll the `page` (then ctrl or cmd zooms)
       hide_relations: []        # relations that don't count as a link here
       label_by: code            # the field each node is labelled with
       label_length: 24          # characters a label is cut to
@@ -59,7 +60,7 @@ import pyarrow.parquet as pq
 from .display import palette_of
 from .views import DOCUMENT_COLUMNS
 
-DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": [], "label_by": "code", "label_length": 24,
+DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "wheel": "zoom", "hide_relations": [], "label_by": "code", "label_length": 24,
             "hover_by": "title", "color_by": None, "colors": {}, "palette": None, "size_by": None, "sizes": [5, 11], "shape_by": [], "controls": [], "tools": [],
             "legend": {"fields": None, "labels": {}, "names": {}, "self": "This document"}}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
@@ -112,6 +113,8 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
             continue  # no cutoff
         if key in own and not _whole(own[key]):
             raise ValueError(f"{where}.{key} is a whole number, 1 or more{", or 0 for no cutoff" if key == "max_nodes" else ""}, not {own[key]!r}")
+    if own.get("wheel", "zoom") not in ("zoom", "page"):
+        raise ValueError(f"{where}.wheel is what scrolling over the graph does, zoom or page, not {own['wheel']!r}")
     for key in BINDINGS:
         name = own.get(key)
         if name is None:

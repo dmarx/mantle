@@ -2,7 +2,7 @@
 // The manuscripts views.yaml publishes (ADR-023): a work's contents, a chapter,
 // the Browse page's list of them, and a document's "Cited in". The index and a
 // document's citation shard are fetched once a visit, when first needed.
-import { el } from "./dom.js";
+import { el, sourceLink } from "./dom.js";
 import { once } from "./core/once.js";
 import { renderMarkdown } from "./core/markdown.js";
 import { chapterOf, citations, manuscriptHref } from "./core/manuscripts.js";
@@ -25,10 +25,12 @@ export function manuscripts(dataURL) {
   };
 
   async function render({ work, chapter }, manifest) {
-    const at = chapterOf(await index(), work, chapter);
+    const ix = await index();
+    const at = chapterOf(ix, work, chapter);
     const crumbs = el("p", { class: "crumbs" });
     if (!at.chapter) return contents(at.work, manifest, crumbs);
-    crumbs.append(el("a", { href: manuscriptHref({ work }) }, at.work.label));
+    crumbs.append(el("a", { href: manuscriptHref({ work }) }, at.work.label),
+      ...sourceLink(`${ix.dir}/${work}/${chapter}.md`, manifest));
     const r = await fetch(new URL(`../manuscripts/${encodeURIComponent(work)}/${encodeURIComponent(chapter)}.md`, dataURL));
     if (!r.ok) throw new Error(`chapter \`${chapter}\` of \`${work}\` could not be fetched: HTTP ${r.status}`);
     const text = el("article", { class: "body manuscript" });

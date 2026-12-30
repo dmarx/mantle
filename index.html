@@ -170,6 +170,23 @@
     nav.chapters a[rel=next] { margin-left: auto; text-align: right; }
     ol.contents { line-height: 1.9; max-width: var(--measure); }
     ul.manuscripts { list-style: none; padding: 0; line-height: 1.9; }
+    ul.pages { list-style: none; padding: 0; line-height: 1.9; } ul.pages ul { list-style: none; padding-left: 1.25rem; margin: 0 0 .75rem; }
+    /* The page's file in the repository, at the end of its first line. */
+    .source-link { font-size: .85rem; color: var(--muted); text-decoration: none; } .source-link:hover { text-decoration: underline; }
+    .crumbs .source-link { float: right; margin-left: 1rem; }
+    article.home img { max-width: 100%; height: auto; } article.home [align=center] { text-align: center; }
+    article.home hr { border: 0; border-top: 1px solid var(--rule); margin: 1.5rem 0; }
+    /* Search's filters: menus of values to tick. */
+    details.filter { position: relative; font-size: .9rem; }
+    details.filter summary { cursor: pointer; border: 1px solid var(--rule); border-radius: var(--radius); padding: .3rem .55rem; }
+    details.filter.on summary { border-color: var(--link); color: var(--link); }
+    details.filter .values { position: absolute; z-index: 2; top: calc(100% + .25rem); left: 0; width: max-content; min-width: 100%; max-width: min(24rem, calc(100vw - 2.5rem));
+      box-sizing: border-box; padding: .5rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 6px 20px rgb(0 0 0 / .15); }
+    details.filter input[type=search] { width: 100%; box-sizing: border-box; margin-bottom: .4rem; }
+    details.filter ul { list-style: none; margin: 0 0 .4rem; padding: 0; max-height: min(20rem, 50vh); overflow-y: auto; }
+    details.filter label { display: flex; gap: .5rem; align-items: baseline; padding: .2rem .3rem; cursor: pointer; } details.filter label:hover { background: var(--panel); }
+    details.filter label .muted { margin-left: auto; padding-left: 1rem; }
+    details.filter .clear { padding: .15rem .5rem; font-size: .85rem; } details.filter .clear:disabled { opacity: .4; cursor: default; }
     ol.results { padding-left: 0; list-style: none; }
     ol.results li { padding: .6rem 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
     ol.results .doc-title { font: 500 1.05rem var(--serif); }
@@ -183,7 +200,7 @@
 <body>
   <header id="bar">
     <a class="brand" href="#/">mantle</a>
-    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/search">Search</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
+    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a><a data-part="repository" hidden></a></nav>
     <form id="search" role="search">
       <span class="field">
         <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">

@@ -68,7 +68,8 @@ QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"
 SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"), "lines": ({"layout", "item", "empty"}, "item"),
                "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by"),
                "tree": ({"layout", "item", "again", "heading", "level", "empty"}, "item")}
-PAGE_KEYS = {"root", "each", "title"}
+PAGE_KEYS = {"root", "each", "title", "list"}
+PAGE_LISTS = ("lines", "inline", "none")  # how Browse lists the pages of a page per term
 
 
 def _file(name: str, spec: dict, record: dict) -> dict:
@@ -152,7 +153,19 @@ def _page(name: str, spec: dict, record: dict) -> dict:
     if extra:
         raise ValueError(f"pages.{name}: {', '.join(f'`{k}`' for k in sorted(extra))} is not a key of a page; "
                          f"the keys are {', '.join(sorted(PAGE_KEYS))}")
-    return {"name": name, **_composed(f"pages.{name}", spec, None, record), "title": str(spec.get("title") or name)}
+    listed = spec.get("list", "lines")
+    if listed not in PAGE_LISTS:
+        raise ValueError(f"pages.{name}: `list` says how Browse lists it: {', '.join(PAGE_LISTS)}, not `{listed}`")
+    return {"name": name, **_composed(f"pages.{name}", spec, None, record), "title": str(spec.get("title") or name), "list": listed}
+
+
+def page_sources(publication: dict, paths: dict[str, str]) -> None:
+    """Say on each of `pages` which file its source link opens: the document defining its term, since what a reader
+    would mend there is about the term, else the root passage it is laid out from."""
+    for page in publication.get("pages", []):
+        page["source"] = paths.get(page["root"], "")
+        for term in page.get("terms", []):
+            term["source"] = paths.get(term.get("code") or "", "") or page["source"]
 
 
 def _sql_layout(where: str, spec: dict) -> dict:

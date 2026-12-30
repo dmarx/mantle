@@ -509,7 +509,7 @@
       return made.get(n.id);
     }
     var all = data.nodes.map(drawn), edges = data.edges;
-    // The tools (ADR-tmpm3mxv). With any, what is on the graph is their host's
+    // The tools (ADR-260). With any, what is on the graph is their host's
     // to say; without, it is the data. The page answers for a node's neighbours
     // through a function it gives the element before its data:
     //
@@ -1162,9 +1162,9 @@
     });
 
     canvas.addEventListener("wheel", function (ev) {
-      // Scrolling past a bare graph scrolls the page; ctrl or cmd zooms it.
-      // A trackpad pinch arrives as a ctrl+wheel, so pinching works as it is.
-      if (data.bare && !ev.ctrlKey && !ev.metaKey) return;
+      // Left to the page (wheel: "page"), the wheel zooms only with ctrl or cmd.
+      // A trackpad pinch arrives as a ctrl+wheel, so pinching zooms either way.
+      if (data.wheel === "page" && !ev.ctrlKey && !ev.metaKey) return;
       ev.preventDefault();
       zoomAt(ev.clientX, ev.clientY, Math.pow(1.0015, -ev.deltaY));
       draw();
