@@ -204,8 +204,8 @@ describe("letting a reader move the cutoff", () => {
     expect(draw(20).nodes.slice(0, 6).map((n) => n.id)).toEqual(draw(20, { controls: [] }).nodes.map((n) => n.id));
   });
 
-  it("stops at 30, or at the site's own cutoff when that is higher", () => {
-    expect([sent(graph, 300), sent({ ...graph, max_nodes: 80 }, 300), sent({ ...graph, controls: [] }, 300)]).toEqual([30, 80, 5]);
+  it("goes up to every linked document, however many", () => {
+    expect([sent(graph, 300), sent({ ...graph, controls: [] }, 300)]).toEqual([300, 5]);
   });
 
   it("is not offered where nothing is cut, or where the site doesn't list it", () => {

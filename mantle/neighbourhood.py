@@ -19,7 +19,7 @@ it is linked to (ADR-029).
                                 # every value has a mark, and a node wears one for each it holds. None, no such list
       controls: []              # sliders in an Options menu on the graph, in this order: max_nodes, label_length,
                                 # node_size, edge_width, edge_opacity, edge_curvature. None, no menu. `max_nodes`
-                                # lets a reader move that cutoff, up to 30, on a graph it cuts something from
+                                # lets a reader move that cutoff, up to all there are, on a graph it cuts something from
       legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
         fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
         labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it

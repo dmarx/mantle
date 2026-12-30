@@ -69,14 +69,11 @@ export const CONTROLS = {
   edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
 };
 
-/** The most linked documents a reader can ask a graph for: past it the labels of a graph this size run together. */
-const MOST = 30;
-
 /** Whether a reader can move the graph's cutoff: the site lets them, and it leaves out some of the `linked` documents. */
 const movable = (graph, linked) => graph.controls.includes("max_nodes") && linked > graph.max_nodes;
 
 /** How many of the `linked` documents the page sends to the graph, which may show fewer. */
-export const sent = (graph, linked) => Math.min(linked, movable(graph, linked) ? Math.max(MOST, graph.max_nodes) : graph.max_nodes);
+export const sent = (graph, linked) => (movable(graph, linked) ? linked : Math.min(linked, graph.max_nodes));
 
 /** What a graph calls `field` and its values: the graph's `legend` first, then the record (`names`, the manifest's). */
 function calledIn(graph, names, field) {

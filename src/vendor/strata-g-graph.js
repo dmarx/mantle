@@ -42,9 +42,13 @@
   //
   // box(n) is half the width and half the height to keep clear around a node,
   // and 'edge' the margins fit() leaves, across and down.
+  //
+  // What the frame can't hold is arranged in a larger one of the same shape.
+  // Returns how many times larger: zoomed in by that much, there is room for
+  // the labels.
   function arrange(nodes, edges, byId, width, height, box, edge) {
     var count = nodes.length;
-    if (!count) return;
+    if (!count) return 1;
     var degree = nodes.map(function () { return 0; });
     var pairs = [], seen = {};
     edges.forEach(function (e) {
@@ -63,6 +67,9 @@
     var middle = order[0];
     var boxes = nodes.map(box);
     var needed = boxes.reduce(function (sum, b) { return sum + 4 * b[0] * b[1]; }, 0);
+    var larger = Math.max(1, Math.sqrt(needed / (width * height * 0.7)));
+    width *= larger;
+    height *= larger;
     // How far a node's centre may be from the middle: what fit() would allow,
     // so that it neither shrinks the graph nor brings overlaps back.
     var reachX = Math.max(1, width / 2 - edge[0]), reachY = Math.max(1, height / 2 - edge[1]);
@@ -74,6 +81,7 @@
       if (!best.overlaps) break;
     }
     nodes.forEach(function (n, k) { n.x = best.x[k]; n.y = best.y[k]; });
+    return larger;
 
     function arrangeOnce(turned) {
       var x = [], y = [];
@@ -128,8 +136,7 @@
       ky = Math.min(ky, kx * 2);
       for (i = 0; i < count; i++) { x[i] *= kx; y[i] *= ky; }
 
-      // A large graph that its frame cannot hold is only scrambled by this.
-      var rounds = !local && needed > width * height * 0.9 ? 0 : Math.max(10, Math.min(200, Math.floor(3e7 / visits)));
+      var rounds = Math.max(10, Math.min(200, Math.floor(1.5e8 / visits)));
       var overlaps = 0;
       for (step = 0; step <= rounds; step++) {
         overlaps = 0;
@@ -433,10 +440,13 @@
     // size x scale therefore gives anything from invisible dots to one node
     // filling the frame. So fit sets the scale, sizeUnit caps the widest node,
     // and zooming scales both from there.
-    var baseScale = 1, sizeUnit = 1;
+    // 'spread' is how many frames across a graph arranged here is. One that
+    // needs several is seen whole at a distance: smaller, and with the labels
+    // there is room for. Zooming in brings the rest.
+    var baseScale = 1, sizeUnit = 1, spread = 1;
     var MAX_NODE_FRACTION = 0.055;
     var LABEL_FONT = "12px ui-sans-serif, system-ui, sans-serif";
-    var hovered = null, selected = null, dpr = 1;
+    var hovered = null, selected = null, dpr = 1, drawnLabels = [];
     // True while the camera is where fit() put it, so a change to what has to
     // fit may refit without taking away a view someone moved to.
     var atFit = false;
@@ -593,7 +603,7 @@
       unplaced = false;
       var maxSize = nodes.reduce(function (most, n) { return Math.max(most, n.size); }, 0), unit = unitFor(maxSize);
       ctx.font = LABEL_FONT;
-      arrange(nodes, edges, byId, width(), height(), function (n) {
+      spread = arrange(nodes, edges, byId, width(), height(), function (n) {
         var r = Math.max(1.5, n.size * unit * setting("nodeScale", 1)) + 3 + markReach(n);
         // A bare graph shows every label, under its node.
         if (!data.bare) return [r, r];
@@ -615,7 +625,7 @@
       });
       camera.x = (minX + maxX) / 2;
       camera.y = (minY + maxY) / 2;
-      sizeUnit = unitFor(maxSize);
+      sizeUnit = unitFor(maxSize) / spread;
       var edge = margins(maxSize), side = edge[0], margin = edge[1];
       var spanX = maxX - minX, spanY = maxY - minY;
       var scale = Math.min(
@@ -724,6 +734,19 @@
       ctx.textAlign = data.bare ? "center" : "left";
       ctx.textBaseline = "middle";
       ctx.lineJoin = "round";
+      if (spread > 1) {
+        // First come, first drawn: the one pointed at, then in the data's order.
+        var first = labelled.filter(function (it) { return it.n.id === hovered || it.n.id === selected; });
+        var taken = [];
+        labelled = first.concat(labelled.filter(function (it) { return first.indexOf(it) === -1; })).filter(function (it) {
+          var wide = ctx.measureText(labelOf(it.n)).width, left = data.bare ? it.p.x - wide / 2 : it.p.x + it.r + 4;
+          var y = data.bare ? it.p.y + it.r + 9 : it.p.y;
+          if (taken.some(function (t) { return left < t[1] && left + wide > t[0] && Math.abs(y - t[2]) < 14; })) return false;
+          taken.push([left, left + wide, y]);
+          return true;
+        });
+      }
+      drawnLabels = labelled.map(function (it) { return it.n.id; });
       for (var l = 0; l < labelled.length; l++) {
         var item = labelled[l];
         ctx.lineWidth = 3;
@@ -951,7 +974,9 @@
         var fitted = atFit;
         assign();
         resize(); // the key takes its room from the drawing
-        if (!fitted) return;
+        // Nodes that were arranged again are not where someone was looking.
+        if (!fitted && !(name === "nodeLimit" && placeless)) return;
+        if (name === "nodeLimit" && placeless) atFit = true;
       }
       if (atFit) fit(); else draw();
     }
@@ -993,6 +1018,7 @@
       shown: function () { return nodes.map(function (n) { return n.id; }); },
       edgeCount: edges.length,
       camera: camera,
+      labelled: function () { return drawnLabels; },
       baseScale: function () { return baseScale; },
       nodeRadius: nodeRadius,
       labelOf: function (id) { return labelOf(byId[id]); },
