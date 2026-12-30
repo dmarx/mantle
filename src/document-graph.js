@@ -19,11 +19,16 @@ export function documentGraph(db, doc, links, manifest) {
   const section = el("section", { class: "graph" });
   const drawing = el("strata-g-graph", {
     // An image's contents are hidden from a screen reader, and a menu or a key must not be.
-    role: hasParts(graph) ? "group" : "img", style: `height: auto; --strata-graph-height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
+    role: hasParts(graph, titles.size) ? "group" : "img", style: `height: auto; --strata-graph-height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
   });
   section.append(drawing);
   if (titles.size > graph.max_nodes) {
-    section.append(el("p", { class: "none" }, `The ${graph.max_nodes} best connected of ${titles.size} linked documents`));
+    const say = (shown) => (shown < titles.size ? `The ${shown} best connected of ${titles.size} linked documents` : `All ${titles.size} linked documents`);
+    const caption = el("p", { class: "none" }, say(graph.max_nodes));
+    drawing.addEventListener("strata-g-setting", ({ detail }) => {
+      if (detail.name === "nodeLimit") caption.textContent = say(detail.value);
+    });
+    section.append(caption);
   }
   const codes = [doc.code, ...titles.keys()];
   const marks = marksQuery(codes, graph);

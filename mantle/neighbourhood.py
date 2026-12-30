@@ -17,8 +17,9 @@ it is linked to (ADR-029).
       sizes: [5, 11]            # smallest and largest node, in pixels
       shape_by: []              # fields a reader can pick from under "Shape by" in the Options menu, as [tags, line]:
                                 # every value has a mark, and a node wears one for each it holds. None, no such list
-      controls: []              # sliders in an Options menu on the graph, in this order: label_length,
-                                # node_size, edge_width, edge_opacity, edge_curvature. None, no menu
+      controls: []              # sliders in an Options menu on the graph, in this order: max_nodes, label_length,
+                                # node_size, edge_width, edge_opacity, edge_curvature. None, no menu. `max_nodes`
+                                # lets a reader move that cutoff, up to 30, on a graph it cuts something from
       legend:                   # what the colours and shapes mean, listed under the graph; `false` lists nothing
         fields: null            # the fields it lists, of `color_by` and `shape_by`, as [scheme]. Unset, all of them
         labels: {}              # what to call a field, as {scheme: Kind}, instead of the record's label for it
@@ -58,7 +59,7 @@ DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "hide_relations": []
             "legend": {"fields": None, "labels": {}, "names": {}, "self": "This document"}}
 COUNTS = ("max_nodes", "min_nodes", "height", "label_length")
 BINDINGS = ("label_by", "hover_by", "color_by", "size_by")
-CONTROLS = ("label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
+CONTROLS = ("max_nodes", "label_length", "node_size", "edge_width", "edge_opacity", "edge_curvature")  # src/core/neighbourhood.js says what each does
 SHAPE = "shape."  # before a field's name, the column holding all its values
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file

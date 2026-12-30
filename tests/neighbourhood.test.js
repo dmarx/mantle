@@ -2,7 +2,7 @@
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTROLS, amongQuery, choose, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sizesOf } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
   hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [],
@@ -161,14 +161,15 @@ describe("the key", () => {
     marks: [["X-1", "CLAIM"], ["C-1", "CLAIM"], ["C-2", "CLAIM"], ["T-1", "TERM"], ["N-1", "NOTE"], ["L-1", "LIT"]].map(([code, scheme]) => ({ code, scheme })) };
   const keyOf = (legend, more = {}) => neighbourhood({ ...base, ...more, graph: { ...graph, legend: legend && { ...GRAPH.legend, ...legend } } });
 
-  it("says what each colour shown is, the document's own first, and kinds that share a colour together", () => {
+  it("says what each colour is and which documents it is about, the document's own first", () => {
     expect(keyOf({}).colorKey).toEqual({ label: "Scheme", entries: [
-      { color: "#a00", label: "This document" }, { color: "#111", label: "Claims" }, { color: "#00a", label: "Literature, Notes" }, { color: "#222", label: "TERM" }] });
+      { color: "#a00", label: "This document" }, { color: "#111", label: "Claims", nodes: ["C-1", "C-2"] },
+      { color: "#00a", label: "Literature", nodes: ["L-1"] }, { color: "#00a", label: "Notes", nodes: ["N-1"] }, { color: "#222", label: "TERM", nodes: ["T-1"] }] });
   });
 
   it("calls things what the site says before what the record says, in the menu too", () => {
     const { colorKey, controls } = keyOf({ labels: { scheme: "Kind", tags: "About" }, names: { scheme: { TERM: "Words" }, tags: { law: "The law" } }, self: false });
-    expect([colorKey.label, ...colorKey.entries.map((e) => e.label)]).toEqual(["Kind", "Claims", "Literature, Notes", "Words"]);
+    expect([colorKey.label, ...colorKey.entries.map((e) => e.label)]).toEqual(["Kind", "Claims", "Literature", "Notes", "Words"]);
     expect(controls[0].options).toEqual([{ value: "tags", label: "About", names: { law: "The law" } }]);
   });
 
@@ -180,9 +181,37 @@ describe("the key", () => {
 
   it("says so of a document without the field, and is absent when nothing is coloured by one", () => {
     const { colorKey } = keyOf({}, { marks: [] });
-    expect(colorKey.entries[1]).toEqual({ color: "#00a", label: "No scheme" });
+    expect(colorKey.entries[1]).toMatchObject({ color: "#00a", label: "No scheme" });
     expect(neighbourhood({ ...base, graph: GRAPH })).not.toHaveProperty("colorKey");
     expect([hasParts(GRAPH), hasParts({ ...GRAPH, color_by: "scheme" }), hasParts({ ...GRAPH, color_by: "scheme", legend: null })]).toEqual([false, true, false]);
+  });
+});
+
+describe("letting a reader move the cutoff", () => {
+  const many = (n) => new Map(Array.from({ length: n }, (_, i) => [`A-${i}`, `T${i}`]));
+  const base = { code: "X-1", title: "Itself", edges: [{ source: "A-7", target: "A-8" }], views: [], colors: COLORS, page: "https://site.example/" };
+  const graph = { ...GRAPH, max_nodes: 5, controls: ["max_nodes"] };
+  const draw = (n, more = {}) => neighbourhood({ ...base, titles: many(n), graph: { ...graph, ...more } });
+
+  it("sends the documents past the cutoff, best connected first, with a slider starting at it", () => {
+    const view = draw(20);
+    expect(view.nodes).toHaveLength(21);
+    expect(view.nodes.slice(0, 3).map((n) => [n.id, n.pinned])).toEqual([["X-1", true], ["A-7", undefined], ["A-8", undefined]]);
+    expect(view.controls).toEqual([{ key: "max_nodes", sets: "nodeLimit", label: "Documents shown", step: 1, value: 5, min: 2, max: 20 }]);
+  });
+
+  it("starts with the documents a graph without the slider has", () => {
+    expect(draw(20).nodes.slice(0, 6).map((n) => n.id)).toEqual(draw(20, { controls: [] }).nodes.map((n) => n.id));
+  });
+
+  it("stops at 30, or at the site's own cutoff when that is higher", () => {
+    expect([sent(graph, 300), sent({ ...graph, max_nodes: 80 }, 300), sent({ ...graph, controls: [] }, 300)]).toEqual([30, 80, 5]);
+  });
+
+  it("is not offered where nothing is cut, or where the site doesn't list it", () => {
+    expect(draw(5)).not.toHaveProperty("controls");
+    expect(draw(20, { controls: ["node_size"] }).controls.map((c) => c.key)).toEqual(["node_size"]);
+    expect([hasMenu(graph, 5), hasMenu(graph, 6), hasMenu({ ...graph, controls: [] }, 6)]).toEqual([false, true, false]);
   });
 });
 

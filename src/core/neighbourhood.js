@@ -58,14 +58,25 @@ const cut = (value, length) => (value.length > length ? `${value.slice(0, length
 /**
  * What `controls` can name: the viewer setting each slider moves. `node_size`, `edge_width` and `edge_opacity`
  * multiply what each node or link has, so they start at 1; `edge_curvature` is added to a straight link's 0.
+ * `max_nodes` runs from the fewest a graph is drawn with to all there are to show.
  */
 export const CONTROLS = {
+  max_nodes: { sets: "nodeLimit", label: "Documents shown", step: 1 },
   label_length: { sets: "labelLength", label: "Label length", min: 4, max: 60, step: 1 },
   node_size: { sets: "nodeScale", label: "Node size", min: 0.4, max: 3, step: 0.1, value: 1, unit: "×" },
   edge_width: { sets: "edgeWidthScale", label: "Link width", min: 0.4, max: 5, step: 0.1, value: 1, unit: "×" },
   edge_opacity: { sets: "edgeOpacityScale", label: "Link opacity", min: 0, max: 2, step: 0.1, value: 1, unit: "×" },
   edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
 };
+
+/** The most linked documents a reader can ask a graph for: past it the labels of a graph this size run together. */
+const MOST = 30;
+
+/** Whether a reader can move the graph's cutoff: the site lets them, and it leaves out some of the `linked` documents. */
+const movable = (graph, linked) => graph.controls.includes("max_nodes") && linked > graph.max_nodes;
+
+/** How many of the `linked` documents the page sends to the graph, which may show fewer. */
+export const sent = (graph, linked) => Math.min(linked, movable(graph, linked) ? Math.max(MOST, graph.max_nodes) : graph.max_nodes);
 
 /** What a graph calls `field` and its values: the graph's `legend` first, then the record (`names`, the manifest's). */
 function calledIn(graph, names, field) {
@@ -76,8 +87,11 @@ function calledIn(graph, names, field) {
 /** Whether the graph lists what it shows of `field`. */
 const lists = (graph, field) => graph.legend !== null && (graph.legend.fields?.includes(field) ?? true);
 
-/** What a node's colour stands for, as the viewer's key lists it: one entry per colour shown, so kinds that share one share an entry. */
-function colorKeyOf(graph, codes, shown, colorAt, by, names) {
+/**
+ * What a node's colour stands for, as the viewer's key lists it: an entry per value, with the nodes it is about.
+ * The viewer lists those with a node in sight, and makes one of the entries that share a colour.
+ */
+function colorKeyOf(graph, codes, own, colorAt, by, names) {
   const field = graph.color_by;
   if (!field || !lists(graph, field)) return null;
   const called = calledIn(graph, names, field);
@@ -86,31 +100,34 @@ function colorKeyOf(graph, codes, shown, colorAt, by, names) {
     const value = by.get(c)?.[field];
     const color = colorAt(c);
     const name = value === null || value === undefined || value === "" ? `No ${called.label.toLowerCase()}` : called.names[value] ?? String(value);
-    said.set(color, (said.get(color) ?? new Set()).add(name));
+    const entry = said.get(`${color} ${name}`) ?? { color, label: name, nodes: [] };
+    entry.nodes.push(c);
+    said.set(`${color} ${name}`, entry);
   }
-  const entries = [...said].map(([color, all]) => ({ color, label: [...all].sort().join(", ") })).sort((a, b) => a.label.localeCompare(b.label));
-  return { label: called.label, entries: [...(graph.legend.self ? [{ color: shown, label: graph.legend.self }] : []), ...entries] };
+  const entries = [...said.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return { label: called.label, entries: [...(graph.legend.self ? [{ color: own, label: graph.legend.self }] : []), ...entries] };
 }
 
 /** The menu the site asks for, as the viewer takes it: the fields to shape by, then the sliders. */
-function controlsOf(graph, names) {
+function controlsOf(graph, names, linked) {
   const shape = {
     key: "shape_by", label: "Shape by", sets: "shapeBy", value: null,
     options: graph.shape_by.map((f) => ({ value: f, ...calledIn(graph, names, f), ...(lists(graph, f) ? {} : { key: false }) })),
   };
-  return [...(graph.shape_by.length ? [shape] : []), ...graph.controls.map((key) => {
+  return [...(graph.shape_by.length ? [shape] : []), ...graph.controls.filter((key) => key !== "max_nodes" || movable(graph, linked)).map((key) => {
     const control = { key, ...CONTROLS[key] };
+    if (key === "max_nodes") return { ...control, value: graph.max_nodes, min: graph.min_nodes, max: sent(graph, linked) };
     if (key !== "label_length") return control;
     const value = graph.label_length;
     return { ...control, value, min: Math.min(control.min, value), max: Math.max(control.max, value) };
   })];
 }
 
-/** Whether a graph has an Options menu. */
-export const hasMenu = (graph) => graph.controls.length > 0 || graph.shape_by.length > 0;
+/** Whether the graph of a document with so many `linked` has an Options menu. */
+export const hasMenu = (graph, linked) => graph.shape_by.length > 0 || graph.controls.some((key) => key !== "max_nodes" || movable(graph, linked));
 
 /** Whether a graph is more than a picture: a menu to use, or a key to read. */
-export const hasParts = (graph) => hasMenu(graph) || Boolean(graph.color_by && lists(graph, graph.color_by));
+export const hasParts = (graph, linked) => hasMenu(graph, linked) || Boolean(graph.color_by && lists(graph, graph.color_by));
 
 /** All that `mark` holds in each field the graph can be shaped by. A list read by DuckDB is iterable and not an array. */
 function valuesOf(mark, graph) {
@@ -138,13 +155,15 @@ export function sizesOf(codes, marks, graph) {
 }
 
 /**
- * What the viewer draws. `titles` is `neighbours`' and the document's own, `edges` and `marks` the queries'
+ * What the viewer draws. `titles` is `neighbours`', `edges` and `marks` the queries'
  * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address, `names` what the
  * record calls the fields shown by colour or shape, and their values.
  * The nodes have no places: the viewer arranges them, the one with the most links, which is the document, in the middle.
  */
 export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page, names = {} }) {
-  const codes = [code, ...choose([...titles.keys()], edges, graph.max_nodes)];
+  const linked = titles.size;
+  // In the order the cutoff takes them, which is the order the viewer goes by when a reader moves it.
+  const codes = [code, ...choose([...titles.keys()], edges, sent(graph, linked))];
   const shown = new Set(codes);
   const pairs = new Map();
   for (const { source, target } of edges) {
@@ -163,10 +182,10 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
   const sizes = sizesOf(codes, by, graph);
   return {
     title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
-    ...(hasMenu(graph) ? { controls: controlsOf(graph, names) } : {}),
+    ...(hasMenu(graph, linked) ? { controls: controlsOf(graph, names, linked) } : {}),
     ...(colorKey ? { colorKey } : {}),
     nodes: codes.map((c) => ({
-      id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+      id: c, ...(c === code ? { pinned: true } : {}), label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
       ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
       ...(relabels ? { fullLabel: read(c, graph.label_by) } : {}),
       size: c === code ? Math.max(9, sizes.get(c)) : sizes.get(c),

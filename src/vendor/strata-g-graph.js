@@ -258,12 +258,12 @@
     if (!data.bare && (has(data, "search") || has(data, "details") || legend)) wrap.appendChild(panel);
     root.appendChild(wrap);
     return { wrap: wrap, canvas: canvas, search: search, hits: hits,
-             detail: detail, fitBtn: fitBtn, clearBtn: clearBtn, options: options, key: key };
+             detail: detail, fitBtn: fitBtn, clearBtn: clearBtn, options: options, key: key, counts: counts };
   }
 
   // What a control may set, and nothing else: the data island is hand-editable
   // and other producers write it, so an unknown name is skipped, not obeyed.
-  var SETTINGS = ["labelLength", "labelThreshold", "nodeScale", "edgeWidthScale", "edgeOpacityScale", "edgeCurvature"];
+  var SETTINGS = ["nodeLimit", "labelLength", "labelThreshold", "nodeScale", "edgeWidthScale", "edgeOpacityScale", "edgeCurvature"];
 
   // The settings read from a column: a list to pick from instead of a slider.
   var CHOICES = ["shapeBy"];
@@ -403,17 +403,24 @@
   function mount(root, data, host) {
     // Copies: a node is given its place here, and the page may render the same
     // data again at another size.
-    var nodes = data.nodes.map(function (n) { return Object.assign({}, n); }), edges = data.edges;
-    var byId = {};
-    nodes.forEach(function (n, i) { n.i = i; byId[n.id] = n; });
-
-    var neighbours = {};
-    nodes.forEach(function (n) { neighbours[n.id] = {}; });
-    edges.forEach(function (e) {
-      if (!byId[e.source] || !byId[e.target]) return;
-      neighbours[e.source][e.target] = true;
-      neighbours[e.target][e.source] = true;
-    });
+    var all = data.nodes.map(function (n) { return Object.assign({}, n); }), edges = data.edges;
+    // What is shown of them, by id, and who is linked to whom among it. An
+    // edge to a node that isn't shown is skipped wherever edges are read.
+    var nodes, byId, neighbours;
+    // The data's order is its ranking: a limit keeps the first so many, and
+    // whatever is pinned besides.
+    function limitTo(most) {
+      var left = most;
+      nodes = all.filter(function (n) { return n.pinned || left-- > 0; });
+      byId = {};
+      neighbours = {};
+      nodes.forEach(function (n, i) { n.i = i; byId[n.id] = n; neighbours[n.id] = {}; });
+      edges.forEach(function (e) {
+        if (!byId[e.source] || !byId[e.target]) return;
+        neighbours[e.source][e.target] = true;
+        neighbours[e.target][e.source] = true;
+      });
+    }
 
     var el = buildShell(root, data);
     var canvas = el.canvas;
@@ -444,6 +451,7 @@
       row.show(value);
     });
     function setting(name, fallback) { return name in now ? now[name] : fallback; }
+    limitTo(setting("nodeLimit", Infinity));
 
     // The marks in force: one for each value of the picked column in this
     // graph. 'lit' says which nodes the pointer's entry in the key is about.
@@ -456,16 +464,30 @@
     function markReach(n) { return MARK_GAP * valuesOf(n).length; }
     function assign() {
       lit = null;
-      marks = assignMarks([].concat.apply([], nodes.map(valuesOf)));
+      // Dealt over every node, so a value keeps its mark as nodes come and go,
+      // unless that is more values than there are marks. Listed if shown.
+      var held = new Set([].concat.apply([], nodes.map(valuesOf)));
+      var ever = new Set([].concat.apply([], all.map(valuesOf)));
+      marks = assignMarks(Array.from(ever.size > SHAPES.length * MARK_COLORS.length ? held : ever));
+      marks.forEach(function (mark, value) { if (!held.has(value)) marks.delete(value); });
       el.key.textContent = "";
       var colors = data.colorKey;
-      if (colors && Array.isArray(colors.entries)) keyList(colors.label, colors.entries.map(function (entry) {
+      if (colors && Array.isArray(colors.entries)) keyList(colors.label, shownColors(colors.entries).map(function (entry) {
         return { label: entry.label,
                  paint: function (pen) { pen.fillStyle = entry.color; pen.beginPath(); pen.arc(14, 14, 9, 0, Math.PI * 2); pen.fill(); },
                  has: function (n) { return n.color === entry.color; } };
       }));
       if (marks.size) markKey();
       el.key.hidden = !el.key.firstChild;
+    }
+    // The entries about a node that is shown, those in one colour made one.
+    function shownColors(entries) {
+      var by = new Map();
+      entries.forEach(function (entry) {
+        if (Array.isArray(entry.nodes) && !entry.nodes.some(function (id) { return byId[id]; })) return;
+        by.set(entry.color, (by.get(entry.color) || []).concat(entry.label));
+      });
+      return Array.from(by, function (one) { return { color: one[0], label: one[1].join(", ") }; });
     }
     function markKey() {
       var control = el.options.rows.filter(function (row) { return row.control.sets === "shapeBy"; })[0].control;
@@ -563,8 +585,9 @@
     // One node without a position means the layout was left out. Positions are
     // not mixed: half a layout is no layout. An element that is not shown yet
     // has no size to arrange for, so its graph waits until it does.
-    var unplaced = !nodes.every(function (n) { return Number.isFinite(n.x) && Number.isFinite(n.y); });
-    if (unplaced) nodes.forEach(function (n) { n.x = 0; n.y = 0; });
+    var placeless = !all.every(function (n) { return Number.isFinite(n.x) && Number.isFinite(n.y); });
+    var unplaced = placeless;
+    if (unplaced) all.forEach(function (n) { n.x = 0; n.y = 0; });
     function arrangeIfNeeded() {
       if (!unplaced || !width() || !height()) return false;
       unplaced = false;
@@ -901,6 +924,11 @@
       draw();
     }, { passive: false });
 
+    function sayCounts() {
+      if (!("nodeLimit" in now)) return;
+      var drawn = edges.filter(function (e) { return byId[e.source] && byId[e.target]; }).length;
+      el.counts.textContent = nodes.length.toLocaleString() + " of " + all.length.toLocaleString() + " nodes / " + drawn.toLocaleString() + " edges";
+    }
     function set(name, value) {
       if (!(name in now)) return;
       // A column that isn't on the list is none, as it is to the list itself.
@@ -911,7 +939,15 @@
       }
       now[name] = value;
       el.options.rows.forEach(function (row) { if (row.control.sets === name) row.show(value); });
-      if (name === "shapeBy") {
+      if (host) host.dispatchEvent(new CustomEvent("strata-g-setting", { bubbles: true, detail: { name: name, value: value } }));
+      if (name === "nodeLimit") {
+        limitTo(value);
+        hovered = null;
+        if (selected !== null && !byId[selected]) show(null);
+        unplaced = placeless;
+        sayCounts();
+      }
+      if (name === "shapeBy" || name === "nodeLimit") {
         var fitted = atFit;
         assign();
         resize(); // the key takes its room from the drawing
@@ -947,12 +983,14 @@
     }
 
     assign();
+    sayCounts();
     show(null);
     resize();
     fit();
 
     return {
-      nodeCount: nodes.length,
+      nodeCount: all.length,
+      shown: function () { return nodes.map(function (n) { return n.id; }); },
       edgeCount: edges.length,
       camera: camera,
       baseScale: function () { return baseScale; },
