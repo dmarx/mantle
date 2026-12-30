@@ -117,7 +117,7 @@ async function renderPage({ name, term, path }, manifest) {
   const article = el("article", { class: "body page" });
   article.innerHTML = renderMarkdown(md, manifest.schemes);
   const page = manifest.publication.pages.find((p) => p.name === name);
-  const source = sourceLink(term !== null && page.root === "term" ? page.terms.find((t) => t.value === term).source : page.source, manifest);
+  const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
   const heading = /^# (.*)$/m.exec(md)?.[1] ?? name; // the composition's root title, kept as the page's h1
   return { title: heading, nodes: [...source, article] };
 }

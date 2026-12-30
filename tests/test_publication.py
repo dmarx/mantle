@@ -220,8 +220,8 @@ def test_browse_lists_a_page_s_terms_as_told_and_each_page_names_its_file() -> N
     assert [p["list"] for p in pub["pages"]] == ["inline", "none"]
     page_sources(pub, {"SEC-001": "record/passages.d/SEC-001.md", "BRIEF-001": "record/briefs.d/BRIEF-001.md"})
     backlog, brief = pub["pages"]
-    assert backlog["source"] == "record/passages.d/SEC-001.md" and "source" not in backlog["terms"][0]
-    assert brief["terms"][0]["source"] == "record/briefs.d/BRIEF-001.md" and "source" not in brief
+    assert backlog["source"] == backlog["terms"][0]["source"] == "record/passages.d/SEC-001.md"  # a term no document defines
+    assert brief["terms"][0]["source"] == "record/briefs.d/BRIEF-001.md"
     with pytest.raises(ValueError, match="pages.x: `list` says how Browse lists it: lines, inline, none, not `rows`"):
         resolve_publication({"pages": {"x": {"root": "SEC-001", "list": "rows"}}}, VOCAB)
 

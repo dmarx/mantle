@@ -160,12 +160,12 @@ def _page(name: str, spec: dict, record: dict) -> dict:
 
 
 def page_sources(publication: dict, paths: dict[str, str]) -> None:
-    """Say on each of `pages` which file it is laid out from: its root passage's, or, with `root: term`, each term's document's."""
+    """Say on each of `pages` which file its source link opens: the document defining its term, since what a reader
+    would mend there is about the term, else the root passage it is laid out from."""
     for page in publication.get("pages", []):
-        if page["root"] != "term":
-            page["source"] = paths.get(page["root"], "")
-        for term in page.get("terms", []) if page["root"] == "term" else []:
-            term["source"] = paths.get(term["code"], "")
+        page["source"] = paths.get(page["root"], "")
+        for term in page.get("terms", []):
+            term["source"] = paths.get(term.get("code") or "", "") or page["source"]
 
 
 def _sql_layout(where: str, spec: dict) -> dict:
