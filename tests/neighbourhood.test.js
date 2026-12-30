@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CONTROLS, amongQuery, choose, expansion, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf, toAdd } from "../src/core/neighbourhood.js";
 
-const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, hide_relations: [], label_by: "code", label_length: 24,
+const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, wheel: "zoom", hide_relations: [], label_by: "code", label_length: 24,
   hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [], tools: [],
   legend: { fields: null, labels: {}, names: {}, self: "This document" } };
 const COLORS = { ink: "#000", muted: "#666666", rule: "#ddd", paper: "#fff", accent: "#a00", link: "#00a" };
@@ -78,7 +78,7 @@ describe("neighbourhood", () => {
 
   it("asks the viewer for the picture alone, where a click opens a document but never its own", () => {
     const view = neighbourhood({ ...base, graph: GRAPH });
-    expect(view).toMatchObject({ bare: true, navigateOnClick: true });
+    expect(view).toMatchObject({ bare: true, navigateOnClick: true, wheel: "zoom" });
     expect(view.nodes[0]).toMatchObject({ id: "X-1", label: "X-1", title: "Itself", color: "#a00" });
     expect(view.nodes[0].url).toBeUndefined();
     expect(view.nodes[1]).toMatchObject({ title: "The first of them", color: "#00a", url: "https://site.example/r/#/doc/A-1" });

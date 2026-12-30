@@ -229,7 +229,7 @@ export function neighbourhood({ code, title, titles, edges, marks = [], graph, v
   const colorKey = colorKeyOf(graph, codes.slice(1), colors.accent, colorAt, by, names);
   const look = { graph, by, read: reader(new Map([...titles, [code, title]]), by), sizes: sizesOf(codes, by, graph), colorAt, page };
   return {
-    title: code, bare: true, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
+    title: code, bare: true, wheel: graph.wheel, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
     ...(graph.tools.length ? { tools: graph.tools } : {}),
     ...(hasMenu(graph, linked) ? { controls: controlsOf(graph, names, linked) } : {}),
     ...(colorKey ? { colorKey } : {}),

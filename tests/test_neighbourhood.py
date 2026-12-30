@@ -43,6 +43,7 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
 @pytest.mark.parametrize("graph, says", [
     (["title"], "is a mapping of settings"),
     ({"labelBy": "title"}, "`labelBy` is not a graph setting .*label_by"),
+    ({"wheel": "scroll"}, "wheel is what scrolling over the graph does, zoom or page"),
     ({"tools": "expand"}, r"tools is a list \(expand, "),
     ({"tools": ["lasso"]}, r"tools: `lasso` is not a tool \(expand, collapse, "),
     ({"tools": ["undo"]}, "`undo` needs a tool to undo"),
