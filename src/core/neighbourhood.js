@@ -69,11 +69,14 @@ export const CONTROLS = {
   edge_curvature: { sets: "edgeCurvature", label: "Link curvature", min: 0, max: 0.6, step: 0.05, value: 0 },
 };
 
-/** Whether a reader can move the graph's cutoff: the site lets them, and it leaves out some of the `linked` documents. */
-const movable = (graph, linked) => graph.controls.includes("max_nodes") && linked > graph.max_nodes;
+/** How many of the `linked` documents a graph opens with: the site's cutoff, where 0 is none. */
+export const opening = (graph, linked) => (graph.max_nodes ? Math.min(linked, graph.max_nodes) : linked);
+
+/** Whether a reader can move the graph's cutoff: the site lets them, and it leaves out some of the `linked` documents, or there is none and some could be. */
+export const movable = (graph, linked) => graph.controls.includes("max_nodes") && linked > (graph.max_nodes || graph.min_nodes);
 
 /** How many of the `linked` documents the page sends to the graph, which may show fewer. */
-export const sent = (graph, linked) => (movable(graph, linked) ? linked : Math.min(linked, graph.max_nodes));
+export const sent = (graph, linked) => (movable(graph, linked) ? linked : opening(graph, linked));
 
 /** What a graph calls `field` and its values: the graph's `legend` first, then the record (`names`, the manifest's). */
 function calledIn(graph, names, field) {
@@ -113,7 +116,7 @@ function controlsOf(graph, names, linked) {
   };
   return [...(graph.shape_by.length ? [shape] : []), ...graph.controls.filter((key) => key !== "max_nodes" || movable(graph, linked)).map((key) => {
     const control = { key, ...CONTROLS[key] };
-    if (key === "max_nodes") return { ...control, value: graph.max_nodes, min: graph.min_nodes, max: sent(graph, linked) };
+    if (key === "max_nodes") return { ...control, value: opening(graph, linked), min: graph.min_nodes, max: sent(graph, linked) };
     if (key !== "label_length") return control;
     const value = graph.label_length;
     return { ...control, value, min: Math.min(control.min, value), max: Math.max(control.max, value) };

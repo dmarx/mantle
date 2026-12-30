@@ -3,7 +3,7 @@
 // linked to, drawn by strata-g's viewer from the data core/neighbourhood.js
 // makes. The page never waits for it. The viewer is a file of its own,
 // loaded with the first graph drawn.
-import { amongQuery, hasParts, marksQuery, neighbourhood, neighbours } from "./core/neighbourhood.js";
+import { amongQuery, hasParts, marksQuery, movable, neighbourhood, neighbours, opening } from "./core/neighbourhood.js";
 import { once } from "./core/once.js";
 import { el } from "./dom.js";
 
@@ -22,9 +22,10 @@ export function documentGraph(db, doc, links, manifest) {
     role: hasParts(graph, titles.size) ? "group" : "img", style: `height: auto; --strata-graph-height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
   });
   section.append(drawing);
-  if (titles.size > graph.max_nodes) {
-    const say = (shown) => (shown < titles.size ? `The ${shown} best connected of ${titles.size} linked documents` : `All ${titles.size} linked documents`);
-    const caption = el("p", { class: "none" }, say(graph.max_nodes));
+  const shown = opening(graph, titles.size);
+  if (shown < titles.size || movable(graph, titles.size)) {
+    const say = (n) => (n < titles.size ? `The ${n} best connected of ${titles.size} linked documents` : `All ${titles.size} linked documents`);
+    const caption = el("p", { class: "none" }, say(shown));
     drawing.addEventListener("strata-g-setting", ({ detail }) => {
       if (detail.name === "nodeLimit") caption.textContent = say(detail.value);
     });

@@ -208,6 +208,14 @@ describe("letting a reader move the cutoff", () => {
     expect([sent(graph, 300), sent({ ...graph, controls: [] }, 300)]).toEqual([300, 5]);
   });
 
+  it("opens with every linked document when the cutoff is 0, and the slider can still show fewer", () => {
+    expect(draw(300, { max_nodes: 0, controls: [] }).nodes).toHaveLength(301);
+    const { nodes, controls } = draw(300, { max_nodes: 0 });
+    expect(nodes).toHaveLength(301);
+    expect(controls[0]).toMatchObject({ value: 300, min: 2, max: 300 });
+    expect(hasMenu({ ...graph, max_nodes: 0 }, 2)).toBe(false);
+  });
+
   it("is not offered where nothing is cut, or where the site doesn't list it", () => {
     expect(draw(5)).not.toHaveProperty("controls");
     expect(draw(20, { controls: ["node_size"] }).controls.map((c) => c.key)).toEqual(["node_size"]);
