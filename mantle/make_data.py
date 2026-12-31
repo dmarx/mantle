@@ -24,7 +24,7 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `terms.<field>.<k>.parquet`: a term index (terms.py, views.yaml's
   `terms`): a row per document and value of the field, across schemes.
-- `manifest.json`: which build it is (`build`: the commit `--root` is at,
+- `manifest.json`: which build it is (`build`: the commit `--root` is at, the commit of mantle,
   when it is a git checkout, and the export's own stamp), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
@@ -65,6 +65,7 @@ from mantle.notes import resolve_notes
 from mantle.neighbourhood import field_names, resolve_neighbourhood, write_marks
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
+from mantle.version import commit
 from mantle.views import View, ident, literal, resolve, sort_key
 from mantle.docs_part import resolve_docs
 from mantle.hover import resolve_hover, write_hovers
@@ -170,10 +171,11 @@ def site_of(record: dict, spec: dict) -> dict:
 def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
     """Which build of the record this is, for anything that answers from the site to say what its answer
     is as of: the commit the record's checkout (`root`) is at, with its date, and the export's own
-    `exported_at` and luria version. The export's `root` is a path on the building machine, and is left
-    out. A value with no source is absent, not guessed."""
+    `exported_at` and luria version, and the commit of the mantle that built it (version.py). The export's
+    `root` is a path on the building machine, and is left out. A value with no source is absent, not guessed."""
     exported = dict(con.execute("SELECT key, value FROM s.meta").fetchall())
-    stamp = {**_head(root), "exported": exported.get("exported_at", ""), "luria": exported.get("luria", "")}
+    stamp = {**_head(root), "exported": exported.get("exported_at", ""), "luria": exported.get("luria", ""),
+             "mantle": commit()}
     return {k: str(v) for k, v in stamp.items() if v}
 
 
