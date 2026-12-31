@@ -68,7 +68,8 @@ hover: "{title}"
 # it is by default: how many documents are shown (`max_nodes`, `min_nodes`),
 # which relations don't count (`hide_relations`), what a node's label,
 # hover text, colour and size are read from (`label_by`, `hover_by`,
-# `color_by`, `size_by`), and the look (`colors`, `palette`, `sizes`, `height`,
+# `color_by`, `size_by`; `hover_by` may be a format, as "{title} ({status})",
+# or null for no hover text), and the look (`colors`, `palette`, `sizes`, `height`,
 # `label_length`), and what a reader gets in an Options menu: sliders
 # (`controls`), and a list of fields to shape by (`shape_by`), each value of
 # the one picked having a mark that every node holding it wears. `legend`

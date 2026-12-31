@@ -10,7 +10,8 @@ it is linked to (ADR-029).
       hide_relations: []        # relations that don't count as a link here
       label_by: code            # the field each node is labelled with
       label_length: 24          # characters a label is cut to
-      hover_by: title           # the field shown when the pointer rests on a node
+      hover_by: title           # what is shown when the pointer rests on a node: a field, or a format over several, as
+                                # "{title} ({status})", which is written as `hover`'s is (hover.py). `null` shows nothing
       color_by: null            # a field; `scheme` is a document's kind
       colors: {}                # a value's colour, as {CLAIM: "#4e79a7"}
       palette: null             # colours for the other values (a list, or a name in `palettes`); two may share one
@@ -44,7 +45,8 @@ ADR-016), else one of the palette's, else the page's link colour. A setting that
 names nothing, or would change nothing, is refused by name (DP-007).
 
 What the bindings read is written to `graph.marks.parquet` (code, scheme,
-links, a column per field, and a list column `shape.FIELD` per `shape_by` field). With the default bindings the page has it
+links, a column per field, a column `hover.FORMAT` per `hover_by` format, filled in, and a list column
+`shape.FIELD` per `shape_by` field). With the default bindings the page has it
 all already, and no file is written.
 """
 
@@ -58,6 +60,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .display import palette_of
+from .hover import FIELD, hover_text
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "wheel": "zoom", "hide_relations": [], "label_by": "code", "label_length": 24,
@@ -73,6 +76,7 @@ TOOLS = {
     "deep-contract": [], "blow-leaves": [], "sweep": [], "delete": [], "undo": []
 }
 SHAPE = "shape."  # before a field's name, the column holding all its values
+HOVER = "hover."  # before a `hover_by` format, the column holding it filled in
 LINKS = "links"  # `size_by` only: a count, not a field
 ON_PAGE = {"code", "title"}  # what the page knows of a linked document without the file
 
@@ -88,6 +92,10 @@ def _own(where: str, value) -> dict | None:
     if stray := sorted(set(value) - set(DEFAULTS)):
         raise ValueError(f"{where}: `{stray[0]}` is not a graph setting ({', '.join(DEFAULTS)})")
     return value
+
+
+def _is_format(value) -> bool:
+    return isinstance(value, str) and "{" in value
 
 
 def _whole(value) -> bool:
@@ -117,8 +125,14 @@ def _check(where: str, own: dict, known: set[str], relations: set[str]) -> None:
         raise ValueError(f"{where}.wheel is what scrolling over the graph does, zoom or page, not {own['wheel']!r}")
     for key in BINDINGS:
         name = own.get(key)
-        if name is None:
-            if key in own and key in ("label_by", "hover_by"):
+        if key == "hover_by" and _is_format(name):
+            named = FIELD.findall(name)
+            if stray := [f for f in named if f not in known]:
+                raise ValueError(f"{where}.hover_by names `{{{stray[0]}}}`, a field no document has ({', '.join(sorted(known))})")
+            if not named:
+                raise ValueError(f"{where}.hover_by is a field, or a format naming some in braces, as \"{{title}} ({{status}})\", not {name!r}")
+        elif name is None:
+            if key in own and key == "label_by":
                 raise ValueError(f"{where}.{key} names a field; the default is `{DEFAULTS[key]}`")
         elif key == "size_by" and name in ("code", "title", "scheme"):
             raise ValueError(f"{where}.size_by names `{name}`, which holds no number")
@@ -300,8 +314,10 @@ def _number(text: str | None) -> bool:
 def write_marks(con, graphs: dict[str, dict], target: Path) -> bool:
     """Write `graph.marks.parquet` from the `docs` and `edges` tables; False, writing nothing, when no binding needs it."""
     bound = {g[key] for g in graphs.values() for key in BINDINGS} - {None}
+    formats = sorted(b for b in bound if _is_format(b))
+    bound -= set(formats)
     shapes = sorted({f for g in graphs.values() for f in g["shape_by"]})
-    if not bound - ON_PAGE and not shapes:
+    if not bound - ON_PAGE and not shapes and not formats:
         return False
     fields = sorted(bound - ON_PAGE - {LINKS, "scheme"})
     degree = dict(con.execute("""SELECT a, count(DISTINCT b) FROM (SELECT source AS a, target AS b FROM edges
@@ -314,11 +330,13 @@ def write_marks(con, graphs: dict[str, dict], target: Path) -> bool:
         every = {**json.loads(doc["frontmatter"] or "{}"), **doc}
         rows.append({"code": doc["code"], "scheme": doc["scheme"], "links": degree.get(doc["code"], 0),
                      **{f: _first(every.get(f)) for f in fields},
+                     **{HOVER + f: hover_text(f, doc) for f in formats},
                      **{SHAPE + f: _every(every.get(f)) for f in shapes}})
     for by in sorted({g["size_by"] for g in graphs.values()} - {None, LINKS}):
         if not any(_number(r[by]) for r in rows):
             raise ValueError(f"views.yaml: `size_by: {by}` needs a field holding numbers, and no document's `{by}` is one")
     schema = pa.schema([("code", pa.string()), ("scheme", pa.string()), ("links", pa.int32()), *((f, pa.string()) for f in fields),
+                        *((HOVER + f, pa.string()) for f in formats),
                         *((SHAPE + f, pa.list_(pa.string())) for f in shapes)])
     pq.write_table(pa.Table.from_pylist(rows, schema=schema), target / "graph.marks.parquet",
                    compression="zstd", row_group_size=2048)

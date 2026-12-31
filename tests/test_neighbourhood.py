@@ -58,6 +58,8 @@ def test_bindings_name_a_field_of_any_scheme_and_a_palette_by_name() -> None:
     ({"max_nodes": 3, "min_nodes": 4}, r"min_nodes \(4\) is more than max_nodes \(3\)"),
     ({"color_by": "mood"}, "color_by names `mood`, a field no document has"),
     ({"label_by": None}, "label_by names a field"),
+    ({"hover_by": "{title} ({mood})"}, "hover_by names `{mood}`, a field no document has"),
+    ({"hover_by": "{}"}, "hover_by is a field, or a format naming some in braces"),
     ({"label_by": "links"}, "label_by names `links`"),
     ({"size_by": "title"}, "size_by names `title`, which holds no number"),
     ({"color_by": "status"}, "`color_by: status` has no colours"),
@@ -192,3 +194,20 @@ def test_a_legend_is_there_until_turned_off_and_a_setting_of_it_leaves_the_rest(
 def test_a_cutoff_of_0_is_none_and_no_smaller_than_min_nodes():
     out = resolve(graph={"max_nodes": 0, "min_nodes": 4}, schemes={"LINE": {"graph": {"max_nodes": 8}}})
     assert (out["CLAIM"]["max_nodes"], out["LINE"]["max_nodes"]) == (0, 8)
+
+
+def test_the_hover_is_a_field_a_format_filled_at_the_build_or_nothing(tmp_path) -> None:
+    con = duckdb.connect()
+    con.execute("""CREATE TABLE docs AS SELECT * FROM (VALUES
+        ('CLAIM-1', 'CLAIM', 1, 'One', 'Active', '2026-01-01', '{"summary": ["a", "[b](x.md)"]}', 'text'),
+        ('LINE-1', 'LINE', 1, 'Two', NULL, NULL, '{}', 'text')) t(code, scheme, number, title, status, date, frontmatter, body)""")
+    con.execute("CREATE TABLE edges AS SELECT 'CLAIM-1' AS source, 'line' AS relation, 'LINE-1' AS target")
+    asked = "{title} ({status}): {summary}"
+    graphs = resolve(graph={"hover_by": asked}, schemes={"LINE": {"graph": {"hover_by": None}}})
+    assert (graphs["CLAIM"]["hover_by"], graphs["LINE"]["hover_by"]) == (asked, None)
+    assert write_marks(con, graphs, tmp_path)
+    rows = {r["code"]: r for r in pq.read_table(tmp_path / "graph.marks.parquet").to_pylist()}
+    assert rows["CLAIM-1"]["hover." + asked] == "One (Active): a, b"
+    assert "summary" not in rows["CLAIM-1"]
+    # No hover needs nothing the page doesn't have.
+    assert not write_marks(con, resolve(graph={"hover_by": None}), tmp_path)

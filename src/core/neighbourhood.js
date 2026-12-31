@@ -24,9 +24,12 @@ export function amongQuery(codes, graph) {
 /** The column holding all of a field's values, where a binding's holds the first (mantle/neighbourhood.py). */
 const shapeColumn = (field) => `shape.${field}`;
 
+/** The column holding a `hover_by` format filled in; null when it is a field, or there is no hover. */
+const hoverColumn = ({ hover_by: by }) => (by?.includes("{") ? `hover.${by}` : null);
+
 /** What the bindings read of each of `codes`; null when the page has it already. */
 export function marksQuery(codes, graph) {
-  const fields = new Set([graph.label_by, graph.hover_by, graph.color_by, graph.size_by]
+  const fields = new Set([graph.label_by, hoverColumn(graph) ?? graph.hover_by, graph.color_by, graph.size_by]
     .filter((f) => f && f !== "code" && f !== "title"));
   if (!fields.size && !graph.shape_by.length) return null;
   const columns = [...new Set(["code", "scheme", ...fields, ...graph.shape_by.map(shapeColumn)])].map(name).join(", ");
@@ -171,10 +174,19 @@ function pairsOf(edges, shown) {
   return [...pairs.values()];
 }
 
+/** What resting on a node shows: nothing, a format's text (none when it came out empty), or a field's value. */
+function hoverOf(c, { graph, by, read }) {
+  if (!graph.hover_by) return {};
+  const column = hoverColumn(graph);
+  const text = column ? by.get(c)?.[column] : read(c, graph.hover_by);
+  return text ? { title: text } : {};
+}
+
 /** How a node looks: `read` gives a code's value of a field, or the code where it has none. */
-function nodeOf(c, { graph, by, read, sizes, colorAt, page }) {
+function nodeOf(c, look) {
+  const { graph, by, read, sizes, colorAt, page } = look;
   return {
-    id: c, label: cut(read(c, graph.label_by), graph.label_length), title: read(c, graph.hover_by),
+    id: c, label: cut(read(c, graph.label_by), graph.label_length), ...hoverOf(c, look),
     ...(graph.shape_by.length ? { values: valuesOf(by.get(c), graph) } : {}),
     ...(graph.controls.includes("label_length") ? { fullLabel: read(c, graph.label_by) } : {}),
     size: sizes.get(c), color: colorAt(c),
