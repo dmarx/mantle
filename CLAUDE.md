@@ -7,6 +7,21 @@ this file, and the record itself, assume you hold them. Read them
 immediately after finishing this file, before any other code or
 documentation in this repository.
 
+**Before you say a feature doesn't exist, or propose a new mechanism,
+search for it.** In one session, seven features nearly rebuilt already existed in
+luria or mantle ([RETRO-003](record/retrospectives.d/RETRO-003.md)). Search the record by meaning, from the terminal:
+
+```bash
+scripts/build-site.sh PATH/TO/record    # luria's own record: prefix PYTHONPATH=PATH/TO/luria
+python -m mantle.search.reference site/search "the need, in plain words"
+```
+
+Then search the source and docs of luria and mantle for the need's nouns, and
+say what you searched. A search that finds nothing is not proof of absence:
+on 2026-12-31 it answered about one need in four, and configuration and
+environment variables are often described only in the reference
+(`luria --help`, luria's configuration docs), not in a decision.
+
 This project keeps its memory in a Luria record — decisions, principles, a
 changelog and a devlog — scaffolded, generated and linted by the `luria`
 CLI. This file is a map, not a copy
