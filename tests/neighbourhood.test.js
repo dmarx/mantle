@@ -91,6 +91,16 @@ describe("neighbourhood", () => {
     expect(view.nodes.map((n) => n.title)).toEqual(["X-1", "Said", "A-2", "A-3"]);
   });
 
+  it("shows on hover what the site's format came to, or nothing", () => {
+    const graph = { ...GRAPH, hover_by: "{title} ({status})" };
+    expect(marksQuery(["A-1"], graph).sql).toContain('"hover.{title} ({status})"');
+    const marks = [{ code: "A-1", "hover.{title} ({status})": "The first (Active)" }, { code: "A-2", "hover.{title} ({status})": "" }];
+    const titled = (g, m) => neighbourhood({ ...base, graph: g, marks: m }).nodes.map((n) => n.title);
+    expect(titled(graph, marks)).toEqual([undefined, "The first (Active)", undefined, undefined]);
+    expect(titled({ ...GRAPH, hover_by: null }, [])).toEqual([undefined, undefined, undefined, undefined]);
+    expect(marksQuery(["A-1"], { ...GRAPH, hover_by: null })).toBe(null);
+  });
+
   it("leaves placing the nodes to the viewer, with the document linked to the most of them", () => {
     const view = neighbourhood({ ...base, graph: GRAPH });
     for (const node of view.nodes) {
