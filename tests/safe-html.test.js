@@ -3,14 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { followAnchors, safeFragment, slugOf } from "../src/safe-html.js";
 
-const SITE = { path: "docs/README.md", source: "https://github.com/o/r/blob/HEAD/", images: ["docs/a b.png", "logo.svg"], base: "https://site.example/data/home/" };
+const SITE = { path: "docs/README.md", source: "https://github.com/o/r/blob/HEAD/", images: ["docs/a b.png", "logo.svg"], base: "https://site.example/data/images/" };
 const show = (text, at = {}) => {
   const div = document.createElement("div");
   div.append(safeFragment(text, ["ADR"], { ...SITE, ...at }));
   return div;
 };
 
-describe("a README as a page", () => {
+describe("a body as the page shows it", () => {
   it("shows its HTML, with markdown inside it", () => {
     const page = show('<div align="center">\n<h1>Name</h1>\n\n**bold** <!-- not this --> <br>\n\n</div>\n\nafter');
     expect(page.querySelector("div[align=center] h1").textContent).toBe("Name");
@@ -32,6 +32,26 @@ describe("a README as a page", () => {
     expect(page.textContent).toContain("kept");
   });
 
+  it("shows a tag that formats nothing as it was written", () => {
+    const page = show('<document> and run <name> or <short title>, then <kbd>x</kbd>\n\n<n> per line\n\n<author>\n\nif a<n and n>d');
+    expect(page.textContent).toContain("<document> and run <name> or <short title>, then x");
+    for (const said of ["<n> per line", "<author>", "if a<n and n>d"]) expect(page.textContent).toContain(said);
+    expect(page.querySelector("kbd").textContent).toBe("x");
+    expect(show("<details>\n<summary>More</summary>\n\n<path>/x\n\n</details>").querySelector("details").textContent).toContain("<path>/x");
+  });
+
+  it("keeps the image of a picture", () => {
+    const page = show('<picture><source srcset="dark.svg"><img src="../logo.svg"></picture>');
+    expect(page.querySelectorAll("img").length).toBe(1);
+    expect(page.textContent.trim()).toBe("");
+  });
+
+  it("reads a composed page's links from the repository's root", () => {
+    const page = show("![l](logo.svg) [f](scratch/a.md)", { path: "" });
+    expect(page.querySelector("img").src).toBe("https://site.example/data/images/logo.svg");
+    expect(page.querySelector("a").href).toBe("https://github.com/o/r/blob/HEAD/scratch/a.md");
+  });
+
   it("reads links from where the file is", () => {
     const href = (text, at) => show(text, at).querySelector("a").getAttribute("href");
     for (const link of ["[x](../src/a.js)", '<a href="../src/a.js">x</a>']) expect(href(link)).toBe("https://github.com/o/r/blob/HEAD/src/a.js");
@@ -45,7 +65,7 @@ describe("a README as a page", () => {
 
   it("shows the images published beside it, and names the rest", () => {
     const page = show('![A](a%20b.png) <img src="../logo.svg" width="40"> ![Badge](https://x.example/b.svg) ![Gone](gone.png)');
-    expect([...page.querySelectorAll("img")].map((i) => i.src)).toEqual(["https://site.example/data/home/docs/a%20b.png", "https://site.example/data/home/logo.svg"]);
+    expect([...page.querySelectorAll("img")].map((i) => i.src)).toEqual(["https://site.example/data/images/docs/a%20b.png", "https://site.example/data/images/logo.svg"]);
     expect([...page.querySelectorAll(".unpublished")].map((s) => s.textContent)).toEqual(["Badge", "Gone"]);
   });
 

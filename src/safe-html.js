@@ -1,8 +1,8 @@
 // src/safe-html.js
-// Markdown that may hold HTML, as nodes safe to show: the front page, a README written for
-// GitHub, whose centred logo and title are HTML (ADR-031). Everything else mantle shows keeps
-// its HTML escaped (core/markdown.js). DOMPurify drops what runs or restyles; what is left has
-// its links and images read from where the file is in the repository.
+// Markdown as nodes safe to show: every body on the site, with the HTML that formats it and the
+// images of its repository (ADR-031). core/markdown.js leaves those in its output and escapes any
+// other tag; DOMPurify is what makes the result safe, dropping what runs, restyles or asks for
+// input. Links and images are then read from where the text is in the repository.
 import DOMPurify from "dompurify";
 import { atSource, renderMarkdown } from "./core/markdown.js";
 
@@ -16,8 +16,8 @@ const RULES = { USE_PROFILES: { html: true }, ADD_ATTR: ["target"], RETURN_DOM_F
 export const slugOf = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 
 /**
- * `text`, the file at `path` in the repository, as a fragment. `source` is where the repository shows a file
- * (views.yaml `repository`; null when it has nowhere), and `images` the ones published beside it, under `base`.
+ * `text`, kept at `path` in the repository, as a fragment. `source` is where the repository shows a file
+ * (views.yaml `repository`; null when it has nowhere), and `images` the ones published, under `base`.
  */
 export function safeFragment(text, schemes, { path, source, images = [], base }) {
   const at = source ? { path, url: source } : null;
@@ -28,7 +28,7 @@ export function safeFragment(text, schemes, { path, source, images = [], base })
     if (href.startsWith("#/")) continue; // one of the site's routes
     if (href.startsWith("#")) {
       a.dataset.anchor = decodeURIComponent(href.slice(1));
-      a.setAttribute("href", "#/");
+      a.setAttribute("href", window.location.hash || "#/"); // the address stays the page's
       continue;
     }
     const to = EXTERNAL.test(href) ? href : at && atSource(href, at);
@@ -54,6 +54,13 @@ export function safeFragment(text, schemes, { path, source, images = [], base })
     img.replaceWith(span);
   }
   return fragment;
+}
+
+/** Put `text`, kept at `path` in the repository, into `article` as the page shows a body; returns `article`. */
+export function showMarkdown(article, text, manifest, dataURL, path, source = manifest.repository?.source ?? null) {
+  article.append(safeFragment(text, manifest.schemes, { path, source, images: manifest.images, base: new URL("images/", dataURL) }));
+  followAnchors(article);
+  return article;
 }
 
 /** Make the links to `article`'s own sections go to them; the address stays the page's. */

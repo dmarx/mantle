@@ -3,7 +3,8 @@
 // what each means and how many documents carry it, and a term's page: its definition (a sourced term's
 // document, or a declared term's blurb), then the documents carrying it, across schemes.
 import { docLink, el, named } from "./dom.js";
-import { renderField, renderMarkdown } from "./core/markdown.js";
+import { renderField } from "./core/markdown.js";
+import { showMarkdown } from "./safe-html.js";
 import { definitionQuery, termHref, termIndexNamed, termQuery, termsDefinedBy, withoutTitle } from "./core/terms.js";
 import { cellValues } from "./core/view.js";
 
@@ -59,7 +60,7 @@ export function renderTermIndex({ field }, manifest) {
     el("p", {}, `${index.n} documents carry this field, under ${index.values.filter((v) => v.n).length} of its ${index.values.length} terms.`), table] };
 }
 
-export async function renderTerm(db, state, manifest) {
+export async function renderTerm(db, state, manifest, dataURL) {
   const index = termIndexNamed(manifest, state.field);
   const query = termQuery(state, manifest);
   const { total, pages } = query;
@@ -102,13 +103,11 @@ export async function renderTerm(db, state, manifest) {
   up.append(el("a", { href: termHref({ field: index.field }) }, index.title));
   if (term.code) up.append(", defined by ", docLink(term.code)); // a sourced vocabulary's term is a document
   up.append(".");
-  // The definition first: a sourced term's document, its body as its page renders it (safe HTML); a declared
+  // The definition first: a sourced term's document, its body as its page renders it; a declared
   // term's blurb. Then the documents filed under it.
   const meaning = [];
   if (defining) {
-    const body = el("div", { class: "body definition" });
-    body.innerHTML = renderMarkdown(withoutTitle(defining.body), manifest.schemes);
-    meaning.push(body);
+    meaning.push(showMarkdown(el("div", { class: "body definition" }), withoutTitle(defining.body), manifest, dataURL, defining.path));
   } else if (term.blurb) meaning.push(el("p", { class: "blurb" }, term.blurb));
   const listed = el("h2", {}, `Filed under ${term.label}`);
   return { title: `${term.label} · ${index.title}`, nodes: [heading, up, ...meaning, listed, nav, table] };

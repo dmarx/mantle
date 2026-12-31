@@ -4,7 +4,7 @@
 // document's citation shard are fetched once a visit, when first needed.
 import { el, sourceLink } from "./dom.js";
 import { once } from "./core/once.js";
-import { renderMarkdown } from "./core/markdown.js";
+import { showMarkdown } from "./safe-html.js";
 import { chapterOf, citations, manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
 import { shardOf } from "./core/view.js";
@@ -34,8 +34,8 @@ export function manuscripts(dataURL) {
     const r = await fetch(new URL(`../manuscripts/${encodeURIComponent(work)}/${encodeURIComponent(chapter)}.md`, dataURL));
     if (!r.ok) throw new Error(`chapter \`${chapter}\` of \`${work}\` could not be fetched: HTTP ${r.status}`);
     const text = el("article", { class: "body manuscript" });
-    text.innerHTML = renderMarkdown(await r.text(), manifest.schemes);
-    if (text.firstElementChild?.tagName !== "H1") text.prepend(el("h1", {}, at.chapter.title));
+    showMarkdown(text, await r.text(), manifest, dataURL, `${ix.dir}/${work}/${chapter}.md`);
+    if (!text.querySelector("h1")) text.prepend(el("h1", {}, at.chapter.title));
     const nav = el("nav", { class: "chapters", "aria-label": "Chapters" });
     if (at.prev) nav.append(el("a", { rel: "prev", href: manuscriptHref({ work, chapter: at.prev.slug }) }, `← ${at.prev.title}`));
     if (at.next) nav.append(el("a", { rel: "next", href: manuscriptHref({ work, chapter: at.next.slug }) }, `${at.next.title} →`));

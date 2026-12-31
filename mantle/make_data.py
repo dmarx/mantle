@@ -58,6 +58,7 @@ from mantle import graph_data
 from mantle.descriptions import field_descriptions, value_meanings
 from mantle.display import resolve_display
 from mantle.home import resolve_home, write_home
+from mantle.images import chapter_texts, write_images
 from mantle.publication import page_sources, resolve_publication
 from mantle.repository import resolve_repository
 from mantle.notes import resolve_notes
@@ -295,7 +296,10 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     repository = resolve_repository(spec, root)
     if docs and repository and not docs["sourceUrl"]:
         docs["sourceUrl"] = repository["source"]
-    home = write_home(resolve_home(spec, root, docs, publication.get("pages", []), set(paths)), root, target)
+    home = resolve_home(spec, root, docs, publication.get("pages", []), set(paths))
+    bodies = con.execute("SELECT path, body FROM docs WHERE contains(body, '![') OR contains(lower(body), '<img')").fetchall()
+    # The repository's images that the front page, the documents and the manuscripts show (images.py).
+    images = write_images([*write_home(home, root, target), *bodies, *(chapter_texts(spec, Path(root)) if root else [])], root, target)
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
@@ -312,7 +316,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
-                "home": home, **({"repository": repository} if repository else {}),
+                "home": home, "images": images, **({"repository": repository} if repository else {}),
                 "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
