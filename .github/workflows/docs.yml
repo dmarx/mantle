@@ -76,7 +76,7 @@ jobs:
         # it (3.2.0 refuses `code.globs`).
         uses: dmarx/luria/actions/generate@3.2.0
         with:
-          pip-spec: luria==3.2.0
+          pip-spec: luria==3.4.0
           # Assign real numbers to merge-allocated temporary codes
           # (LU-ADR-049) — only where merges serialize, which this job is.
           # Harmless if no scheme sets `allocate = "merge"`.
@@ -115,7 +115,7 @@ jobs:
           python-version: "3.12"
       - uses: dmarx/luria/actions/lint@3.2.0
         with:
-          pip-spec: luria==3.2.0
+          pip-spec: luria==3.4.0
 
   docs-check:
     if: github.event_name == 'pull_request'
@@ -136,7 +136,7 @@ jobs:
       - uses: dmarx/luria/actions/generate@3.2.0
         with:
           views: "false"
-          pip-spec: luria==3.2.0
+          pip-spec: luria==3.4.0
       - uses: dmarx/luria/actions/lint@3.2.0
         with:
           pip-spec: ""
@@ -151,7 +151,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install luria==3.2.0
+      - run: pip install luria==3.4.0
       - run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
