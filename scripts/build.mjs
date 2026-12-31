@@ -13,6 +13,8 @@ process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
+// The site's own word on whether its search offers summaries (views.yaml `search.synthesis`, ADR-034).
+const synthesis = searchIndex && Boolean(JSON.parse(readFileSync("site/search/manifest.json", "utf8")).synthesis);
 mkdirSync("site", { recursive: true });
 // A browser keeps a file for as long as its host says, ten minutes on GitHub
 // Pages, and each on its own clock. So a page's scripts are asked for by what
@@ -25,6 +27,14 @@ await build({
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
+}
+// The worker that runs the language model, and the runtime it loads, served from this site: left to itself
+// the library asks a CDN for the runtime. A site without summaries carries none of it (25 MB).
+if (synthesis) {
+  await build({ entryPoints: { "synthesis-worker": "src/synthesis-worker.js" }, bundle: true, format: "esm", minify: true, outdir: "site", logLevel: "error" });
+  for (const f of ["ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"]) {
+    copyFileSync(`node_modules/onnxruntime-web/dist/${f}`, `site/${f}`);
+  }
 }
 const page = readFileSync("index.html", "utf8");
 if (!page.includes('"./app.js"')) throw new Error("index.html has no script ./app.js to give a version");

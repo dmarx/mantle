@@ -188,6 +188,12 @@
     details.filter label { display: flex; gap: .5rem; align-items: baseline; padding: .2rem .3rem; cursor: pointer; } details.filter label:hover { background: var(--panel); }
     details.filter label .muted { margin-left: auto; padding-left: 1rem; }
     details.filter .clear { padding: .15rem .5rem; font-size: .85rem; } details.filter .clear:disabled { opacity: .4; cursor: default; }
+    /* A summary of the results, written by a model in the browser. */
+    .synthesis { max-width: var(--measure); margin: 1rem 0; padding: .8rem 1rem; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); }
+    .synthesis p { margin: 0; } .synthesis p + p { margin-top: .6rem; } .synthesis p:empty { display: none; }
+    .synthesis .answer { font: 1.05rem/1.6 var(--serif); } .synthesis .answer a { font: .8em var(--mono, monospace); }
+    .synthesis .note { font-size: .85rem; color: var(--muted); } .synthesis button { margin-right: .6rem; }
+    .synthesis .unknown { color: var(--muted); text-decoration: line-through; }
     ol.results { padding-left: 0; list-style: none; }
     ol.results li { padding: .6rem 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
     ol.results .doc-title { font: 500 1.05rem var(--serif); }

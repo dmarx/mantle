@@ -1,10 +1,12 @@
 # mantle/search_fields.py
 """Which fields search reads (ADR-021), and which its results can be filtered by
-(ADR-032): views.yaml's `search`.
+(ADR-032), and what a summary of them is written from (ADR-034): views.yaml's
+`search`.
 
     search:
       fields: [summary, keywords]
       filters: [scheme, status, tags]
+      synthesis: {fields: [statement, summary]}
 
 A document is indexed as its title, then these fields' values in the order
 named, then its body. Without `search` the list is `[summary]`, which is
@@ -20,13 +22,19 @@ Each is a menu of the field's values with how many documents hold each. A
 reader may pick several: a result holds any of the values picked in one menu,
 and satisfies every menu. A name is held to the same rule as a search field's,
 and may not be one the search's own address uses (`q`, `page`).
+
+`synthesis` offers a reader a summary of the results, written in their browser
+by a small language model (src/synthesis.js). Without it there is none: the
+model is downloaded from a third party, which is the site's to allow. `fields`
+names what the model reads of a document, in order: the first few hundred
+words of them, or of the body when a document has none.
 """
 from __future__ import annotations
 
 DEFAULT = ["summary"]
 ALWAYS = ("title", "body")  # read for every document, whatever `fields` says
 FILTERS = ["scheme"]
-KEYS = ("fields", "filters")
+KEYS = ("fields", "filters", "synthesis")
 # What a search's address already says (src/core/search-route.js), and what no two documents share.
 NOT_FILTERS = ("engine", "q", "like", "boost", "near", "hops", "page", "code", "title", "body")
 
@@ -60,6 +68,27 @@ def resolve_filters(config: dict, meta: dict, carried: set[str]) -> list[str]:
         if name not in known:
             raise ValueError(f"views.yaml: search filter `{name}` is neither declared by a scheme nor carried by a document")
     return list(names)
+
+
+def resolve_synthesis(config: dict, meta: dict, carried: set[str]) -> dict | None:
+    """What the page needs to offer summaries, or None when the site doesn't ask for them."""
+    spec = _spec(config).get("synthesis")
+    if spec is None:
+        return None
+    if not isinstance(spec, dict) or not spec:
+        raise ValueError("views.yaml: search.synthesis maps `fields` to a list of fields")
+    if stray := sorted(set(spec) - {"fields"}):
+        raise ValueError(f"views.yaml: `{stray[0]}` is not a synthesis key (fields)")
+    names = spec["fields"]
+    if not isinstance(names, list) or not names or not all(isinstance(n, str) for n in names):
+        raise ValueError("views.yaml: search.synthesis.fields must be a list of at least one field name")
+    known = _known(meta, carried)
+    for name in names:
+        if names.count(name) > 1:
+            raise ValueError(f"views.yaml: search.synthesis.fields: `{name}` is named twice")
+        if name not in known:
+            raise ValueError(f"views.yaml: synthesis field `{name}` is neither declared by a scheme nor carried by a document")
+    return {"fields": list(names)}
 
 
 def resolve_search(config: dict, meta: dict, carried: set[str]) -> list[str]:

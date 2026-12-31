@@ -129,6 +129,8 @@ files:
 # `filters` names the fields a reader can filter results by, several values
 # at a time (ADR-032). Without it, `[scheme]`, the kind of document.
 #   filters: [scheme, status, tags]
+#   synthesis: {fields: [summary]}
+# is explained where this file sets it, at its end.
 
 # `docs`: the record's documents that are the site's documentation, kept
 # apart from the record (docs_part.py). The site opens on `home`, a page of
@@ -243,3 +245,10 @@ files:
   record:
     layout: record-description
     output: docs/record.md
+
+# `synthesis` offers a summary of a search's results, written in the
+# reader's browser by a small language model that reads these fields of the
+# first few (ADR-034). Without it there is none: the model is about 1.4 GB,
+# downloaded from huggingface.co when a reader asks for a summary.
+search:
+  synthesis: {fields: [summary]}

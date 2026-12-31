@@ -19,6 +19,7 @@ import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
 import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
+import { synthesisPanel } from "./synthesis.js";
 import { once } from "./core/once.js";
 import { documentGraph } from "./document-graph.js";
 import { nameNote, valueNotes } from "./field-note.js";
@@ -510,9 +511,12 @@ async function renderSearch(state) {
   if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
   const whyText = emptyReason(state, r);
   const why = whyText ? [el("p", {}, whyText)] : [];
+  // A summary of the results, where the site offers one; "similar to" asks no question to answer.
+  const synthesis = s.manifest.synthesis && state.q && !state.like && r.results.length
+    ? [synthesisPanel({ question: state.q, codes: r.results.map(([code]) => code), fields: s.manifest.synthesis.fields, read: readDocument })] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, ...synthesis, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -526,6 +530,13 @@ const engine = once(async () => {
   mark("engine");
   return { db, manifest };
 });
+
+async function readDocument(code) {
+  const { db, manifest } = await engine();
+  const [doc] = await db.rows(docQuery(code, manifest));
+  if (!doc) throw new Error(`no document has code \`${code}\``);
+  return { code, title: doc.title, frontmatter: JSON.parse(doc.frontmatter), body: doc.body };
+}
 
 let generation = 0;
 async function render() {
