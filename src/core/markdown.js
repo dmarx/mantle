@@ -16,12 +16,19 @@
 //   caller says where the body's source is and where its repository shows a
 //   file (a docs page, views.yaml `docs.source_url`), when the link is read
 //   from the source and opens there.
-// The front page is the one body whose HTML is shown (ADR-031): `html: true` leaves its HTML and
-// images in the output, which is then NOT safe until src/safe-html.js has been over it.
+// With `html: true` the tags that format text (SHOWN) and the images are left in the output, which
+// is then NOT safe until src/safe-html.js has been over it: that is how the page shows a body
+// (ADR-031). Any other tag is still shown as written, so a placeholder such as `<name>` is not lost.
 import MarkdownIt from "markdown-it";
 
 const CODE_FILE = /(?:^|\/)([A-Z][A-Z0-9]*-[A-Za-z0-9]+)\.md(?:#.*)?$/;
 const EXTERNAL = /^(?:https?:|mailto:)/i;
+const TAG = /<\/?([a-z][\w:-]*)(?=[\s/>])[^>]*>/gi;
+const SHOWN = new Set(("a abbr b blockquote br caption center cite code col colgroup dd del details dfn div dl dt em figcaption " +
+  "figure h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q rp rt ruby s samp small span strike strong sub summary sup " +
+  "table tbody td tfoot th thead tr tt u ul var wbr").split(" "));
+// What wraps an image to offer others in its place: dropped, and the image kept.
+const DROPPED = new Set(["picture", "source"]);
 
 function linkBareCodes(md, schemes) {
   if (schemes.length === 0) return;
@@ -58,10 +65,14 @@ function linkBareCodes(md, schemes) {
 
 function escapeHtml(md) {
   const said = (tokens, i) => tokens[i].content.replace(/<!--[\s\S]*?-->/g, "");
-  const shown = (tokens, i, _opts, env) => (env.html ? said(tokens, i) : md.utils.escapeHtml(said(tokens, i)));
+  const esc = md.utils.escapeHtml;
+  const tag = (whole, name) => (SHOWN.has(name.toLowerCase()) ? whole : DROPPED.has(name.toLowerCase()) ? "" : esc(whole));
+  const formats = (text) => [...text.matchAll(TAG)].some((m) => SHOWN.has(m[1].toLowerCase()));
+  const shown = (tokens, i, _opts, env) => (env.html ? said(tokens, i).replace(TAG, tag) : esc(said(tokens, i)));
   md.renderer.rules.html_block = (tokens, i, opts, env) => {
-    const text = shown(tokens, i, opts, env);
-    if (env.html) return text;
+    // A block with no tag that formats is text that happens to begin with a `<`.
+    if (env.html && formats(said(tokens, i))) return shown(tokens, i, opts, env);
+    const text = shown(tokens, i, opts, {});
     return text.trim() ? `<p>${text}</p>\n` : "";
   };
   md.renderer.rules.html_inline = shown;

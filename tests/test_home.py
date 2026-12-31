@@ -46,17 +46,10 @@ def test_refused_by_name(tmp_path, given, message) -> None:
         home(root, given)
 
 
-def test_a_file_is_published_with_the_repository_s_images_it_shows(tmp_path) -> None:
-    root, out = tmp_path / "r", tmp_path / "data"
-    (root / "docs/img").mkdir(parents=True)
-    for path in ("docs/img/a.png", "docs/b c.svg", "docs/secret.txt"):
-        (root / path).write_text(path)
-    (tmp_path / "out.png").write_text("not the repository's")
-    (root / "docs/start.md").write_text(
-        '![A](img/a.png "t") ![B](b%20c.svg) <img width="4" src="img/a.png"> ![gone](no.png)\n'
-        "![far](https://example.com/x.png) ![out](../../out.png) ![txt](secret.txt)")
-    got = write_home({"kind": "file", "path": "docs/start.md"}, root, out)
-    assert got == {"kind": "file", "path": "docs/start.md", "images": ["docs/img/a.png", "docs/b c.svg"]}
-    assert sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()) == [
-        "home/docs/b c.svg", "home/docs/img/a.png", "home/docs/start.md"]
-    assert write_home(BROWSE, root, out) == BROWSE and not (out / "home").exists()
+def test_a_file_is_published_as_written(tmp_path) -> None:
+    root, out = tmp_path / "repo", tmp_path / "data"
+    (root / "docs").mkdir(parents=True)
+    (root / "docs/start.md").write_text("# Start\n")
+    assert write_home({"kind": "file", "path": "docs/start.md"}, root, out) == [("docs/start.md", "# Start\n")]
+    assert (out / "home/docs/start.md").read_text() == "# Start\n"
+    assert write_home(BROWSE, root, out) == [] and not (out / "home").exists()

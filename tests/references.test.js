@@ -117,3 +117,12 @@ describe("rebase links the codes luria links", () => {
     });
   }
 });
+
+describe("a composed page's frame", () => {
+  // scripts/publish.mjs lays a page's passages out from the repository's root, leaving codes to the page.
+  const page = (text) => rebase(text, { source: "record/passages.d/SEC-001.md", output: "", paths: new Map() });
+  it("moves links and images to the root, and leaves codes as written", () => {
+    expect(page('![l](../../static/a.png) <img src="../../static/b.png"> [r](../decisions.d/ADR-001.md) ADR-002 [[ADR-003]] [p](#/page/x)'))
+      .toBe('![l](static/a.png) <img src="static/b.png"> [r](record/decisions.d/ADR-001.md) ADR-002 [[ADR-003]] [p](#/page/x)');
+  });
+});

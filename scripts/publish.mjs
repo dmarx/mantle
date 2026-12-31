@@ -117,10 +117,12 @@ function linking(con, publication) {
  */
 export function composed(con, publication, { root, output = null, term = null }) {
   const { paths, published, targets } = linking(con, publication);
-  const frame = output ? { output, paths, published, site: publication.site ?? null } : null;
+  // A page's codes are left for the page to route; its other links and its images are written from the
+  // repository's root, since its passages are kept in folders of their own.
+  const frame = output ? { output, paths, published, site: publication.site ?? null } : { output: "", paths: new Map() };
   const link = (code) => (output ? relativePath(dirname(output) === "." ? "" : dirname(output), targets.get(code))
     : `#/doc/${encodeURIComponent(code)}`);
-  const linked = (text, source) => (frame ? rebase(text, { ...frame, source: source ?? output }) : text);
+  const linked = (text, source) => rebase(text, { ...frame, source: source ?? output ?? "" });
   const entry = (code) => {
     const [row] = rowsOf(con, `SELECT code, title, frontmatter, body FROM docs WHERE code = ${literal(code)}`);
     if (!row) return null;
@@ -138,7 +140,7 @@ export function composed(con, publication, { root, output = null, term = null })
       const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL")
         .replace(/:vocabulary\b/g, t?.vocabulary ? literal(t.vocabulary) : "NULL");
       // A row's text from a document (a transcluded section) links from that document: its `path` column.
-      const rows = rowsOf(con, sql).map((r) => (frame && r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
+      const rows = rowsOf(con, sql).map((r) => (r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
         [k, typeof v === "string" && k !== "path" ? rebase(v, { ...frame, source: r.path }) : v])) : r));
       return linked(sqlLayout(q, rows));
     }

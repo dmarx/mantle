@@ -17,7 +17,7 @@ import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
-import { followAnchors, safeFragment } from "./safe-html.js";
+import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
 import { once } from "./core/once.js";
 import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
@@ -114,24 +114,21 @@ async function renderPage({ name, term, path }, manifest) {
   const r = await fetch(new URL(`pages/${path}`, dataURL));
   if (!r.ok) throw new Error(`pages/${path}: HTTP ${r.status}`);
   const md = await r.text();
-  const article = el("article", { class: "body page" });
-  article.innerHTML = renderMarkdown(md, manifest.schemes);
+  // Its passages' links and images were written from the repository's root (scripts/publish.mjs).
+  const article = showMarkdown(el("article", { class: "body page" }), md, manifest, dataURL, "");
   const page = manifest.publication.pages.find((p) => p.name === name);
   const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
-  const heading = /^# (.*)$/m.exec(md)?.[1] ?? name; // the composition's root title, kept as the page's h1
+  // The composition's root title is the page's h1; one with no heading may write its own, or have none.
+  const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
   return { title: heading, nodes: [...source, article] };
 }
 
 // The front page when it is a file of the repository, its README unless views.yaml's `home` says
-// otherwise (ADR-031): published as written, HTML and images included (safe-html.js).
+// otherwise (ADR-031): published as written.
 async function renderHome({ path }, manifest) {
-  const base = new URL("home/", dataURL);
-  const r = await fetch(new URL(path.split("/").map(encodeURIComponent).join("/"), base));
+  const r = await fetch(new URL(`home/${path.split("/").map(encodeURIComponent).join("/")}`, dataURL));
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  const article = el("article", { class: "body page home" });
-  article.append(safeFragment(await r.text(), manifest.schemes,
-    { path, source: manifest.repository?.source ?? null, images: manifest.home.images, base }));
-  followAnchors(article);
+  const article = showMarkdown(el("article", { class: "body page home" }), await r.text(), manifest, dataURL, path);
   return { title: "", nodes: [article, ...sourceLink(path, manifest)] };
 }
 
@@ -252,22 +249,17 @@ async function renderList(db, state, manifest) {
   return { title: view.title, nodes };
 }
 
-// The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
-// links, so its output is safe to set as innerHTML.
-function body(text, schemes, source = null) {
-  const div = el("div", { class: "body" });
-  div.innerHTML = renderMarkdown(text, schemes, source);
-  return div;
-}
+// A document's body, as safe-html.js shows one: `source` where its links to files open, if not the repository.
+const body = (text, doc, manifest, source = undefined) =>
+  showMarkdown(el("div", { class: "body" }), text, manifest, dataURL, doc.path, source);
 
 // A page of the docs (views.yaml `docs`): the page itself, read as documentation rather than as a
 // record entry, so no facts and no relations. A link to a file the site does not publish opens where
 // the repository shows it, read from the page's source (docs.source_url).
 function renderDocsPage(doc, manifest) {
-  const { home, paths, sourceUrl } = manifest.docs;
-  const source = sourceUrl && paths[doc.code] ? { path: paths[doc.code], url: sourceUrl } : null;
+  const { home, sourceUrl } = manifest.docs;
   // Titled by its title alone: the code is the record's address for the page, not part of its name.
-  const text = body(withoutTitle(doc.body), manifest.schemes, source);
+  const text = body(withoutTitle(doc.body), doc, manifest, sourceUrl ?? undefined);
   const head = el("header", { class: "doc-head" });
   if (doc.code !== home) {
     const crumbs = el("p", { class: "crumbs" });
@@ -362,7 +354,7 @@ async function renderDoc(db, { code }, manifest) {
   }
   back.append(backrefs.length ? backList : el("p", { class: "none" }, "Nothing else links here"));
   sections.push(back);
-  const text = body(doc.body, manifest.schemes);
+  const text = body(doc.body, doc, manifest);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
   const related = el("section", { class: "related" });
@@ -567,7 +559,7 @@ async function render() {
       const { db } = await engine();
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
         : route.kind === "graph" ? await renderGraph(db, route, manifest)
-          : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
+          : route.kind === "term" ? await renderTerm(db, route, manifest, dataURL) : await renderList(db, route, manifest);
     }
     if (["doc", "term", "page", "manuscript"].includes(route.kind)) page.nodes.unshift(...await hubStrip(route, manifest));
   }

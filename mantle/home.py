@@ -9,20 +9,17 @@
 Without the key: the docs' home, on a site with docs (docs_part.py), else the
 repository's README, else Browse. Whatever it opens on, Browse is `#/list`.
 
-A file is published as it is written, with the images of the repository it
-shows, under `data/home/` at the paths they have in the repository, so the
-page reads its links as the repository does. A file, a page or a document
+A file is published as it is written, under `data/home/` at the path it has in
+the repository, so the page reads its links as the repository does; the images
+it shows are published with every other text's (images.py). A file, a page or a document
 that isn't there is refused by name (DP-007).
 """
 from __future__ import annotations
 
-import re
 import shutil
 from pathlib import Path
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
-IMAGES = (re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)"), re.compile(r"<img\b[^>]*?\ssrc\s*=\s*[\"']?([^\"'\s>]+)", re.I))
-SHOWN = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".avif"}
 BROWSE = {"kind": "route", "route": "/list"}
 
 
@@ -72,23 +69,15 @@ def resolve_home(spec: dict, root: str | Path | None, docs: dict | None, pages: 
     raise ValueError("home is a markdown file's path, {page: NAME}, {document: CODE} or browse")
 
 
-def write_home(home: dict, root: str | Path, target: Path) -> dict:
-    """Publish a `file` home and its images under `target`/home; returns `home` with the images published."""
+def write_home(home: dict, root: str | Path, target: Path) -> list[tuple[str, str]]:
+    """Publish a `file` home under `target`/home; returns it as [(path, text)], for the images it shows."""
     out = Path(target) / "home"
     if out.exists():
         shutil.rmtree(out)
     if home["kind"] != "file":
-        return home
-    base = Path(root)
-    text = (base / home["path"]).read_text(encoding="utf-8")
-    images = []
-    for written in dict.fromkeys(m for found in IMAGES for m in found.findall(text)):
-        if re.match(r"^(?:[a-z][\w+.-]*:|/|#)", written, re.I):
-            continue
-        at = _inside(base, str(Path(home["path"]).parent / unquote(re.split(r"[?#]", written)[0])))
-        if at and at.suffix.lower() in SHOWN:
-            images.append(at.relative_to(base.resolve()).as_posix())
-    for path in [home["path"], *images]:
-        (out / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(base / path, out / path)
-    return {**home, "images": images}
+        return []
+    path = home["path"]
+    text = (Path(root) / path).read_text(encoding="utf-8")
+    (out / path).parent.mkdir(parents=True, exist_ok=True)
+    (out / path).write_text(text, encoding="utf-8")
+    return [(path, text)]
