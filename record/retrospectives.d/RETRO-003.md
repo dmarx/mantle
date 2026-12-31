@@ -177,17 +177,66 @@ prevents it.
 4. **[ADR-004](../decisions.d/ADR-004.md)'s ground truth covers causes:** not done.
 5. **Carry a back-merge with a fix to a branch another line is ahead of:**
    nucleation's to adopt; not checked here.
-6. **A luria command that appends a history entry:** not built.
+6. **A luria command that appends a history entry:** not built, and set
+   aside. The owner, reviewing this retrospective (dmarx/mantle#134): "go in
+   the other direction and move this content out of the document themselves
+   and keep this in commit messages, at least moving forward". A document's
+   `history` would stop growing, and its revisions would be read from git.
+   That is a decision for luria to record, and it would supersede the
+   recommendation rather than build it.
 7. **Pin luria in mantle's CI:** done. `docs.yml` installs `luria==3.2.0`.
 
 ## Recommendations
 
 For the owner to decide. None is filed.
 
-1. **A needs-to-features index in luria's docs**, generated from the
-   decisions: each ADR's summary already says what it lets a record do.
-   The generated bootloaders (CLAUDE.md) would point to it before any new
-   mechanism is proposed. luria's to build. It answers the earmark.
+1. **A route from a need to the feature that meets it.** It answers the
+   earmark. The owner asked for alternatives and a comparison, below.
+
+   **A measurement first.** luria's record is already published with mantle's
+   site, so its decisions are searchable by meaning, and
+   `python -m mantle.search.reference site/search "<need>"` runs that search
+   from a terminal. I built luria's site (15 s) and asked it four of this
+   stretch's needs:
+   - *"per-file cache of facts keyed by content"*: found, ADR-162 first.
+   - *"a check the record declares itself, without a luria release"*: found
+     ADR-185, filed today, first; the reported patterns that existed before
+     (ADR-131) were not in the top five.
+   - *"report a document that is missing"*: partial. ADR-167 second, and no
+     built-in absence class.
+   - *"time how long each logic program takes"*: missed. `LURIA_TIMINGS` is
+     in a table of environment variables, not a decision.
+
+   So the search that exists answers about one need in four cleanly. A
+   feature is found by meaning only where some document says, in the words a
+   need would use, what it lets someone do.
+
+   **Alternatives:**
+   - **A. Search what exists**: a bootloader line telling an agent to build
+     the site's search and query it before proposing a mechanism.
+   - **B. A generated needs-to-features index**: a page in luria's docs listing,
+     per need, the features that meet it, written from the decisions.
+   - **C. A declared field on decisions**, say `enables:`, one sentence in a
+     user's words of what the decision lets a record do. It feeds both B's page
+     and A's search, and a lint can ask for it on new decisions.
+   - **D. A required "existing mechanisms considered" section** in the ADR
+     template, which lint checks is present.
+   - **E. Process only**: recommendation 2 below, a search of both
+     repositories' source and docs, saying what was searched.
+
+   | | Strengths | Weaknesses | Opportunities | Threats |
+   |---|---|---|---|---|
+   | **A** | Exists today; no new code; covers every document, not just decisions | One clean answer in four; needs a 15 s build; misses features that only config or env docs describe | Gets better as B or C adds text in need-shaped words | Trusted after a miss, a weak result reads as "it doesn't exist", the very failure |
+   | **B** | Organised by need, the gap itself; one page to read first | Someone writes each need; a hand-kept list drifts (luria's [DP-003](../../docs/design-principles.md#dp-3)) | Generated from C, it can't drift | Needs phrased by the author, not the next reader, won't match |
+   | **C** | Puts the need's words on the feature, where search and the index both read them; lintable | A field on every decision; backfilling about 185 ADRs | Also feeds mantle's front pages and the generated bootloaders | Becomes a box filled by rote, unread |
+   | **D** | Catches reinvention where it starts, the proposal | Only for proposals that become ADRs; four of the seven misses here were in chat, not ADRs | Its answers are a record of what was considered and rejected | A section anyone can fill with "none found" |
+   | **E** | Free; works today in every repository | Depends on remembering to do it, which is what failed seven times | Pairs with any of the others | A guard that keeps catching you is a workflow bug, by this project's own rule |
+
+   **Recommendation: C, with A as the interim.** C fixes the cause the
+   measurement shows: features aren't described in the words a need uses.
+   It feeds B's index and A's search, and a lint can hold new decisions to it.
+   Until it lands, A plus E is the cheapest net. B on its own, without C,
+   drifts; D catches only proposals that become ADRs.
 2. **Before claiming luria or mantle lacks something, search both
    repositories' source and docs for the need's nouns**, and say what was
    searched. A line in the bootloaders and in
