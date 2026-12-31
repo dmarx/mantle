@@ -89,6 +89,9 @@ export function partOf(route, manifest) {
   return scheme && route.kind === "doc" && route.code.startsWith(`${scheme}-`) ? "docs" : "record";
 }
 
+/** Whether `hash` is the site's own address, `#/`, which shows what views.yaml's `home` names (ADR-031). */
+export const atFront = (hash) => (hash.replace(/^#/, "") || "/").split("?")[0] === "/";
+
 export function parseRoute(hash, manifest) {
   // What the site opens on is views.yaml's `home` (ADR-031): a file, shown at `#/`, or one of the routes below.
   let raw = hash.replace(/^#/, "") || "/";

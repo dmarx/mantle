@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf, sourceHref } from "../src/core/view.js";
+import { atFront, cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf, sourceHref } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -36,6 +36,11 @@ describe("what the site opens on", () => {
   it("is any of its routes", () => {
     expect(parseRoute("", opens({ kind: "route", route: "/list" }))).toEqual({ kind: "views" });
     expect(parseRoute("#/", opens({ kind: "route", route: "/doc/ADR-001" }))).toEqual({ kind: "doc", code: "ADR-001" });
+  });
+
+  it("is the site's own address, whatever it opens on", () => {
+    for (const hash of ["", "#", "#/", "#/?x=1"]) expect(atFront(hash)).toBe(true);
+    for (const hash of ["#/list", "#/page/home", "#/doc/ADR-001"]) expect(atFront(hash)).toBe(false);
   });
 
   it("is titled by the site alone", () => {
