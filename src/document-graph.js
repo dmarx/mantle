@@ -1,10 +1,10 @@
 // src/document-graph.js
-// The graph on a document's page (ADR-029): the document among what it is
-// linked to, drawn by strata-g's viewer from the data core/neighbourhood.js
+// The graph on a page (ADR-029): a document among what it is linked to, or
+// what a chapter or a composition cites, drawn by strata-g's viewer from the data core/neighbourhood.js
 // makes. The page never waits for it. The viewer is a file of its own,
 // loaded with the first graph drawn, under the name scripts/build.mjs gives it.
 import { linksQuery } from "./core/view.js";
-import { amongQuery, expansion, hasParts, marksQuery, movable, neighbourhood, neighbours, opening, toAdd } from "./core/neighbourhood.js";
+import { amongQuery, expansion, hasParts, marksQuery, movable, neighbourhood, neighbours, opening, titlesQuery, toAdd } from "./core/neighbourhood.js";
 import { once } from "./core/once.js";
 import { el } from "./dom.js";
 
@@ -17,10 +17,43 @@ export function documentGraph(db, doc, links, manifest) {
   if (!graph) return null;
   const titles = neighbours(doc.code, links, graph);
   if (titles.size < graph.min_nodes) return null;
+  return graphOf(el("section", { class: "graph" }), db, { code: doc.code, title: doc.title, titles, graph, manifest });
+}
+
+/**
+ * `article` beside the graph of the documents `article` links, or on its own where `graph` is none or it links too few.
+ * The text is shown without waiting: the engine (`start`) and the graph come after it.
+ */
+export function besideCited(start, article, graph, manifest) {
+  if (!graph) return article;
+  const codes = [...new Set([...article.querySelectorAll("a[data-doc]")].map((a) => a.dataset.doc))];
+  if (codes.length < graph.min_nodes) return article;
+  const grid = el("div", { class: "doc" });
+  const aside = el("aside");
   const section = el("section", { class: "graph" });
+  aside.append(section);
+  grid.append(article, aside);
+  const drawn = async () => {
+    const { db } = await start();
+    const found = new Map((await db.rows(titlesQuery(codes))).map((r) => [r.code, r.title]));
+    const titles = new Map(codes.filter((c) => found.has(c)).map((c) => [c, found.get(c)])); // in the text's order
+    if (titles.size < graph.min_nodes) aside.remove(); // it links codes that name no document
+    else graphOf(section, db, { code: null, title: "What this page cites", titles, graph, manifest });
+  };
+  drawn().catch((error) => {
+    console.warn(`the graph of what this page cites was not drawn: ${error?.message ?? error}`);
+    aside.remove();
+  });
+  return grid;
+}
+
+/** Fills `section` with the graph of `titles`, around the document `code` when there is one; returns `section`. */
+function graphOf(section, db, { code, title, titles, graph, manifest }) {
+  const own = code ? 1 : 0; // the document itself is drawn and not counted
+  const kind = code ? "linked" : "cited";
   const drawing = el("strata-g-graph", {
     // An image's contents are hidden from a screen reader, and a menu or a key must not be.
-    role: hasParts(graph, titles.size) ? "group" : "img", style: `height: auto; --strata-graph-height: ${graph.height}px`, "aria-label": `${doc.code} and the documents linked to it; the lists below name them`,
+    role: hasParts(graph, titles.size) ? "group" : "img", style: `height: auto; --strata-graph-height: ${graph.height}px`, "aria-label": code ? `${code} and the documents linked to it; the lists below name them` : "The documents this page cites and the links among them; its text names them",
   });
   section.append(drawing);
   const shown = opening(graph, titles.size);
@@ -28,8 +61,8 @@ export function documentGraph(db, doc, links, manifest) {
     const caption = el("p", { class: "none" });
     const say = () => {
       const n = drawing.graph?.settings().nodeLimit ?? shown;
-      const more = (drawing.graph?.shown().length ?? 0) - 1 - n;
-      caption.textContent = (n < titles.size ? `The ${n} best connected of ${titles.size} linked documents` : `All ${titles.size} linked documents`)
+      const more = drawing.graph ? drawing.graph.shown().length - own - n : 0;
+      caption.textContent = (n < titles.size ? `The ${n} best connected of ${titles.size} ${kind} documents` : `All ${titles.size} ${kind} documents`)
         + (more > 0 ? `, and ${more} more added` : more < 0 ? `, less ${-more} removed` : "");
     };
     say();
@@ -37,27 +70,27 @@ export function documentGraph(db, doc, links, manifest) {
     for (const change of ["strata-g-setting", "strata-g-tool", "strata-g-ready"]) drawing.addEventListener(change, () => queueMicrotask(say));
     section.append(caption);
   }
-  const codes = [doc.code, ...titles.keys()];
+  const codes = [...(code ? [code] : []), ...titles.keys()];
+  const among = (some) => amongQuery(some, graph, !code);
   const marks = marksQuery(codes, graph);
-  Promise.all([db.rows(amongQuery(codes, graph)), marks ? db.rows(marks) : [], viewer()]).then(([edges, rows]) => {
+  Promise.all([db.rows(among(codes)), marks ? db.rows(marks) : [], viewer()]).then(([edges, rows]) => {
     const palette = () => {
       const css = getComputedStyle(document.documentElement);
       return Object.fromEntries(COLORS.map((k) => [k, css.getPropertyValue(`--${k}`).trim()]));
     };
     const shared = { graph, views: manifest.views, page: location.href, names: manifest.docGraph.names };
     if (graph.tools.length) {
-      const opened = [doc.code, ...titles.keys()];
-      const called = new Map([...titles, [doc.code, doc.title]]);
+      const called = new Map([...titles, ...(code ? [[code, title]] : [])]);
       // What the viewer asks of its page when a tool expands a node (strata-g's viewer, `element.neighbors`).
-      drawing.neighbors = async (code, { shown: there, known, limit }) => {
-        const found = neighbours(code, await db.rows(linksQuery(code, manifest)), graph);
+      drawing.neighbors = async (clicked, { shown: there, known, limit }) => {
+        const found = neighbours(clicked, await db.rows(linksQuery(clicked, manifest)), graph);
         for (const [c, t] of found) called.set(c, t);
         const missing = [...found.keys()].filter((c) => !there.includes(c));
         if (!missing.length) return { nodes: [], edges: [], remaining: 0 };
         const reached = [...new Set([...known, ...missing])];
-        const query = marksQuery([...new Set([...missing, ...opened])], graph);
-        const [among, looks] = await Promise.all([db.rows(amongQuery(reached, graph)), query ? db.rows(query) : []]);
-        return expansion({ ...shared, code, limit, candidates: toAdd(found, there, among), titles: called, known, sized: opened, edges: among, marks: looks, colors: palette() });
+        const query = marksQuery([...new Set([...missing, ...codes])], graph);
+        const [joined, looks] = await Promise.all([db.rows(among(reached)), query ? db.rows(query) : []]);
+        return expansion({ ...shared, code: clicked, limit, candidates: toAdd(found, there, joined), titles: called, known, sized: codes, edges: joined, marks: looks, colors: palette() });
       };
     }
     let owed = []; // the clicks of a tool a redraw has yet to make again
@@ -66,7 +99,7 @@ export function documentGraph(db, doc, links, manifest) {
       const tool = drawing.graph?.tool();
       owed = [...(drawing.graph?.clicks() ?? []), ...owed];
       drawing.setAttribute("data-graph", JSON.stringify(neighbourhood({
-        code: doc.code, title: doc.title, titles, edges, marks: rows, colors: palette(), ...shared,
+        code, title, titles, edges, marks: rows, colors: palette(), ...shared,
       })));
       if (drawing.isConnected) drawing.connectedCallback(); // its first data may arrive after it joined the page
       for (const [setting, value] of Object.entries(adjusted)) drawing.graph?.set(setting, value);
@@ -84,7 +117,7 @@ export function documentGraph(db, doc, links, manifest) {
     dark.addEventListener("change", redraw);
   }).catch((error) => {
     // The lists beside it say what it would have shown, so the page goes on without it.
-    console.warn(`the graph of ${doc.code} was not drawn: ${error?.message ?? error}`);
+    console.warn(`the graph of ${code ?? "what this page cites"} was not drawn: ${error?.message ?? error}`);
     section.remove();
   });
   return section;

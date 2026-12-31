@@ -11,8 +11,9 @@ page fetches them whole, once, when it first opens a graph view:
 - `graph.vals.parquet`: the values of the fields the views read — facets,
   invariants, and a pattern's property maps — and no others.
 
-A fourth is for readers outside the page, such as strata-g drawing the whole
-record, and no graph view loads it:
+A fourth is for the graph of what a chapter or a page cites (neighbourhood.py)
+and for readers outside the site, such as strata-g drawing the whole record.
+No graph view loads it:
 
 - `graph.cites.parquet`: which document cites which, one row a pair, as
   luria's scan counts citations: anywhere in the source file, a frontmatter

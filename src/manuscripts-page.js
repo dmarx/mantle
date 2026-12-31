@@ -2,6 +2,7 @@
 // The manuscripts views.yaml publishes (ADR-023): a work's contents, a chapter,
 // the Browse page's list of them, and a document's "Cited in". The index and a
 // document's citation shard are fetched once a visit, when first needed.
+import { besideCited } from "./document-graph.js";
 import { el, sourceLink } from "./dom.js";
 import { once } from "./core/once.js";
 import { showMarkdown } from "./safe-html.js";
@@ -15,8 +16,8 @@ const getJSON = async (url) => {
   return r.json();
 };
 
-/** The page's manuscript functions, over the site's data folder. */
-export function manuscripts(dataURL) {
+/** The page's manuscript functions, over the site's data folder; `start` starts the engine, which only a chapter's graph needs. */
+export function manuscripts(dataURL, start) {
   const index = once(() => getJSON(new URL("manuscripts.json", dataURL)));
   const shards = new Map();
   const shard = (k) => {
@@ -39,7 +40,7 @@ export function manuscripts(dataURL) {
     const nav = el("nav", { class: "chapters", "aria-label": "Chapters" });
     if (at.prev) nav.append(el("a", { rel: "prev", href: manuscriptHref({ work, chapter: at.prev.slug }) }, `← ${at.prev.title}`));
     if (at.next) nav.append(el("a", { rel: "next", href: manuscriptHref({ work, chapter: at.next.slug }) }, `${at.next.title} →`));
-    return { title: `${at.chapter.title} · ${at.work.label}`, nodes: [crumbs, text, nav] };
+    return { title: `${at.chapter.title} · ${at.work.label}`, nodes: [crumbs, besideCited(start, text, manifest.docGraph?.manuscripts, manifest), nav] };
   }
 
   function contents(work, manifest, crumbs) {

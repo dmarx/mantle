@@ -5,7 +5,7 @@ import duckdb
 import pyarrow.parquet as pq
 import pytest
 
-from mantle.neighbourhood import DEFAULTS, field_names, resolve_neighbourhood, write_marks
+from mantle.neighbourhood import DEFAULTS, field_names, resolve_cited, resolve_neighbourhood, write_marks
 
 RECORD = {"schemes": {
     "CLAIM": {"fields": {"status": {}}, "plain": {"weight": {}}, "references": {"rests_on": {}, "line": {}}},
@@ -211,3 +211,28 @@ def test_the_hover_is_a_field_a_format_filled_at_the_build_or_nothing(tmp_path) 
     assert "summary" not in rows["CLAIM-1"]
     # No hover needs nothing the page doesn't have.
     assert not write_marks(con, resolve(graph={"hover_by": None}), tmp_path)
+
+
+def cited(**config):
+    return resolve_cited(config, RECORD, {"CLAIM": {"summary"}}, {})
+
+
+def test_a_chapter_or_a_page_has_a_graph_only_when_it_asks() -> None:
+    assert cited(manuscripts={"dir": "m"}, pages={"account": {"root": "SEC-1"}}) == {"manuscripts": None, "pages": {}}
+    assert cited() == {"manuscripts": None, "pages": {}}
+    assert cited(manuscripts={"dir": "m", "graph": True})["manuscripts"] == DEFAULTS
+
+
+def test_what_it_asks_for_starts_from_the_site_s_graph_or_the_defaults_when_that_is_off() -> None:
+    out = cited(graph={"max_nodes": 20, "height": 200}, manuscripts={"graph": {"height": 500}},
+                pages={"a": {"root": "S", "graph": {"max_nodes": 0}}, "b": {"root": "S", "graph": False}})
+    assert out["manuscripts"] == {**DEFAULTS, "max_nodes": 20, "height": 500}
+    assert out["pages"] == {"a": {**DEFAULTS, "max_nodes": 0, "height": 200}}
+    assert cited(graph=False, manuscripts={"graph": True})["manuscripts"] == DEFAULTS
+
+
+def test_its_mistake_names_where_it_is() -> None:
+    with pytest.raises(ValueError, match=r"pages.account.graph: `nodes` is not a graph setting"):
+        cited(pages={"account": {"graph": {"nodes": 3}}})
+    with pytest.raises(ValueError, match=r"manuscripts.graph is a mapping of settings"):
+        cited(manuscripts={"graph": "yes"})
