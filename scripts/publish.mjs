@@ -21,7 +21,7 @@
 // --only writes (or checks) just the bindings it names, and sweeps orphans only from their directories,
 // sparing any file a binding it left out could write. --out writes under another directory, still reading
 // each binding's sources (a stub) from --root; each file's links are written for where it lands under
-// --root, so DIR/docs/x.md is byte for byte what --root/docs/x.md would be (ADR-034, dmarx/mantle#128).
+// --root, so DIR/docs/x.md is byte for byte what --root/docs/x.md would be (ADR-033, dmarx/mantle#128).
 // --preview (with --out) re-marks each GENERATED stamp as a preview, for a copy committed where no binding
 // writes, which luria's lint would otherwise report as an orphaned binding output.
 import { createRequire } from "node:module";
