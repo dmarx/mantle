@@ -29,7 +29,7 @@ import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
 import { withoutTitle } from "./core/compose.js";
-import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
+import { atFront, cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -122,7 +122,8 @@ async function renderPage({ name, term, path }, manifest) {
   const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
   // The composition's root title is the page's h1; one with no heading may write its own, or have none.
   const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
-  return { title: heading, nodes: [...source, article] };
+  // On the front page the link to its file is a footnote, after the page, not the first thing read.
+  return { title: heading, nodes: atFront(location.hash) ? [article, ...source] : [...source, article] };
 }
 
 // The front page when it is a file of the repository, its README unless views.yaml's `home` says
@@ -582,7 +583,8 @@ async function render() {
     else a.removeAttribute("aria-current");
   }
   main.dataset.part = part ?? "";
-  document.title = pageTitle(page.title, site);
+  // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
+  document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
   content.replaceChildren(...page.nodes);
   restoreFilter();
   hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));
