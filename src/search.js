@@ -1,6 +1,7 @@
 // src/search.js
 // Searching the index files over HTTP, by meaning (Blink8M: the
-// blink-8M static model, the default) or by keyword (BM25).
+// blink-8M static model, the default), by keyword (BM25), or both (hybrid:
+// the two rankings fused by rank, core/rank.js's fuse).
 // - vocab.json and centroids.bin once per visit;
 // - one 260-byte Range request per distinct query token (its table row);
 // - the probed clusters: probing every cluster (the default build has one)
@@ -17,6 +18,7 @@
 //   then one Range request per distinct query term, for the shard of
 //   bm25.bin holding its postings (`?s=<shard>`). It never needs
 //   clusters.bin, so a keyword search doesn't wait for that download.
+// - hybrid: what each of the two fetches, and nothing more.
 // A query's doc scores are kept (the last 20), so paging re-ranks without
 // rescoring.
 // Each range has a URL of its own (`?t=<id>`, `?c=<cluster>`): Chromium's
@@ -29,10 +31,10 @@
 import { once } from "./core/once.js";
 import { makeTokenizer } from "./core/wordpiece.js";
 import { probe, queryVector, rows, weight } from "./core/score.js";
-import { boost, docScores, graph, like, order, satisfying, within } from "./core/rank.js";
+import { boost, docScores, fuse, graph, like, order, satisfying, within } from "./core/rank.js";
 import { queryTerms, readShard, score as bm25Score, shardOf } from "./core/bm25.js";
 
-export const ENGINES = { blink8m: "Blink8M", bm25: "BM25" };
+export const ENGINES = { blink8m: "Blink8M", bm25: "BM25", hybrid: "Hybrid" };
 
 // `fetch` is the page's own unless a caller outside a browser passes one
 // (the record server, src/mcp/, reads a local build or a disk cache with it):
@@ -116,11 +118,18 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
   });
   async function keywordScores(q) {
     const ids = queryTerms(q);
-    if (!ids.length) return { ids, scores: null, exclude: null };
+    if (!ids.length) return { ids, held: [], scores: null, exclude: null };
     const meta = await bm25();
     const [lengths, found] = await Promise.all([bm25Lengths(),
       Promise.all(ids.map(async (t) => (await bm25Shard(shardOf(t, meta.shards))).get(t)))]);
-    return { ids, scores: bm25Score(found.filter(Boolean), lengths, meta), exclude: null };
+    return { ids, held: ids.filter((_, i) => found[i]), scores: bm25Score(found.filter(Boolean), lengths, meta), exclude: null };
+  }
+  // Both rankings of the whole record, fused before any filter, so a filter never changes the order of what it keeps.
+  // `ids` is what either engine could read of the query: Blink8M's token ids, and the terms some document holds.
+  async function hybridScores(q, nprobe) {
+    const [meaning, keyword] = await Promise.all([scoresFor("blink8m", q, null, nprobe), scoresFor("bm25", q, null, nprobe)]);
+    const found = [meaning.scores, keyword.scores].filter(Boolean);
+    return { ids: [...meaning.ids, ...keyword.held], scores: found.length ? fuse(found) : null, exclude: null };
   }
   const exhaustive = (nprobe) => nprobe >= manifest.clusters.length;
   const blocks = async (clusters, nprobe) => (await Promise.all(clusters.map((c) => cluster(c, exhaustive(nprobe))))).filter(Boolean);
@@ -129,7 +138,7 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
   function scoresFor(engine, q, likeCode, nprobe) {
     const key = JSON.stringify([engine, q, likeCode, nprobe]);
     if (!scored.has(key)) {
-      scored.set(key, engine === "bm25" ? keywordScores(q) : (async () => {
+      scored.set(key, engine === "bm25" ? keywordScores(q) : engine === "hybrid" ? hybridScores(q, nprobe) : (async () => {
         let ids = [];
         let v;
         let exclude = null;
@@ -156,15 +165,15 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
    * the values of each), only docs
    * within `hops` links of `near` (a code), and lifted by linked
    * neighbours' scores (`boost`: alpha). rank.js has the arithmetic.
-   * `engine` is "blink8m" (by meaning) or "bm25" (by keyword); `like` and
+   * `engine` is "blink8m" (by meaning), "bm25" (by keyword) or "hybrid" (both); `like` and
    * `boost` are Blink8M's: "similar" is a vector, and the boost was
    * evaluated on its scores only. For BM25, `ids` are the query's terms.
    */
   async function search({ engine = "blink8m", q = null, like: likeCode = null, filters = {}, boost: alpha = 0, near = null,
     hops = 2, page = 1, size = 10, nprobe = manifest.nprobe } = {}) {
     if (!Object.hasOwn(ENGINES, engine)) throw new Error(`no search engine \`${engine}\`; there are ${Object.keys(ENGINES).join(", ")}`);
-    if (engine === "bm25" && likeCode != null) throw new Error("\"similar to\" compares documents' vectors, so it is Blink8M's, not BM25's");
-    if (engine === "bm25" && alpha) throw new Error("lifting by links was evaluated on Blink8M's scores only, so BM25 doesn't offer it");
+    if (engine !== "blink8m" && likeCode != null) throw new Error(`"similar to" compares documents' vectors, so it is Blink8M's, not ${ENGINES[engine]}'s`);
+    if (engine !== "blink8m" && alpha) throw new Error(`lifting by links was evaluated on Blink8M's scores only, so ${ENGINES[engine]} doesn't offer it`);
     const t0 = performance.now();
     const before = { ...fetched };
     const { ids, scores, exclude } = await scoresFor(engine, q, likeCode, nprobe);

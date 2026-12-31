@@ -4,7 +4,7 @@
 // site's code as the page runs it (src/search.js over HTTP, from scripts/serve.mjs, which answers
 // as Pages does), and by the record server's `search` tool, from the build directory and from the
 // site's URL through the disk cache, cold and then offline. Codes, titles, scores and totals must be
-// equal, both engines. Without a built site the suite is skipped, and says so: CI's `site` job
+// equal, every engine. Without a built site the suite is skipped, and says so: CI's `site` job
 // builds one and runs it.
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,7 +43,7 @@ describe.skipIf(!BUILT)("the record server's search is the site's", () => {
     const others = schemes.filter((_, k) => scheme.includes(k)).slice(0, 2);
     const busiest = schemes[[...schemes.keys()].sort((a, b) => scheme.filter((x) => x === b).length - scheme.filter((x) => x === a).length)[0]];
     cases = [];
-    for (const engine of ["blink8m", "bm25"]) {
+    for (const engine of ["blink8m", "bm25", "hybrid"]) {
       for (const q of ["how a decision is recorded", "search by keyword", words.join(" ")]) {
         cases.push({ engine, query: q }, { engine, query: q, scheme: busiest }, { engine, query: q, page: 2 },
           { engine, query: q, near: seed, hops: 1 }, { engine, query: q, near: seed, hops: 2, scheme: busiest });
@@ -83,11 +83,13 @@ describe.skipIf(!BUILT)("the record server's search is the site's", () => {
     expect(await codesOf({ ...base, scheme: cases[1].scheme })).not.toBe(await codesOf(base));
     expect(await codesOf({ ...base, page: 2 })).not.toBe(await codesOf(base));
     expect(await scoresOf({ ...base, boost: true })).not.toBe(await scoresOf(base));
-    expect(await codesOf({ ...base, engine: "bm25" })).not.toBe(await codesOf(base));
+    const byKeyword = await codesOf({ ...base, engine: "bm25" });
+    expect(byKeyword).not.toBe(await codesOf(base));
+    expect([await codesOf(base), byKeyword]).not.toContain(await codesOf({ ...base, engine: "hybrid" }));
   });
 
   it("refuses what the page refuses, in the page's words", async () => {
-    for (const c of [{ engine: "bm25", query: "x", boost: true }, { engine: "bm25", like: cases.at(-1).like }, { query: "x", near: "NOPE-0" }]) {
+    for (const c of [{ engine: "bm25", query: "x", boost: true }, { engine: "hybrid", query: "x", boost: true }, { engine: "hybrid", like: cases.at(-1).like }, { engine: "bm25", like: cases.at(-1).like }, { query: "x", near: "NOPE-0" }]) {
       const why = await page.search(asPage(c)).then(() => null, (e) => e.message);
       expect(why, JSON.stringify(c)).toBeTruthy();
       await expect(fromDir.search(c)).rejects.toThrow(why);

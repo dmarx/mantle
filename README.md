@@ -14,7 +14,7 @@ has to satisfy: [ADR-001](record/decisions.d/ADR-001.md).
 published at <https://dmarx.github.io/mantle/> ([ADR-011](record/decisions.d/ADR-011.md)): a list for each
 kind of document, every document with its links both ways, graph views
 where the record declares chains or patterns, and search by meaning
-(Blink8M) and by keyword (BM25), all run in the visitor's browser.
+(Blink8M), by keyword (BM25) or both (hybrid), all run in the visitor's browser.
 
 ## Layout
 
@@ -96,7 +96,7 @@ gives the site's answers: the same rankings, the same filters, and links
 from both ends, including the inbound links no source file records. Its
 tools are:
 
-- `search`: by meaning (`blink8m`) or keyword (`bm25`), with the site's
+- `search`: by meaning (`blink8m`), keyword (`bm25`) or both (`hybrid`), with the site's
   `scheme`, `boost`, `near` and `hops`, `like`, and `page`;
 - `show`: a document's frontmatter and body;
 - `links`: a document's typed links, both ways;

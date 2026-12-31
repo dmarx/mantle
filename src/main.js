@@ -392,7 +392,7 @@ const bar = document.querySelector("#search");
 if (!SEARCH_INDEX) bar.hidden = true;
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
-const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword" };
+const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword", hybrid: "Search by meaning and keyword" };
 const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
 const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
@@ -431,7 +431,7 @@ const preloadIndex = () => startIndex().catch((error) => {
   showBusy();
   console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
 });
-barInput.addEventListener("focus", () => { if (barEngine.value === "blink8m") preloadIndex(); showBusy(); });
+barInput.addEventListener("focus", () => { if (barEngine.value !== "bm25") preloadIndex(); showBusy(); });
 barEngine.addEventListener("change", () => {
   const here = window.__mantle.route;
   if (here?.kind === "search" && (here.state.q || here.state.near)) {
@@ -460,6 +460,7 @@ async function renderSearch(state) {
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   const keyword = state.engine === "bm25";
+  const hybrid = state.engine === "hybrid" && !state.like;
   if (!keyword || state.like) preloadIndex();
   const s = await searcher();
   barInput.value = state.q;
@@ -473,7 +474,7 @@ async function renderSearch(state) {
   lift.addEventListener("change", () => go({ boost: lift.checked }));
   const liftLabel = el("label", { title: "A document gains 0.3 × the score of its best-scoring linked document" });
   liftLabel.append(lift, " Lift by links");
-  if (!keyword) options.append(liftLabel);
+  if (state.engine === "blink8m") options.append(liftLabel);
   if (state.near) {
     const hops = el("select", { "aria-label": "Links away" });
     hops.append(option("1", "1 link", state.hops === 1), option("2", "2 links", state.hops === 2));
@@ -487,6 +488,7 @@ async function renderSearch(state) {
   if (!state.q && !state.like) {
     const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
       : keyword ? "Type a query above: BM25 ranks the documents that contain its words (stemmed, so attach finds attached)."
+        : state.engine === "hybrid" ? "Type a query above: documents are ranked by meaning (Blink8M) and by keyword (BM25), and the two rankings merged."
         : "Type a query above: Blink8M matches it by meaning against every section of the record.";
     return { title: "Search", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
   }
@@ -498,7 +500,7 @@ async function renderSearch(state) {
     const li = el("li");
     const link = docLink(code);
     link.classList.add("code");
-    li.append(link, el("span", { class: "doc-title" }, title), " ", el("span", { class: "score", title: "similarity score" }, score.toFixed(3)), " ",
+    li.append(link, el("span", { class: "doc-title" }, title), " ", el("span", { class: "score", title: hybrid ? "sum of inverse ranks in the two searches" : "similarity score" }, score.toFixed(hybrid ? 4 : 3)), " ",
       el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
     list.append(li);
   }

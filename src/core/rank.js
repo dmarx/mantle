@@ -45,6 +45,17 @@ export function boost(scores, { indptr, nbrs }, alpha) {
   return out;
 }
 
+/** Several rankings as one, by reciprocal rank fusion: a doc scores the sum of 1 / (k + its rank) over the rankings
+ *  that hold it, so engines whose scores share no scale can be merged; unscored in all of them, it stays unscored.
+ *  Only the page has this one: k = 60 is the value experiments/static-search measured. */
+export function fuse(rankings, k = 60) {
+  const out = new Float64Array(rankings[0].length).fill(-Infinity);
+  for (const scores of rankings) {
+    order(scores).forEach((d, i) => { out[d] = (out[d] === -Infinity ? 0 : out[d]) + 1 / (k + 1 + i); });
+  }
+  return out;
+}
+
 /** A mask of the docs at most `hops` links from `start`, not including it. */
 export function within({ indptr, nbrs }, start, hops) {
   const seen = new Uint8Array(indptr.length - 1);
