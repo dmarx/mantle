@@ -28,6 +28,21 @@ def field_descriptions(record: dict) -> dict[str, dict[str, dict[str, str]]]:
     return out
 
 
+def field_labels(record: dict) -> dict[str, dict[str, str]]:
+    """What a document's page calls each field and relation: {scheme: {name: label}}. A plain field or a
+    relation goes by its declared label; a vocabulary field's label is its vocabulary's title ("Synthesis
+    statuses"), not the field's name, so it goes by its key in words, as does any name with no label."""
+    words = lambda name: name.replace("_", " ")
+    out = {}
+    for scheme, spec in record["schemes"].items():
+        names = {name: words(name) for name in spec.get("fields") or {}}
+        for kind in ("plain", "references"):
+            names.update({name: (d or {}).get("label") or words(name) for name, d in (spec.get(kind) or {}).items()})
+        if names:
+            out[scheme] = names
+    return out
+
+
 def value_meanings(record: dict) -> dict[str, dict]:
     """{fields: {scheme: {field: vocabulary}}, values: {vocabulary: {value: {text, label?, code?}}}}, for the
     values the record describes. `label` is there when it says something the value doesn't."""
