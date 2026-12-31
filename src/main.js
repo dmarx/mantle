@@ -20,9 +20,9 @@ import { renderViews } from "./browse-page.js";
 import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
 import { once } from "./core/once.js";
-import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
 import { documentGraph } from "./document-graph.js";
 import { nameNote, valueNotes } from "./field-note.js";
+import { linkHovers } from "./link-hover.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
@@ -104,7 +104,7 @@ async function hubStrip(route, manifest) {
   nav.append(el("span", { class: "rel" }, hub.label));
   for (const l of hub.links) {
     const current = l.href === here; // a chapter keeps "Read" live: it leads back to the contents
-    nav.append(el("a", { href: l.href, "data-hub": l.kind, ...(current ? { "aria-current": "page" } : {}) }, l.label));
+    nav.append(el("a", { href: l.href, "data-hub": l.kind, ...(l.kind === "doc" ? { "data-doc": l.label } : {}), ...(current ? { "aria-current": "page" } : {}) }, l.label));
   }
   return [nav];
 }
@@ -592,15 +592,13 @@ async function render() {
   scrollTo(0, 0);
 }
 
-// The hover text of the page's document links (views.yaml `hover`), read in one query after the
-// page is shown, so it never holds the page up. A site without `hover` reads nothing.
+// The hover text of links to documents (views.yaml `hover`; link-hover.js). That of the page's own is read
+// in one query after the page is shown, so it never holds the page up. A site without `hover` reads nothing.
+const links = once(() => linkHovers(async (query) => (await engine()).db.rows(query)));
 async function hovers(site, mine) {
-  const links = site?.hover ? hoverLinks(content) : [];
-  if (!links.length) return;
-  const { db } = await engine();
-  const rows = await db.rows(hoverQuery(links.map((a) => a.dataset.doc)));
-  if (mine === generation) applyHovers(links, rows);
-  main.dataset.hovers = String(rows.length);
+  if (!site?.hover) return;
+  const n = await (await links()).load(content);
+  if (mine === generation) main.dataset.hovers = String(n);
 }
 
 // A route's failure is shown only while it is still the route: one the reader has already left

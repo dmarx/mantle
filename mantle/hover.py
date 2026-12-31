@@ -1,6 +1,6 @@
 # mantle/hover.py
 """views.yaml's `hover`: the text a link to a document shows when the pointer
-rests on it, wherever prose links a code.
+rests on it, wherever a page links one: prose, a list, the sidebar, a note.
 
     hover: "{title}"                  # site-wide: a format over the document's fields
     schemes:

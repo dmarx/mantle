@@ -58,6 +58,7 @@ function onHover(node, html, delay) {
 function offer(node, label, html, { icon, open: gestures }) {
   if (gestures.includes("text-hover")) {
     for (const titled of [node, ...node.querySelectorAll("[title]")]) titled.removeAttribute("title"); // the note says more
+    node.dataset.noted = ""; // and more than a link's hover text (link-hover.js)
     onHover(node, html, 400); // longer: the pointer crosses text on its way elsewhere
   }
   if (!icon) return;
