@@ -7,7 +7,7 @@ tags:
 - product
 date: '2026-12-31'
 summary: >-
-  The session's stretch from a fresh critique of nucleation's front page to dmarx/mantle#132: 11 mantle pull requests (three session merges), four in luria, two in nucleation, and a procedural banner worked out over a day. Kept: every change checked on a real record against a known answer, delegated work briefed with the answer it had to reach, separate decisions kept separately addressable, and a merge checked by counting its tests. Not well: seven times I said luria or mantle lacked something it already had (the owner's earmark); twice I asked the owner to merge a pull request already merged; the banner drifted as I stacked mechanisms on a version the owner had called close; and a burn preview turned nucleation red for 22 minutes, its second fix never seen to pass. Recommends a needs-to-features index for luria, a search before any claim of absence, a fetch of every pull request a closing message names, and a named baseline for visual work.
+  The session's stretch from a fresh critique of nucleation's front page to dmarx/mantle#132: 11 mantle pull requests (four session merges), four in luria, two in nucleation, and a procedural banner worked out over a day. Kept: every change checked on a real record against a known answer, delegated work briefed with the answer it had to reach, separate decisions kept separately addressable, and a merge checked by counting its tests. Not well: seven times I said luria or mantle lacked something it already had (the owner's earmark); twice I asked the owner to merge a pull request already merged; the banner drifted as I stacked mechanisms on a version the owner had called close; and a burn preview turned nucleation red for 22 minutes, its second fix never seen to pass. Recommends a needs-to-features index for luria, a search before any claim of absence, a fetch of every pull request a closing message names, and a named baseline for visual work.
 reviews:
 - ADR-002
 - ADR-004
@@ -42,8 +42,8 @@ discussions:
 One stretch of the session, all on 2026-12-31: from the owner's request for a
 fresh critique of nucleation's front page to dmarx/mantle#132.
 
-- **mantle:** 11 pull requests, three of them session merges into `main`
-  (dmarx/mantle#122, [#127](https://github.com/dmarx/mantle/issues/127), [#130](https://github.com/dmarx/mantle/issues/130), then [#132](https://github.com/dmarx/mantle/issues/132) for a note).
+- **mantle:** 11 pull requests, four of them session merges into `main`
+  (dmarx/mantle#122, [#127](https://github.com/dmarx/mantle/issues/127), [#130](https://github.com/dmarx/mantle/issues/130) and [#132](https://github.com/dmarx/mantle/issues/132)).
   - Records shown as lists, the front page's title and width, content types
     for the local server, and fact labels.
   - Targeted publishing and burn previews ([ADR-033](../decisions.d/ADR-033.md), first stage of
@@ -123,7 +123,7 @@ reimplementing", note of 15:40). In this stretch:
    looked for only in nucleation.
 
 Each time I searched one file or one repository, found nothing, and stated
-the absence as fact. Five of the seven the owner caught; two I found myself
+the absence as fact. Four of the seven the owner caught (1, 5, 6 and 7); three I found myself
 while reading for something else. The cause in each case was the same: no
 route from a need ("report something missing", "time a program", "publish
 one file") to the feature that meets it. The bootloaders point at
