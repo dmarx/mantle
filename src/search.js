@@ -11,6 +11,8 @@
 // - codes.json (codes and schemes, for options and "similar to") with the
 //   index, and edges.bin (the record's links) the first time an option
 //   needs the graph.
+// - filters/<k>.json (each document's values of a field) the first time a
+//   search is filtered by it.
 // - BM25 (engine "bm25"): bm25.json and bm25-lengths.bin once per visit,
 //   then one Range request per distinct query term, for the shard of
 //   bm25.bin holding its postings (`?s=<shard>`). It never needs
@@ -27,7 +29,7 @@
 import { once } from "./core/once.js";
 import { makeTokenizer } from "./core/wordpiece.js";
 import { probe, queryVector, rows, weight } from "./core/score.js";
-import { boost, docScores, graph, like, order, within } from "./core/rank.js";
+import { boost, docScores, graph, like, order, satisfying, within } from "./core/rank.js";
 import { queryTerms, readShard, score as bm25Score, shardOf } from "./core/bm25.js";
 
 export const ENGINES = { blink8m: "Blink8M", bm25: "BM25" };
@@ -83,6 +85,23 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
   const docShard = (k) => memo(`d${k}`, () => json(`docs/${k}.json`));
   const codes = once(() => json("codes.json"));
   const lookup = once(async () => new Map((await codes()).codes.map((c, i) => [c, i])));
+  const offered = manifest.filters ?? [];
+  // A filter's held values and the positions of those picked; one the site doesn't offer is refused by name.
+  // A document's kind can always be asked for, offered or not: codes.json says it.
+  const pick = async (field, values) => {
+    if (field === "scheme") {
+      const c = await codes();
+      const at = values.map((v) => c.schemes.indexOf(v));
+      if (at.includes(-1)) throw new Error(`no scheme \`${values[at.indexOf(-1)]}\`; the record's are ${c.schemes.join(", ")}`);
+      return { held: c.scheme.map((k) => [k]), at };
+    }
+    const k = offered.findIndex((f) => f.field === field);
+    if (k < 0) throw new Error(`\`${field}\` is not a filter of this site's search${offered.length ? `; its filters are ${offered.map((f) => f.field).join(", ")}` : ", which has none"}`);
+    const at = values.map((v) => offered[k].values.findIndex((x) => x.value === v));
+    const stray = values[at.indexOf(-1)];
+    if (stray !== undefined) throw new Error(`no document has ${field} \`${stray}\`; there are ${offered[k].values.map((x) => x.value).join(", ")}`);
+    return { held: await memo(`f${k}`, () => json(`filters/${k}.json`)), at };
+  };
   const links = once(async () => graph(new Uint32Array(await get("edges.bin")), manifest.docs));
   const docOf = async (code) => {
     const d = (await lookup()).get(code);
@@ -133,14 +152,15 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
 
   /**
    * One page of every document ranked for a query (`q`) or for a document's
-   * own vectors (`like`: a code), optionally only one `scheme`, only docs
+   * own vectors (`like`: a code), optionally only those the `filters` keep ({field: [value, …]}: any of
+   * the values of each), only docs
    * within `hops` links of `near` (a code), and lifted by linked
    * neighbours' scores (`boost`: alpha). rank.js has the arithmetic.
    * `engine` is "blink8m" (by meaning) or "bm25" (by keyword); `like` and
    * `boost` are Blink8M's: "similar" is a vector, and the boost was
    * evaluated on its scores only. For BM25, `ids` are the query's terms.
    */
-  async function search({ engine = "blink8m", q = null, like: likeCode = null, scheme = null, boost: alpha = 0, near = null,
+  async function search({ engine = "blink8m", q = null, like: likeCode = null, filters = {}, boost: alpha = 0, near = null,
     hops = 2, page = 1, size = 10, nprobe = manifest.nprobe } = {}) {
     if (!Object.hasOwn(ENGINES, engine)) throw new Error(`no search engine \`${engine}\`; there are ${Object.keys(ENGINES).join(", ")}`);
     if (engine === "bm25" && likeCode != null) throw new Error("\"similar to\" compares documents' vectors, so it is Blink8M's, not BM25's");
@@ -154,12 +174,8 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
     if (scores) {
       const s = alpha ? boost(scores, await links(), alpha) : scores;
       let keep = null;
-      if (scheme) {
-        const c = await codes();
-        const k = c.schemes.indexOf(scheme);
-        if (k < 0) throw new Error(`no scheme \`${scheme}\``);
-        keep = Uint8Array.from(c.scheme, (x) => (x === k ? 1 : 0));
-      }
+      const asked = Object.entries(filters).filter(([, values]) => values.length);
+      if (asked.length) keep = satisfying(await Promise.all(asked.map(([field, values]) => pick(field, values))), manifest.docs);
       if (near) {
         const m = within(await links(), await docOf(near), hops);
         keep = keep ? keep.map((x, i) => x & m[i]) : m;
@@ -181,18 +197,10 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
     return (await docShard(Math.floor(d / manifest.docShard)))[d % manifest.docShard][1];
   }
 
-  /** The schemes and how many docs each has: [{scheme, n}]. */
-  async function schemes() {
-    const c = await codes();
-    const n = c.schemes.map(() => 0);
-    for (const k of c.scheme) n[k] += 1;
-    return c.schemes.map((scheme, k) => ({ scheme, n: n[k] }));
-  }
-
   /** Start every once-per-visit download now; onProgress(got, total) follows clusters.bin. */
   async function preload(onProgress) {
     if (onProgress) listeners.add(onProgress);
     await Promise.all([tokenizer(), centroids(), codes(), ...(exhaustive(manifest.nprobe) ? [whole()] : [])]);
   }
-  return { manifest, search, schemes, title, preload, fetched, indexBytes };
+  return { manifest, search, title, preload, fetched, indexBytes };
 }

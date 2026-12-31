@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf } from "../src/core/view.js";
+import { atFront, cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf, sourceHref } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -21,6 +21,42 @@ const LIT = {
 const DP = { ...LIT, name: "DP", scheme: "DP", n: 0, filters: [] };
 const manifest = { pageSize: 50, shardRows: 100, documentShards: 4, views: [LIT, DP] };
 const list = (patch) => ({ kind: "list", view: "LIT", sort: "number", dir: "asc", page: 1, filter: null, ...patch });
+
+describe("what the site opens on", () => {
+  const opens = (home, more = {}) => ({ ...manifest, ...more, home });
+
+  it("is a file of the repository, shown at the site's own address", () => {
+    const site = opens({ kind: "file", path: "README.md", images: [] }, { docs: { scheme: "DOC", home: "DOC-001" } });
+    for (const hash of ["", "#/", "#"]) expect(parseRoute(hash, site)).toEqual({ kind: "home", path: "README.md" });
+    expect(partOf(parseRoute("", site), site)).toBe(null);
+    expect(parseRoute("#/list", site)).toEqual({ kind: "views" });
+    expect(parseRoute("#/docs", site)).toEqual({ kind: "doc", code: "DOC-001" });
+  });
+
+  it("is any of its routes", () => {
+    expect(parseRoute("", opens({ kind: "route", route: "/list" }))).toEqual({ kind: "views" });
+    expect(parseRoute("#/", opens({ kind: "route", route: "/doc/ADR-001" }))).toEqual({ kind: "doc", code: "ADR-001" });
+  });
+
+  it("is the site's own address, whatever it opens on", () => {
+    for (const hash of ["", "#", "#/", "#/?x=1"]) expect(atFront(hash)).toBe(true);
+    for (const hash of ["#/list", "#/page/home", "#/doc/ADR-001"]) expect(atFront(hash)).toBe(false);
+  });
+
+  it("is titled by the site alone", () => {
+    expect(pageTitle("", { site: { title: "Nucleation" } })).toBe("Nucleation");
+    expect(pageTitle("Browse", { site: { title: "Nucleation" } })).toBe("Browse · Nucleation");
+  });
+});
+
+describe("where a page's file is", () => {
+  it("is where the repository shows it, or nowhere", () => {
+    const site = { repository: { source: "https://github.com/o/r/blob/HEAD/" } };
+    expect(sourceHref("record/a d/ADR-001.md", site)).toBe("https://github.com/o/r/blob/HEAD/record/a%20d/ADR-001.md");
+    expect(sourceHref("record/ADR-001.md", {})).toBe(null);
+    expect(sourceHref("", site)).toBe(null);
+  });
+});
 
 describe("a site with docs", () => {
   const withDocs = () => ({ ...manifest, docs: { scheme: "DOC", home: "DOC-001", sourceUrl: "", paths: {} } });

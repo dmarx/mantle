@@ -81,25 +81,32 @@ export function viewNamed(manifest, name) {
  */
 /**
  * Which part of the site a route is in: "docs" for a document of the docs scheme (views.yaml `docs`),
- * "record" for any other page of the record, and null for a search, which reads both.
+ * "record" for any other page of the record, and null for a search, which reads both, and the front page.
  */
 export function partOf(route, manifest) {
-  if (route.kind === "search") return null;
+  if (route.kind === "search" || route.kind === "home") return null;
   const scheme = manifest.docs?.scheme;
   return scheme && route.kind === "doc" && route.code.startsWith(`${scheme}-`) ? "docs" : "record";
 }
 
+/** Whether `hash` is the site's own address, `#/`, which shows what views.yaml's `home` names (ADR-031). */
+export const atFront = (hash) => (hash.replace(/^#/, "") || "/").split("?")[0] === "/";
+
 export function parseRoute(hash, manifest) {
-  // A site with docs (views.yaml `docs`) opens on their home; the record's lists are `#/list`.
-  const raw = hash.replace(/^#/, "") || (manifest.docs ? "/docs" : "/list");
+  // What the site opens on is views.yaml's `home` (ADR-031): a file, shown at `#/`, or one of the routes below.
+  let raw = hash.replace(/^#/, "") || "/";
+  if (raw.split("?")[0] === "/") {
+    if (manifest.home?.kind === "file") return { kind: "home", path: manifest.home.path };
+    raw = manifest.home?.route ?? (manifest.docs ? "/docs" : "/list");
+  }
   const [path, query = ""] = raw.split("?");
-  if (path === "/docs" || (path === "/" && manifest.docs)) {
+  if (path === "/docs") {
     if (!manifest.docs) throw new Error("this site has no docs: its views.yaml names no `docs`");
     return { kind: "doc", code: manifest.docs.home };
   }
   const doc = path.match(/^\/doc\/(.+)$/);
   if (doc) return { kind: "doc", code: decodeURIComponent(doc[1]) };
-  if (path === "/list" || path === "/") return { kind: "views" };
+  if (path === "/list") return { kind: "views" };
   const term = parseTermRoute(path, query, manifest);
   if (term) return term;
   const manuscript = parseManuscriptRoute(path); // checked against the published works by the page (ADR-023)
@@ -250,4 +257,8 @@ export function docLayout(view, frontmatter, scheme) {
 
 // The record's own name for the site (luria's site.title), or mantle's.
 export const siteTitle = (manifest) => manifest?.site?.title || "mantle";
-export const pageTitle = (title, manifest) => `${title} · ${siteTitle(manifest)}`;
+/** The tab's title; the front page's is the site's own. */
+export const pageTitle = (title, manifest) => (title ? `${title} · ` : "") + siteTitle(manifest);
+
+/** Where the repository shows the file at `path` (views.yaml `repository`), or null when it has nowhere or there is no file. */
+export const sourceHref = (path, manifest) => (path && manifest.repository ? manifest.repository.source + path.split("/").map(encodeURIComponent).join("/") : null);

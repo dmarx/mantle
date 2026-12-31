@@ -34,6 +34,8 @@ export function toolsFor(record) {
         engine: { type: "string", enum: ["blink8m", "bm25"], description: "blink8m: by meaning (default). bm25: by keyword." },
         like: code("A document's code: rank documents by similarity to it (Blink8M)."),
         scheme: code("Only documents of this scheme (ADR, CLAIM, …); `list` names them."),
+        filters: { type: "object", description: "Only documents these keep, as {\"scheme\": [\"CLAIM\", \"ARG\"], \"status\": [\"Active\"]}: any of the values of each. "
+          + "The fields are the site's (`scheme`, and those its views.yaml names); one it doesn't offer is refused with those it does." },
         boost: { type: "boolean", description: "Lift by links (Blink8M only)." },
         near: code("A document's code: only documents within `hops` links of it."),
         hops: { type: "integer", enum: [1, 2], description: "How many links from `near` (default 2)." },

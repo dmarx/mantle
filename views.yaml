@@ -37,15 +37,61 @@ fields:
     display: pill
     palette: categorical
 # Optional: the text a link to a document shows when the pointer rests on
-# it, wherever prose links a code (mantle/hover.py). A format over the
+# it, wherever a page links one (mantle/hover.py). A format over the
 # document's fields: the export's columns (`code`, `title`, `status`,
 # `date`, `number`, `scheme`) or any frontmatter field (`{summary}`). A
 # scheme may give its own under `schemes`, or `hover: null` for none.
 # Without it, links show no hover text.
 hover: "{title}"
+# Optional: the notes that say what a field, a relation or a value means, in
+# the record's own words (ADR-030). Shown by default; `notes: false` shows
+# none. Three settings, each optional:
+#   show: true or false
+#   icon: true or false, the small "i" beside what is described
+#   open: what opens a note: any of icon-click, icon-hover, text-hover
+# Give them under `notes` for all; under `fields`, `relations` or `values`
+# for one kind; under `infobox` (a document's facts), `sidebar` (its
+# relations), `headers` (a list's column headers) or `cells` (a list's rows)
+# for one place; or under a kind inside a place. The narrowest wins, and
+# `true` or `false` alone is short for `show`. The defaults, written out:
+# notes:
+#   icon: true
+#   open: [icon-click, icon-hover]
+#   cells: {icon: false, open: [text-hover]}
+# Some others: `values: false` (no notes on values), `headers: false`,
+# `infobox: {values: {icon: false}}` (rest on a value to read it). A touch
+# screen or a keyboard opens a note only by `icon-click`.
+# Optional: the graph on a document's page, of the document and what it is
+# linked to (ADR-029). Drawn by default; `graph: false` draws none, and a
+# scheme may give the keys that differ for its own pages, or `false`,
+# under `schemes`. mantle/neighbourhood.py says what each key means and what
+# it is by default: how many documents are shown (`max_nodes`, `min_nodes`),
+# which relations don't count (`hide_relations`), what a node's label,
+# hover text, colour and size are read from (`label_by`, `hover_by`,
+# `color_by`, `size_by`; `hover_by` may be a format, as "{title} ({status})",
+# or null for no hover text), and the look (`colors`, `palette`, `sizes`, `height`,
+# `label_length`), and what a reader gets in an Options menu: sliders
+# (`controls`), and a list of fields to shape by (`shape_by`), each value of
+# the one picked having a mark that every node holding it wears. `legend`
+# sets the key under it, which says what the colours and marks mean.
+graph:
+  color_by: scheme
+  colors: {ADR: "#4e79a7", DP: "#b07aa1", RETRO: "#59a14f", POSTMORTEM: "#e15759", SOP: "#f28e2b", TAG: "#9c755f"}
+  size_by: links
+  controls: [label_length, node_size, edge_curvature]
 # Optional: the site's title, shown in its bar and its tab. Without it, the
 # record's (luria's `site.title` before 3.0, else the repository's name).
 # title: mantle
+# Optional: what the site opens on (ADR-031): a markdown file by its path,
+# `{page: NAME}` (one of `pages`; with `term: VALUE` for a page per term),
+# `{document: CODE}`, or `browse`, the list of everything. Without it, the
+# docs' home on a site with `docs`, else the README.
+# home: README.md
+# Optional: where the record's files are kept, for the link in the bar and
+# each page's link to its own file. Without it, the checkout's `origin` when
+# that is on GitHub; `false` gives no links. `mantle/repository.py` has the
+# longer form, for elsewhere.
+# repository: https://github.com/OWNER/REPO
 # The site's own palettes, by name; mantle ships none.
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
@@ -80,10 +126,13 @@ files:
 # `[summary]`; `[]` reads title and body alone.
 # search:
 #   fields: [summary]
+# `filters` names the fields a reader can filter results by, several values
+# at a time (ADR-032). Without it, `[scheme]`, the kind of document.
+#   filters: [scheme, status, tags]
 
 # `docs`: the record's documents that are the site's documentation, kept
 # apart from the record (docs_part.py). The site opens on `home`, a page of
-# them; the nav has a Docs and a Record part, and Record's lists leave the
+# them, unless the site's own `home` says otherwise; the nav has a Docs and a Record part, and Record's lists leave the
 # docs out. A docs page reads as a page: no facts, no relations. With
 # `source_url`, a link in one to a file the site does not publish opens
 # where the repository shows it. This record has no docs.
@@ -161,7 +210,8 @@ files:
 # one of the site's routes (`#/page/...`) against it.
 # `pages`: compositions the site shows at `#/page/NAME`, or once per term at
 # `#/page/NAME/TERM` with `each:`, laid out when the site is built and
-# written to no file (ADR-026). They take `root`, `each` and `title`.
+# written to no file (ADR-026). They take `root`, `each`, `title`, and `list`,
+# how Browse lists the terms: `lines` (a line each), `inline` or `none`.
 # pages:
 #   backlog:
 #     root: SEC-010

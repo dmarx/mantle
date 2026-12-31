@@ -30,7 +30,8 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle.search.corpus import Doc, chunks, edges_of, load
-from mantle.search_fields import DEFAULT, resolve_search
+from mantle.search.filters import write_filters
+from mantle.search_fields import DEFAULT, FILTERS, resolve_filters, resolve_search
 from mantle.search.encoder import StaticEncoder
 from mantle.search.ivf import build
 from mantle.search.layout import write
@@ -57,17 +58,19 @@ def write_corpus(docs: list[Doc], path: Path) -> None:
     logger.info(f"{len(rows)} docs -> {path}")
 
 
-def search_fields(db: Path, views: str | None, meta: str | None) -> list[str]:
+def search_fields(db: Path, views: str | None, meta: str | None) -> tuple[list[str], list[str], dict]:
+    """The fields read, the fields filtered by, and the record's schemes."""
     if views is None:
-        return list(DEFAULT)
+        return list(DEFAULT), list(FILTERS), {"schemes": {}}
     if meta is None:
         raise ValueError("--views needs --meta: a search field is checked against the record's schemes")
     con = duckdb.connect()
     con.execute("INSTALL sqlite; LOAD sqlite")
     con.execute(f"ATTACH '{db.resolve()}' AS s (TYPE sqlite, READ_ONLY)")
     carried = {f for (f,) in con.execute("SELECT DISTINCT field FROM s.fields").fetchall()}
-    return resolve_search(OmegaConf.to_container(OmegaConf.load(views)) or {},
-                          json.loads(Path(meta).read_text(encoding="utf-8")), carried)
+    config = OmegaConf.to_container(OmegaConf.load(views)) or {}
+    record = json.loads(Path(meta).read_text(encoding="utf-8"))
+    return resolve_search(config, record, carried), resolve_filters(config, record, carried), record
 
 
 def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", models: str = str(MODELS_DIR),
@@ -79,7 +82,7 @@ def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", m
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
-    fields = search_fields(Path(db), views, meta)
+    fields, filters, record = search_fields(Path(db), views, meta)
     logger.info(f"search reads title, {', '.join(fields) + ', ' if fields else ''}body")
     docs = load(Path(db), fields)
     write_corpus(docs, Path(corpus))  # for scripts/build-bm25.mjs, run after this
@@ -100,6 +103,7 @@ def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", m
             "tokenizer": {"unk": model["unk_token"], "unkId": model["vocab"][model["unk_token"]],
                           "prefix": model["continuing_subword_prefix"], "maxChars": model["max_input_chars_per_word"]}}
     manifest = write(target, index, enc.table, [(d.code, d.title) for d in docs], info)
+    manifest["filters"] = write_filters(target, Path(db), [(d.code, d.scheme) for d in docs], filters, record)
     write_graph(target, Path(db), docs, manifest)
     (target / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False))
     sizes = {p.name: p.stat().st_size for p in target.iterdir() if p.is_file()}

@@ -7,6 +7,7 @@
 // (src/core/references.js).
 //
 //   node scripts/publish.mjs --data site/data --root PATH/TO/record [--check | --parity]
+//       [--only BINDING[,BINDING...]] [--out DIR]
 //
 // Each file starts with a stamp naming the binding and its root, so a reader
 // knows not to edit it and where its text lives. Without a flag it writes
@@ -16,6 +17,13 @@
 // luria retired the command. --parity compares the same way below each
 // side's first-line GENERATED stamp, which is how a file luria still writes
 // is checked against the one mantle would (ADR-010 point 4).
+//
+// --only writes (or checks) just the bindings it names, and sweeps orphans only from their directories,
+// sparing any file a binding it left out could write. --out writes under another directory, still reading
+// each binding's sources (a stub) from --root; each file's links are written for where it lands under
+// --root, so DIR/docs/x.md is byte for byte what --root/docs/x.md would be (ADR-033, dmarx/mantle#128).
+// --preview (with --out) re-marks each GENERATED stamp as a preview, for a copy committed where no binding
+// writes, which luria's lint would otherwise report as an orphaned binding output.
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -117,10 +125,12 @@ function linking(con, publication) {
  */
 export function composed(con, publication, { root, output = null, term = null }) {
   const { paths, published, targets } = linking(con, publication);
-  const frame = output ? { output, paths, published, site: publication.site ?? null } : null;
+  // A page's codes are left for the page to route; its other links and its images are written from the
+  // repository's root, since its passages are kept in folders of their own.
+  const frame = output ? { output, paths, published, site: publication.site ?? null } : { output: "", paths: new Map() };
   const link = (code) => (output ? relativePath(dirname(output) === "." ? "" : dirname(output), targets.get(code))
     : `#/doc/${encodeURIComponent(code)}`);
-  const linked = (text, source) => (frame ? rebase(text, { ...frame, source: source ?? output }) : text);
+  const linked = (text, source) => rebase(text, { ...frame, source: source ?? output ?? "" });
   const entry = (code) => {
     const [row] = rowsOf(con, `SELECT code, title, frontmatter, body FROM docs WHERE code = ${literal(code)}`);
     if (!row) return null;
@@ -138,7 +148,7 @@ export function composed(con, publication, { root, output = null, term = null })
       const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL")
         .replace(/:vocabulary\b/g, t?.vocabulary ? literal(t.vocabulary) : "NULL");
       // A row's text from a document (a transcluded section) links from that document: its `path` column.
-      const rows = rowsOf(con, sql).map((r) => (frame && r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
+      const rows = rowsOf(con, sql).map((r) => (r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
         [k, typeof v === "string" && k !== "path" ? rebase(v, { ...frame, source: r.path }) : v])) : r));
       return linked(sqlLayout(q, rows));
     }
@@ -283,12 +293,106 @@ export function belowStamp(text) {
   return lines.slice(lines[1] === "" ? 2 : 1).join("\n");
 }
 
+/**
+ * The bindings `only` names (a comma list, as `--only` takes it), in views.yaml's order; every binding when
+ * `only` is absent. A name views.yaml does not bind is refused with the names it does (DP-007).
+ */
+export function selected(files, only) {
+  if (only === undefined || only === null) return files;
+  const names = only.split(",").map((n) => n.trim()).filter(Boolean);
+  if (!names.length) throw new Error(`--only names no binding; the bindings are ${files.map((f) => f.name).join(", ")}`);
+  const known = new Set(files.map((f) => f.name));
+  const unknown = names.filter((n) => !known.has(n));
+  if (unknown.length) {
+    throw new Error(`--only: ${unknown.map((n) => `\`${n}\``).join(", ")} is not a binding views.yaml's \`files\` ` +
+      `names; the bindings are ${files.map((f) => f.name).join(", ")}`);
+  }
+  return files.filter((f) => names.includes(f.name));
+}
+
+const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Whether binding `file` could write `path`, known from the binding alone: its own file, a page per value or
+ * term in its directory, or a book in a journal's. A `documents` binding's files are its documents' to name,
+ * so it claims none here; the caller adds the ones placed. What a binding not selected by `--only` claims is
+ * spared from the selected bindings' sweep.
+ */
+export function claims(file, path) {
+  if (file.layout === "journal-book") return path.startsWith(`${file.output}/`) && !path.slice(file.output.length + 1).includes("/");
+  if (!file.output) return false;
+  if (!file.output.includes("{term}")) return path === file.output;
+  return new RegExp(`^${file.output.split("{term}").map(escaped).join("[^/]+")}$`).test(path);
+}
+
+/**
+ * `text` as a preview: each line luria's lint reads as a generated page's stamp (a line opening
+ * `<!-- GENERATED` or `*Generated`, luria/stamps.py) is re-marked `PREVIEW, not kept`, so a preview committed
+ * where no binding writes is not reported as a binding's orphan. Only the marker moves; every other byte stays.
+ */
+export function previewed(text) {
+  return text.replace(/^<!-- GENERATED\b/gm, "<!-- PREVIEW, not kept: GENERATED")
+    .replace(/^\*Generated\b/gm, "*(Preview, not kept.) Generated");
+}
+
+/**
+ * Write, or check, each binding's files (`all`: [[binding, outputs]]) into `out`, or into `root` when no
+ * `out` is given, sweeping each binding's orphans from there. `others` are the bindings `--only` left out:
+ * a file one of them could write is not the selected ones' to sweep. Returns how many files are stale.
+ */
+export function apply(all, { root, out = null, check = false, parity = false, preview = false, others = [], log = console.log }) {
+  const target = out ?? root;
+  let stale = 0;
+  const written = all.flatMap(([, outs]) => outs.map((o) => o.output));
+  for (const [file, outs] of all) {
+    for (const gone of orphans(target, file, written).filter((f) => !others.some((o) => claims(o, f)))) {
+      if (!check && !parity) {
+        unlinkSync(join(target, gone));
+        log(`publish: ${gone} removed: ${file.name} writes no page for it`);
+      } else {
+        stale += 1;
+        log(`publish: ${gone} is in ${file.name}'s directory, and ${file.name} writes no page for it`);
+      }
+    }
+    for (const o of outs) {
+      const path = join(target, o.output);
+      const onDisk = existsSync(path) ? readFileSync(path, "utf8") : null;
+      const text = parity ? belowStamp(o.text) : preview ? previewed(o.text) : o.text;
+      const before = parity && onDisk !== null ? belowStamp(onDisk) : onDisk;
+      if (!check && !parity) {
+        if (before !== text) {
+          mkdirSync(dirname(path), { recursive: true });
+          writeFileSync(path, text);
+        }
+        log(`publish: ${o.output} ${before === text ? "unchanged" : "written"} (${file.name})`);
+        continue;
+      }
+      if (before === text) {
+        log(`publish: ${o.output} is current (${file.name})`);
+        continue;
+      }
+      stale += 1;
+      const a = (before ?? "").split("\n");
+      const b = text.split("\n");
+      const at = a.findIndex((line, i) => line !== b[i]);
+      const first = at < 0 ? Math.min(a.length, b.length) : at;
+      log(`publish: ${o.output} differs from what ${file.name} writes, from line ${first + 1}:`);
+      for (let i = first; i < Math.min(first + 6, Math.max(a.length, b.length)); i += 1) {
+        log(`  on disk: ${a[i] ?? "(end)"}\n  written: ${b[i] ?? "(end)"}`);
+      }
+    }
+  }
+  return stale;
+}
+
 async function main() {
   const { values } = parseArgs({ options: { data: { type: "string", default: "site/data" },
     root: { type: "string" }, check: { type: "boolean", default: false },
-    parity: { type: "boolean", default: false }, pages: { type: "string" } } });
+    parity: { type: "boolean", default: false }, pages: { type: "string" },
+    only: { type: "string" }, out: { type: "string" }, preview: { type: "boolean", default: false } } });
   const { publication = { files: [], queries: {} } } = JSON.parse(readFileSync(join(values.data, "manifest.json"), "utf8"));
   if (values.pages) {
+    if (values.only || values.out) throw new Error("--only and --out select among views.yaml's `files`; --pages writes the site's pages, all of them");
     // The site's pages (ADR-026): each composition laid out here, at build time, and fetched by the page.
     const con = await open(values.data, publication.vocabularies, publication.tables);
     const out = pages(con, publication);
@@ -299,53 +403,24 @@ async function main() {
     console.log(`publish: ${out.length} page(s) written to ${values.pages}`);
     return;
   }
-  if (!values.root) throw new Error("--root names the record the files are written into");
+  if (!values.root) throw new Error("--root names the record the files are read from, and written into unless --out says otherwise");
   if (!publication?.files?.length) {
     console.log("publish: views.yaml binds no files; nothing to write");
     return;
   }
+  if (values.preview && !values.out) throw new Error("--preview re-marks the files it writes as not kept, so it writes them under --out, never into --root");
+  const chosen = selected(publication.files, values.only);
   const con = await open(values.data, publication.vocabularies, publication.tables);
-  let stale = 0;
-  const all = publication.files.map((file) => [file, outputs(con, publication, file, values.root)]);
-  const written = all.flatMap(([, outs]) => outs.map((o) => o.output));
-  for (const [file, outs] of all) {
-    for (const gone of orphans(values.root, file, written)) {
-      if (!values.check && !values.parity) {
-        unlinkSync(join(values.root, gone));
-        console.log(`publish: ${gone} removed: ${file.name} writes no page for it`);
-      } else {
-        stale += 1;
-        console.log(`publish: ${gone} is in ${file.name}'s directory, and ${file.name} writes no page for it`);
-      }
-    }
-    for (const out of outs) {
-      const path = join(values.root, out.output);
-      const onDisk = existsSync(path) ? readFileSync(path, "utf8") : null;
-      const text = values.parity ? belowStamp(out.text) : out.text;
-      const before = values.parity && onDisk !== null ? belowStamp(onDisk) : onDisk;
-      if (!values.check && !values.parity) {
-        if (before !== text) {
-          mkdirSync(dirname(path), { recursive: true });
-          writeFileSync(path, text);
-        }
-        console.log(`publish: ${out.output} ${before === text ? "unchanged" : "written"} (${file.name})`);
-        continue;
-      }
-      if (before === text) {
-        console.log(`publish: ${out.output} is current (${file.name})`);
-        continue;
-      }
-      stale += 1;
-      const a = (before ?? "").split("\n");
-      const b = text.split("\n");
-      const at = a.findIndex((line, i) => line !== b[i]);
-      const first = at < 0 ? Math.min(a.length, b.length) : at;
-      console.log(`publish: ${out.output} differs from what ${file.name} writes, from line ${first + 1}:`);
-      for (let i = first; i < Math.min(first + 6, Math.max(a.length, b.length)); i += 1) {
-        console.log(`  on disk: ${a[i] ?? "(end)"}\n  written: ${b[i] ?? "(end)"}`);
-      }
-    }
-  }
+  // Outputs are laid out for where each lands under --root, so a file written under --out reads, link for
+  // link, as the one --root would get: --out moves the tree, not the frame.
+  const all = chosen.map((file) => [file, outputs(con, publication, file, values.root)]);
+  const others = publication.files.filter((f) => !chosen.includes(f));
+  if (others.some((f) => f.layout === "documents")) publication.placed ??= placed(con, publication);
+  const placedElsewhere = (publication.placed ?? []).filter((p) => others.includes(p.binding)).map((p) => p.output);
+  const spare = others.length ? [...others, ...placedElsewhere.map((output) => ({ output }))] : [];
+  if (values.only) console.log(`publish: only ${chosen.map((f) => f.name).join(", ")} (${chosen.length} of ${publication.files.length} bindings)`);
+  const stale = apply(all, { root: values.root, out: values.out ?? null, check: values.check, parity: values.parity,
+    preview: values.preview, others: spare });
   process.exit(stale ? 1 : 0);
 }
 

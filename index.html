@@ -74,7 +74,7 @@
     table { border-collapse: collapse; width: 100%; font-size: .95rem; }
     th, td { border-bottom: 1px solid var(--rule); padding: .55rem .6rem; text-align: left; vertical-align: top; }
     th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-    th a { color: inherit; text-decoration: none; } th[aria-sort=ascending] a::after { content: " ↑"; } th[aria-sort=descending] a::after { content: " ↓"; }
+    th a { color: inherit; text-decoration: none; } th[aria-sort=ascending] a[data-sort]::after { content: " ↑"; } th[aria-sort=descending] a[data-sort]::after { content: " ↓"; }
     tbody tr:hover { background: var(--panel); }
     td.code { white-space: nowrap; }
     tbody td a { text-decoration: none; } tbody td a:hover { text-decoration: underline; }
@@ -122,6 +122,8 @@
        list of links can be read without reaching the end of the text first. */
     .doc aside { position: sticky; top: 5rem; max-height: calc(100dvh - 6rem); overflow-y: auto; overscroll-behavior: contain;
       font-size: .9rem; display: flex; flex-direction: column; gap: 1.25rem; padding-right: .5rem; }
+    /* The title is the reading column's, so the graph and links start beside it, level with its first line. */
+    @media (min-width: 56.01rem) { .doc aside { margin-top: 1.5rem; } }
     .doc aside h2 { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .4rem; }
     .doc aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .45rem; }
     .doc aside .rel { display: block; font-size: .75rem; color: var(--muted); }
@@ -130,6 +132,22 @@
     .facts { margin: 0 0 1.5rem; padding: .9rem 1.1rem; background: var(--panel); border-radius: var(--radius); border-left: 3px solid var(--accent); font-size: .92rem; }
     .facts dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
     .facts dd { margin: 0 0 .6rem; } .facts dd:last-child { margin-bottom: 0; }
+    /* A described name's or value's "i", and the note it opens (field-note.js). The button is larger than
+       it looks, so a finger finds it. */
+    .note-mark { box-sizing: border-box; width: 1.15em; height: 1.15em; min-width: 14px; min-height: 14px; padding: 1px 0 0; margin-left: .45em;
+      border: 1px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font: italic 600 .7rem/1 var(--serif);
+      text-transform: none; letter-spacing: 0; vertical-align: middle; position: relative; top: -.1em; display: inline-grid; place-items: center; cursor: help; }
+    .note-mark::before { content: ""; position: absolute; inset: -6px; }
+    .note-mark:hover, .note-mark[aria-expanded=true] { background: none; border-color: currentColor; color: var(--link); }
+    button.note-mark { cursor: pointer; }
+    .described { white-space: nowrap; } .described > :first-child { white-space: normal; }
+    .described:has(.pill) + .described { margin-inline-start: .5rem; }
+    .field-note { white-space: normal; position: fixed; inset: auto; margin: 0; box-sizing: border-box; width: max-content; max-width: min(24rem, calc(100vw - 16px));
+      max-height: calc(100dvh - 16px); overflow-y: auto; padding: .6rem .8rem; border: 1px solid var(--rule); border-radius: var(--radius);
+      background: var(--panel); color: var(--ink); box-shadow: 0 4px 16px rgb(0 0 0 / .18); font: 400 .875rem/1.5 var(--sans);
+      text-align: left; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+    .link-hover { pointer-events: none; padding: .35rem .6rem; line-height: 1.4; }
+    .field-note a { color: var(--link); text-decoration: underline; }
     .body { font: 1.0625rem/1.65 var(--serif); max-width: var(--measure); }
     .body h2, .body h3 { font-family: var(--sans); }
     .body h2 { font-size: 1.2rem; border-bottom: 1px solid var(--rule); padding-bottom: .25rem; }
@@ -153,6 +171,28 @@
     nav.chapters a[rel=next] { margin-left: auto; text-align: right; }
     ol.contents { line-height: 1.9; max-width: var(--measure); }
     ul.manuscripts { list-style: none; padding: 0; line-height: 1.9; }
+    ul.pages { list-style: none; padding: 0; line-height: 1.9; } ul.pages ul { list-style: none; padding-left: 1.25rem; margin: 0 0 .75rem; }
+    /* The page's file in the repository, at the end of its first line. */
+    .source-link { font-size: .85rem; color: var(--muted); text-decoration: none; } .source-link:hover { text-decoration: underline; }
+    .crumbs .source-link { float: right; margin-left: 1rem; }
+    article + .source-link { display: block; margin-top: 2.5rem; padding-top: .75rem; border-top: 1px solid var(--rule); max-width: var(--measure); }
+    main[data-front] .body, main[data-front] article + .source-link { margin-inline: auto; }
+    .body.page table { width: 100%; } /* a page's tables share its measure, so a run of them lines up */
+    ol.records { margin: .2rem 0 0; padding: 0; list-style: none; } ol.records li { margin-bottom: .45rem; } /* its own values number it */
+    .record-meta { color: var(--muted); font: .82rem var(--sans); white-space: nowrap; }
+    .body img { max-width: 100%; height: auto; } .body [align=center] { text-align: center; } .body [align=center] table { margin-inline: auto; }
+    .body hr { border: 0; border-top: 1px solid var(--rule); margin: 1.5rem 0; }
+    /* Search's filters: menus of values to tick. */
+    details.filter { position: relative; font-size: .9rem; }
+    details.filter summary { cursor: pointer; border: 1px solid var(--rule); border-radius: var(--radius); padding: .3rem .55rem; }
+    details.filter.on summary { border-color: var(--link); color: var(--link); }
+    details.filter .values { position: absolute; z-index: 2; top: calc(100% + .25rem); left: 0; width: max-content; min-width: 100%; max-width: min(24rem, calc(100vw - 2.5rem));
+      box-sizing: border-box; padding: .5rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: 0 6px 20px rgb(0 0 0 / .15); }
+    details.filter input[type=search] { width: 100%; box-sizing: border-box; margin-bottom: .4rem; }
+    details.filter ul { list-style: none; margin: 0 0 .4rem; padding: 0; max-height: min(20rem, 50vh); overflow-y: auto; }
+    details.filter label { display: flex; gap: .5rem; align-items: baseline; padding: .2rem .3rem; cursor: pointer; } details.filter label:hover { background: var(--panel); }
+    details.filter label .muted { margin-left: auto; padding-left: 1rem; }
+    details.filter .clear { padding: .15rem .5rem; font-size: .85rem; } details.filter .clear:disabled { opacity: .4; cursor: default; }
     ol.results { padding-left: 0; list-style: none; }
     ol.results li { padding: .6rem 0; border-bottom: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: .25rem .6rem; align-items: baseline; }
     ol.results .doc-title { font: 500 1.05rem var(--serif); }
@@ -166,10 +206,10 @@
 <body>
   <header id="bar">
     <a class="brand" href="#/">mantle</a>
-    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/search">Search</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a></nav>
+    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a><a data-part="repository" hidden></a></nav>
     <form id="search" role="search">
       <span class="field">
-        <input name="q" type="search" placeholder="Search by meaning" aria-label="Search the record">
+        <input name="q" type="search" placeholder="Search the record" aria-label="Search the record">
         <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
       </span>
       <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword">

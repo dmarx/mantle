@@ -4,11 +4,19 @@ import { BOOST, emptyReason, parseSearch, searchHref, searchOptions } from "../s
 
 describe("search route", () => {
   it("reads a query and its options, with defaults", () => {
-    expect(parseSearch("#/search")).toEqual({ engine: "blink8m", q: "", like: null, scheme: null, boost: false, near: null, hops: 2, page: 1 });
+    expect(parseSearch("#/search")).toEqual({ engine: "blink8m", q: "", like: null, boost: false, near: null, hops: 2, page: 1, filters: {} });
     expect(parseSearch("#/search?q=a%20b&scheme=LIT&boost=1&near=ADR-065&hops=1&page=3"))
-      .toEqual({ engine: "blink8m", q: "a b", like: null, scheme: "LIT", boost: true, near: "ADR-065", hops: 1, page: 3 });
+      .toEqual({ engine: "blink8m", q: "a b", like: null, boost: true, near: "ADR-065", hops: 1, page: 3, filters: { scheme: ["LIT"] } });
     expect(parseSearch("#/search?like=CLAIM-830").like).toBe("CLAIM-830");
     expect(parseSearch("#/search?engine=bm25&q=x").engine).toBe("bm25");
+  });
+
+  it("reads several values of several filters, and writes them back", () => {
+    const s = parseSearch("#/search?q=x&scheme=LIT&status=Active&scheme=NOTE&scheme=LIT&tags=");
+    expect(s.filters).toEqual({ scheme: ["LIT", "NOTE"], status: ["Active"] });
+    expect(parseSearch(searchHref(s))).toEqual(s);
+    expect(searchHref(s, { filters: { tags: ["a, b"] } })).toBe("#/search?q=x&tags=a%2C+b");
+    expect(searchOptions(s).filters).toEqual(s.filters);
   });
 
   it("refuses what it cannot mean", () => {
@@ -28,7 +36,7 @@ describe("search route", () => {
 
   it("turns a route into the search API's options", () => {
     expect(searchOptions(parseSearch("#/search?q=x&boost=1&page=2")))
-      .toEqual({ engine: "blink8m", q: "x", like: null, scheme: null, boost: BOOST, near: null, hops: 2, page: 2 });
+      .toEqual({ engine: "blink8m", q: "x", like: null, filters: {}, boost: BOOST, near: null, hops: 2, page: 2 });
     expect(searchOptions(parseSearch("#/search?engine=bm25&q=x")).engine).toBe("bm25");
   });
 

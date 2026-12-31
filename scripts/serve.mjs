@@ -16,12 +16,16 @@ import { gzipSync } from "node:zlib";
 const types = {
   ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm",
   ".parquet": "application/octet-stream", ".json": "application/json",
+  // A record's images and a site's other files, as Pages types them. A browser sniffs a raster image
+  // served untyped, but never an SVG: untyped, it is not drawn at all.
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+  ".gif": "image/gif", ".webp": "image/webp", ".css": "text/css", ".md": "text/markdown",
 };
 const gzipped = new Map(); // path -> gzip bytes, built once per file
 
 export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
   const dir = resolve(root); // a relative "." would fail the containment check below
-  const textual = new Set([".html", ".js", ".json", ...(gzipWasm ? [".wasm"] : [])]);
+  const textual = new Set([".html", ".js", ".json", ".svg", ".css", ".md", ...(gzipWasm ? [".wasm"] : [])]);
   const count = (res, bytes) => {
     if (!tally) return;
     const where = new URL(res.req.url, "http://x").pathname;

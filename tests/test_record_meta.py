@@ -37,7 +37,7 @@ def test_references_chains_and_patterns_are_described() -> None:
     meta = describe(MANTLE)
     assert set(meta) == {"site", "schemes", "chains", "patterns", "generated", "vocabularies", "journals"}
     refs = [r for s in meta["schemes"].values() for r in s["references"].values()]
-    assert refs and all(set(r) == {"label", "schemes", "converse"} for r in refs)
+    assert refs and all(set(r) == {"label", "schemes", "converse", "blurb"} for r in refs)
 
 
 def test_status_values_carry_the_groups_the_record_declares_them_in() -> None:

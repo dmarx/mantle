@@ -27,7 +27,7 @@ A page computes which shard to read from its route alone.
 - `graph.<table>.parquet`: the record's graph (graph_data.py): documents,
   edges, the values the graph views read, and which document cites which.
 - `manifest.json`: which build it is (`build`: the commit `--root` is at,
-  when it is a git checkout, and the export's own stamp), page size, shard
+  when it is a git checkout, the export's own stamp, and mantle's commit), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
   how its fields look (`display`) and its document page's layout (`document`),
@@ -57,10 +57,17 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
+from mantle.descriptions import field_descriptions, field_labels, value_meanings
 from mantle.display import resolve_display
-from mantle.publication import resolve_publication
+from mantle.home import resolve_home, write_home
+from mantle.images import chapter_texts, write_images
+from mantle.publication import page_sources, resolve_publication
+from mantle.repository import resolve_repository
+from mantle.notes import resolve_notes
+from mantle.neighbourhood import field_names, resolve_neighbourhood, write_marks
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
+from mantle.version import commit
 from mantle.views import View, ident, literal, resolve, sort_key
 from mantle.docs_part import resolve_docs
 from mantle.hover import resolve_hover, write_hovers
@@ -166,10 +173,11 @@ def site_of(record: dict, spec: dict) -> dict:
 def build_stamp(con, root: str | Path | None = None) -> dict[str, str]:
     """Which build of the record this is, for anything that answers from the site to say what its answer
     is as of: the commit the record's checkout (`root`) is at, with its date, and the export's own
-    `exported_at` and luria version. The export's `root` is a path on the building machine, and is left
-    out. A value with no source is absent, not guessed."""
+    `exported_at` and luria version, and the commit of the mantle that built it (version.py). The export's
+    `root` is a path on the building machine, and is left out. A value with no source is absent, not guessed."""
     exported = dict(con.execute("SELECT key, value FROM s.meta").fetchall())
-    stamp = {**_head(root), "exported": exported.get("exported_at", ""), "luria": exported.get("luria", "")}
+    stamp = {**_head(root), "exported": exported.get("exported_at", ""), "luria": exported.get("luria", ""),
+             "mantle": commit()}
     return {k: str(v) for k, v in stamp.items() if v}
 
 
@@ -260,7 +268,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     shard_map = pa.table({"code": codes, "shard": [fnv1a(c) % shards for c in codes]})
     con.register("shard_map", shard_map)
     family(con, "documents", [
-        (f"SELECT d.* EXCLUDE (path) FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
+        (f"SELECT d.* FROM docs d JOIN shard_map USING (code) WHERE shard = {k} ORDER BY code",
          target / f"documents.{k}.parquet") for k in range(shards)], doc_group, ["code"])
     record = json.loads(Path(meta).read_text(encoding="utf-8"))
     # Each link from both ends, read the way its page lists it: inbound as the
@@ -282,21 +290,40 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     display = resolve_display(spec, record)  # refused by name before any view is written
     publication = resolve_publication(spec, record)
     hovers = resolve_hover(spec, record, present)
+    notes = resolve_notes(spec)  # which names and values offer what they mean (notes.py)
+    drawn = resolve_neighbourhood(spec, record, present, display,
+                                  {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()})
     scheme = str((spec.get("docs") or {}).get("scheme") or "")
     docs = resolve_docs(spec, record, dict(con.execute(
         "SELECT code, path FROM docs WHERE scheme = ?", [scheme]).fetchall()))  # the site's documentation
+    paths = dict(con.execute("SELECT code, path FROM docs").fetchall())
+    page_sources(publication, paths)
+    repository = resolve_repository(spec, root)
+    if docs and repository and not docs["sourceUrl"]:
+        docs["sourceUrl"] = repository["source"]
+    home = resolve_home(spec, root, docs, publication.get("pages", []), set(paths))
+    bodies = con.execute("SELECT path, body FROM docs WHERE contains(body, '![') OR contains(lower(body), '<img')").fetchall()
+    # The repository's images that the front page, the documents and the manuscripts show (images.py).
+    images = write_images([*write_home(home, root, target), *bodies, *(chapter_texts(spec, Path(root)) if root else [])], root, target)
     entries = [write_view(con, v, target, many, page_size, shard_rows, display.get(v.scheme))
                for v in resolve(spec, record, present, logger.warning)]
     terms = [write_terms(con, t, list(record["schemes"]), target, page_size, shard_rows)
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
+    marks = write_marks(con, drawn, target)  # what the graph on a document's page binds (neighbourhood.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication, "hover": hover, **({"docs": docs} if docs else {})}
+                "publication": publication, "hover": hover, "notes": notes,
+                # Only what a note may show: a site that turns them off doesn't ship their text.
+                "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
+                "labels": field_labels(record),
+                "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
+                "home": home, "images": images, **({"repository": repository} if repository else {}),
+                "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")

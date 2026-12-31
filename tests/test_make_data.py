@@ -44,24 +44,26 @@ def _export(tmp_path: Path, meta: dict[str, str]) -> duckdb.DuckDBPyConnection:
     return con
 
 
-def test_the_manifest_says_which_build_of_the_record_it_is(tmp_path: Path) -> None:
+def test_the_manifest_says_which_build_of_the_record_it_is(tmp_path: Path, monkeypatch) -> None:
     """What an answer read from the site is "as of": the commit the record was built at, and the export's own stamp."""
     import subprocess
+    from mantle import make_data
     from mantle.make_data import build_stamp
+    monkeypatch.setattr(make_data, "commit", lambda: "f" * 40)  # the mantle that built it (test_version.py)
     con = _export(tmp_path, {"luria": "2.3.0", "exported_at": "2026-12-23T18:05:00+00:00", "root": "/home/runner/x"})
     record = tmp_path / "record"
     record.mkdir()
     # A record that is not a git checkout has no commit; the stamp says what it has, and leaves out the
     # export's root, a path on the machine that built it.
-    assert build_stamp(con, record) == {"exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0"}
-    assert build_stamp(con) == {"exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0"}
+    assert build_stamp(con, record) == {"exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0", "mantle": "f" * 40}
+    assert build_stamp(con) == {"exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0", "mantle": "f" * 40}
     git = ["git", "-C", str(record), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
     subprocess.run([*git, "init", "-q"], check=True)
     subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x", "--date", "2026-12-23T06:40:14+00:00"],
                    check=True, env={**os.environ, "GIT_COMMITTER_DATE": "2026-12-23T06:40:14+00:00"})
     head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     assert build_stamp(con, record) == {"commit": head, "committed": "2026-12-23T06:40:14+00:00",
-                                        "exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0"}
+                                        "exported": "2026-12-23T18:05:00+00:00", "luria": "2.3.0", "mantle": "f" * 40}
 
 
 def test_a_bound_journal_s_entries_are_written_with_their_tags_and_no_other(tmp_path: Path) -> None:

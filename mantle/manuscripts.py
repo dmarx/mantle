@@ -63,7 +63,7 @@ def _title(text: str, slug: str) -> str:
 def collect(root: Path, config: dict | None, meta: dict, codes: set[str]) -> tuple[dict, dict[str, list]]:
     """The works and their chapters, and where each document is cited."""
     if config is None:
-        return {"field": None, "works": []}, {}
+        return {"field": None, "dir": "", "works": []}, {}
     if not isinstance(config, dict) or not config.get("dir"):
         raise ValueError("views.yaml: manuscripts needs a `dir`, the folder holding one folder per work")
     if stray := sorted(set(config) - set(KEYS)):
@@ -97,7 +97,7 @@ def collect(root: Path, config: dict | None, meta: dict, codes: set[str]) -> tup
             for c, n in counts.items():
                 cited.setdefault(c, []).append([folder.name, slug, n])
         works.append(entry)
-    return {"field": field, "works": works}, cited
+    return {"field": field, "dir": Path(config["dir"]).as_posix(), "works": works}, cited
 
 
 def write(root: Path, out: Path, config: dict | None, index: dict, cited: dict[str, list], shards: int) -> None:

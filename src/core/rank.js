@@ -81,6 +81,17 @@ export function like(blocks, dims, scale, doc) {
   return Float32Array.from(sum, (x) => x / norm);
 }
 
+/** Which docs satisfy every filter picked, each by holding any of its values. `picked` is [{held, at}]: each doc's
+ *  values by position (the index's filters/<k>.json), and the positions picked. */
+export function satisfying(picked, docs) {
+  const keep = new Uint8Array(docs).fill(1);
+  for (const { held, at } of picked) {
+    const wanted = new Set(at);
+    for (let d = 0; d < docs; d++) if (!held[d].some((v) => wanted.has(v))) keep[d] = 0;
+  }
+  return keep;
+}
+
 /** Doc indices by score (ties to the lower index), without unscored, filtered-out (`keep`) or `exclude`d docs. */
 export function order(scores, keep = null, exclude = null) {
   const docs = [];

@@ -1,5 +1,5 @@
 // src/main.js
-// The page: render the route in the hash, which is the list of views, a
+// The page: render the route in the hash, which is the front page, the list of views, a
 // page of one view (a scheme's documents, as views.yaml declares), a term
 // index or one of its terms (terms-page.js), one
 // document with its links both ways, or a search (#/search…). Lists and documents are queries over the record's
@@ -15,16 +15,21 @@ import { renderField, renderMarkdown } from "./core/markdown.js";
 import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
-import { codeTitle, docLink, el, named } from "./dom.js";
+import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
+import { renderViews } from "./browse-page.js";
+import { showMarkdown } from "./safe-html.js";
+import { filterMenus, restoreFilter } from "./search-filters.js";
 import { once } from "./core/once.js";
-import { applyHovers, hoverLinks, hoverQuery } from "./core/hover.js";
+import { documentGraph } from "./document-graph.js";
+import { nameNote, valueNotes } from "./field-note.js";
+import { linkHovers } from "./link-hover.js";
 import { manuscripts } from "./manuscripts-page.js";
 import { hubCode, hubLinks } from "./core/hub.js";
 import { termHref } from "./core/terms.js";
-import { definedTerms, renderTerm, renderTermIndex, termIndexesSection, termLinks } from "./terms-page.js";
+import { definedTerms, renderTerm, renderTermIndex, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
 import { withoutTitle } from "./core/compose.js";
-import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, siteTitle, viewNamed } from "./core/view.js";
+import { atFront, cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -68,13 +73,26 @@ function linkedValues(view, field, values) {
   const nodes = [];
   values.forEach((x, i) => {
     if (i && !pills) nodes.push(document.createTextNode(", "));
-    const shown = pills?.[i] ?? document.createTextNode(x.value);
+    const shown = pills?.[i] ?? el("span", { "data-value": x.value }, x.value);
     if (!x.href) { nodes.push(shown); return; }
     const a = el("a", { href: x.href, ...(x.href.startsWith("#/terms/") ? { "data-term": x.value } : {}) });
     a.append(shown);
     nodes.push(a);
   });
   return nodes;
+}
+// A field's value as a document's page shows it when it is neither pills nor links: inline markdown, each
+// value of a described vocabulary in an element of its own, for its note (field-note.js).
+function plainValues(value, field, scheme, manifest) {
+  const html = (v) => { const span = el("span"); span.innerHTML = renderField(v, manifest.schemes); return span; }; // safe HTML
+  // A record, or a list of them, renders whole: one list (renderField), never a list per entry.
+  const records = typeof value === "object" && (!Array.isArray(value) || value.some((v) => typeof v === "object" && v !== null));
+  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || records) return [...html(value).childNodes];
+  return [value].flat().flatMap((v, i) => {
+    const span = html(v);
+    span.dataset.value = String(v);
+    return i ? [", ", span] : [span];
+  });
 }
 // The pages about one term, linked to each other above whichever of them is shown (ADR-028):
 // its manuscript, its defining document, its per-term pages and its documents. The one shown is current.
@@ -88,75 +106,33 @@ async function hubStrip(route, manifest) {
   nav.append(el("span", { class: "rel" }, hub.label));
   for (const l of hub.links) {
     const current = l.href === here; // a chapter keeps "Read" live: it leads back to the contents
-    nav.append(el("a", { href: l.href, "data-hub": l.kind, ...(current ? { "aria-current": "page" } : {}) }, l.label));
+    nav.append(el("a", { href: l.href, "data-hub": l.kind, ...(l.kind === "doc" ? { "data-doc": l.label } : {}), ...(current ? { "aria-current": "page" } : {}) }, l.label));
   }
   return [nav];
 }
-// The record's views, one per scheme: what each is, and how many it lists.
-function renderViews(manifest) {
-  const cards = el("ul", { class: "kinds" });
-  // The docs are the site's other part (views.yaml `docs`), not a kind of record entry to browse.
-  for (const v of manifest.views.filter((x) => x.scheme !== manifest.docs?.scheme)) {
-    const li = el("li", { "data-view": v.name, title: v.blurb });
-    if (!v.n) li.classList.add("empty");
-    const head = el("div", { class: "head" });
-    head.append(el("a", { class: "title", href: listHref({ view: v.name, sort: "number", dir: "asc", page: 1, filter: null }) }, v.title),
-      el("span", { class: "count", "aria-label": `${v.n} documents` }, v.n));
-    li.append(head, el("span", { class: "scheme" }, v.scheme), el("p", { class: "about" }, v.blurb));
-    cards.append(li);
-  }
-  const nodes = [el("h1", {}, manifest.docs ? "Record" : "Browse"),
-    el("p", { class: "blurb" }, "Every kind of document in the record, as its configuration names it. Each list sorts and filters as views.yaml declares."), cards];
-  if (manifest.graphs?.length) {
-    const lines = el("table", { class: "views" });
-    lines.append(el("thead"), el("tbody"));
-    const top = el("tr");
-    // No file column: a record need not commit a markdown copy of a view, and the one
-    // a view used to name may be gone (nucleation publishes none).
-    for (const h of ["View", "Shape"]) top.append(el("th", { scope: "col" }, h));
-    lines.tHead.append(top);
-    for (const g of manifest.graphs) {
-      const tr = el("tr", { "data-graph": g.name });
-      const name = el("td");
-      name.append(el("a", { href: `#/graph/${encodeURIComponent(g.name)}` }, g.title));
-      tr.append(name, el("td", {}, g.kind === "chain" ? `lines of ${g.scheme}` : "outline"));
-      lines.tBodies[0].append(tr);
-    }
-    nodes.push(el("h2", {}, "Lines and outlines"),
-      el("p", {}, "Views that follow links: each is a query compiled from luria.yaml and run here, in your browser, when you open it."), lines);
-  }
-  const pages = manifest.publication?.pages ?? [];
-  if (pages.length) {
-    const list = el("ul", { class: "pages" });
-    for (const p of pages) {
-      const li = el("li");
-      if (!p.each) li.append(el("a", { href: `#/page/${encodeURIComponent(p.name)}` }, p.title));
-      else {
-        li.append(`${p.title}: `);
-        p.terms.forEach((t, i) => {
-          if (i) li.append(", ");
-          li.append(el("a", { href: `#/page/${encodeURIComponent(p.name)}/${encodeURIComponent(t.value)}` }, t.label));
-        });
-      }
-      list.append(li);
-    }
-    nodes.push(el("h2", {}, "Pages"),
-      el("p", {}, "Pages composed from the record's passages and queries, laid out when the site was built."), list);
-  }
-  nodes.push(...termIndexesSection(manifest));
-  return { title: "Browse", nodes };
-}
-
 // A composition the site shows (ADR-026): laid out when the site was built, by the code that writes the
 // record's markdown files, and rendered by the page's one markdown pipeline, which routes its codes.
 async function renderPage({ name, term, path }, manifest) {
   const r = await fetch(new URL(`pages/${path}`, dataURL));
   if (!r.ok) throw new Error(`pages/${path}: HTTP ${r.status}`);
   const md = await r.text();
-  const article = el("article", { class: "body page" });
-  article.innerHTML = renderMarkdown(md, manifest.schemes);
-  const heading = /^# (.*)$/m.exec(md)?.[1] ?? name; // the composition's root title, kept as the page's h1
-  return { title: heading, nodes: [article] };
+  // Its passages' links and images were written from the repository's root (scripts/publish.mjs).
+  const article = showMarkdown(el("article", { class: "body page" }), md, manifest, dataURL, "");
+  const page = manifest.publication.pages.find((p) => p.name === name);
+  const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
+  // The composition's root title is the page's h1; one with no heading may write its own, or have none.
+  const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
+  // On the front page the link to its file is a footnote, after the page, not the first thing read.
+  return { title: heading, nodes: atFront(location.hash) ? [article, ...source] : [...source, article] };
+}
+
+// The front page when it is a file of the repository, its README unless views.yaml's `home` says
+// otherwise (ADR-031): published as written.
+async function renderHome({ path }, manifest) {
+  const r = await fetch(new URL(`home/${path.split("/").map(encodeURIComponent).join("/")}`, dataURL));
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  const article = showMarkdown(el("article", { class: "body page home" }), await r.text(), manifest, dataURL, path);
+  return { title: "", nodes: [article, ...sourceLink(path, manifest)] };
 }
 
 // A chain or a pattern outline (ADR-010): the view's SQL, compiled from the record's configuration at build
@@ -217,7 +193,8 @@ async function renderList(db, state, manifest) {
       th.setAttribute("aria-sort", active ? (state.dir === "asc" ? "ascending" : "descending") : "none");
       const d = active && state.dir === "asc" ? "desc" : "asc";
       th.append(el("a", { href: listHref(state, { sort: c.sort, dir: d, page: 1 }), "data-sort": c.sort }, c.label));
-    } else th.textContent = c.label;
+    } else th.append(el("span", {}, c.label));
+    nameNote(th.firstChild, manifest, "headers", view.scheme, c.name);
     tr.append(th);
   }
   table.append(el("thead"), el("tbody"));
@@ -246,6 +223,7 @@ async function renderList(db, state, manifest) {
         const m = meaning.get(c.name)?.get(v);
         if (m && (m.label !== m.value || m.blurb)) td.title = `${m.label}${m.blurb ? `: ${m.blurb}` : ""}`;
       }
+      if (valueNotes(td, manifest, "cells", view.scheme, c.name)) td.removeAttribute("title");
       row.append(td);
     }
     table.tBodies[0].append(row);
@@ -274,28 +252,23 @@ async function renderList(db, state, manifest) {
   return { title: view.title, nodes };
 }
 
-// The body as HTML. renderMarkdown escapes raw HTML and refuses unsafe
-// links, so its output is safe to set as innerHTML.
-function body(text, schemes, source = null) {
-  const div = el("div", { class: "body" });
-  div.innerHTML = renderMarkdown(text, schemes, source);
-  return div;
-}
+// A document's body, as safe-html.js shows one: `source` where its links to files open, if not the repository.
+const body = (text, doc, manifest, source = undefined) =>
+  showMarkdown(el("div", { class: "body" }), text, manifest, dataURL, doc.path, source);
 
 // A page of the docs (views.yaml `docs`): the page itself, read as documentation rather than as a
 // record entry, so no facts and no relations. A link to a file the site does not publish opens where
 // the repository shows it, read from the page's source (docs.source_url).
 function renderDocsPage(doc, manifest) {
-  const { home, paths, sourceUrl } = manifest.docs;
-  const source = sourceUrl && paths[doc.code] ? { path: paths[doc.code], url: sourceUrl } : null;
+  const { home, sourceUrl } = manifest.docs;
   // Titled by its title alone: the code is the record's address for the page, not part of its name.
-  const text = body(withoutTitle(doc.body), manifest.schemes, source);
+  const text = body(withoutTitle(doc.body), doc, manifest, sourceUrl ?? undefined);
   const head = el("header", { class: "doc-head" });
   if (doc.code !== home) {
     const crumbs = el("p", { class: "crumbs" });
-    crumbs.append(el("a", { href: "#/docs" }, "Docs"), " / ", doc.title);
+    crumbs.append(el("a", { href: "#/docs" }, "Docs"), " / ", doc.title, ...sourceLink(doc.path, manifest));
     head.append(crumbs);
-  }
+  } else head.append(...sourceLink(doc.path, manifest));
   head.append(el("h1", {}, doc.title));
   const article = el("article", { class: "docs-page" });
   article.append(text);
@@ -323,9 +296,11 @@ async function renderDoc(db, { code }, manifest) {
     const pills = pillNodes(kind, k, v);
     if (k === "scheme") span.append(schemeLink());
     else if (pills) span.append(...pills);
-    else span.innerHTML = renderField(v, manifest.schemes);
+    else span.append(...plainValues(v, k, doc.scheme, manifest));
+    valueNotes(span, manifest, "infobox", doc.scheme, k);
     line.append(span);
   }
+  line.append(...sourceLink(doc.path, manifest));
   head.append(line);
   const fields = el("dl", { class: "facts" });
   for (const [k, v] of layout.facts) {
@@ -342,8 +317,12 @@ async function renderDoc(db, { code }, manifest) {
     }));
     else if (pills) dd.append(...pills);
     else if (indexed) dd.append(termLinks(k, v));
-    else dd.innerHTML = renderField(v, manifest.schemes);
-    fields.append(el("dt", {}, k), dd);
+    else dd.append(...plainValues(v, k, doc.scheme, manifest));
+    valueNotes(dd, manifest, "infobox", doc.scheme, k);
+    const dt = el("dt");
+    dt.append(el("span", {}, manifest.labels?.[doc.scheme]?.[k] ?? k.replaceAll("_", " ")));
+    nameNote(dt.firstChild, manifest, "infobox", doc.scheme, k);
+    fields.append(dt, dd);
   }
   // Each link under how it reads from here (core/links.js, luria ADR-174): an inbound
   // `extends` is "Extended by", beside this document's own relations. One with no
@@ -354,7 +333,11 @@ async function renderDoc(db, { code }, manifest) {
   rel.append(el("h2", {}, `Relations (${readings.reduce((n, g) => n + g.links.length, 0)})`));
   if (!readings.length) rel.append(el("p", { class: "none" }, "No typed relations"));
   for (const g of readings) {
-    rel.append(el("h3", { "data-reading": g.reading }, `${g.label} (${g.links.length})`));
+    // A reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
+    const h3 = el("h3", { "data-reading": g.reading });
+    h3.append(el("span", {}, `${g.label} (${g.links.length})`));
+    nameNote(h3.firstChild, manifest, "sidebar", doc.scheme, g.reading, g.label);
+    rel.append(h3);
     const ul = el("ul");
     for (const l of g.links) {
       const li = el("li");
@@ -374,7 +357,7 @@ async function renderDoc(db, { code }, manifest) {
   }
   back.append(backrefs.length ? backList : el("p", { class: "none" }, "Nothing else links here"));
   sections.push(back);
-  const text = body(doc.body, manifest.schemes);
+  const text = body(doc.body, doc, manifest);
   // A body that opens with its own top heading titles the page with it.
   const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
   const related = el("section", { class: "related" });
@@ -389,7 +372,7 @@ async function renderDoc(db, { code }, manifest) {
   }
   head.append(title);
   const article = el("article");
-  article.append(...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
+  article.append(head, ...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
   // Where manuscripts cite it (ADR-023). A citation shard that fails to arrive costs this
   // section, not the page: the document itself has rendered.
   const cited = await works.citedIn(doc.code).catch((error) => {
@@ -397,10 +380,11 @@ async function renderDoc(db, { code }, manifest) {
     return el("p", { class: "none" }, "Where manuscripts cite it could not be fetched; reloading may help.");
   });
   const aside = el("aside");
-  aside.append(...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
+  const drawing = documentGraph(db, doc, links, manifest);
+  aside.append(...(drawing ? [drawing] : []), ...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
   const grid = el("div", { class: "doc" });
   grid.append(article, aside);
-  return { title: `${doc.code} ${doc.title}`, nodes: [head, grid] };
+  return { title: `${doc.code} ${doc.title}`, nodes: [grid] };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.
@@ -408,13 +392,10 @@ async function renderDoc(db, { code }, manifest) {
 // and the search route says why, rather than failing on a missing file.
 const SEARCH_INDEX = typeof __SEARCH_INDEX__ === "undefined" || __SEARCH_INDEX__;
 const bar = document.querySelector("#search");
-if (!SEARCH_INDEX) {
-  bar.hidden = true;
-  document.querySelector('#bar nav a[href="#/search"]').hidden = true;
-}
+if (!SEARCH_INDEX) bar.hidden = true;
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
-const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword" };
+const PLACEHOLDER = { blink8m: "Search the record", bm25: "Search the record" }; // the menu beside it says how
 const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
 const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
@@ -489,17 +470,12 @@ async function renderSearch(state) {
   const go = (patch) => { location.hash = searchHref(state, { ...patch, page: 1 }); };
 
   const options = el("div", { class: "options" });
-  const kinds = el("select", { "aria-label": "Kind" });
-  const counts = await s.schemes();
-  kinds.append(option("", `All kinds (${counts.reduce((a, c) => a + c.n, 0)})`, !state.scheme));
-  for (const c of counts) kinds.append(option(c.scheme, `${c.scheme} (${c.n})`, c.scheme === state.scheme));
-  kinds.addEventListener("change", () => go({ scheme: kinds.value || null }));
+  options.append(...filterMenus(s.manifest.filters ?? [], state.filters, (filters) => go({ filters })));
   const lift = el("input", { type: "checkbox" });
   lift.checked = state.boost;
   lift.addEventListener("change", () => go({ boost: lift.checked }));
   const liftLabel = el("label", { title: "A document gains 0.3 × the score of its best-scoring linked document" });
   liftLabel.append(lift, " Lift by links");
-  options.append(kinds);
   if (!keyword) options.append(liftLabel);
   if (state.near) {
     const hops = el("select", { "aria-label": "Links away" });
@@ -574,7 +550,8 @@ async function render() {
     const manifest = await manifestOf();
     const route = parseRoute(location.hash, manifest);
     window.__mantle.route = route;
-    if (route.kind === "views") {
+    if (route.kind === "home") page = await renderHome(route, manifest);
+    else if (route.kind === "views") {
       page = renderViews(manifest);
       page.nodes.push(...await works.browse());
     } else if (route.kind === "terms") page = renderTermIndex(route, manifest);
@@ -585,7 +562,7 @@ async function render() {
       const { db } = await engine();
       page = route.kind === "doc" ? await renderDoc(db, route, manifest)
         : route.kind === "graph" ? await renderGraph(db, route, manifest)
-          : route.kind === "term" ? await renderTerm(db, route, manifest) : await renderList(db, route, manifest);
+          : route.kind === "term" ? await renderTerm(db, route, manifest, dataURL) : await renderList(db, route, manifest);
     }
     if (["doc", "term", "page", "manuscript"].includes(route.kind)) page.nodes.unshift(...await hubStrip(route, manifest));
   }
@@ -601,16 +578,17 @@ async function render() {
   const part = site ? partOf(route, site) : null;
   const docsLink = document.querySelector("#bar nav a[data-part=docs]");
   const recordLink = document.querySelector("#bar nav a[data-part=record]");
-  docsLink.hidden = !site?.docs;
-  recordLink.textContent = site?.docs ? "Record" : "Browse";
   for (const a of [docsLink, recordLink]) {
     if (a.dataset.part === part) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   main.dataset.part = part ?? "";
-  document.title = pageTitle(page.title, site);
-  document.querySelector("#bar .brand").textContent = siteTitle(site);
+  // The front page has no side panel, so its column is centred in the page rather than held to the left.
+  if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
+  // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
+  document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
   content.replaceChildren(...page.nodes);
+  restoreFilter();
   hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));
   status.textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
@@ -620,15 +598,13 @@ async function render() {
   scrollTo(0, 0);
 }
 
-// The hover text of the page's document links (views.yaml `hover`), read in one query after the
-// page is shown, so it never holds the page up. A site without `hover` reads nothing.
+// The hover text of links to documents (views.yaml `hover`; link-hover.js). That of the page's own is read
+// in one query after the page is shown, so it never holds the page up. A site without `hover` reads nothing.
+const links = once(() => linkHovers(async (query) => (await engine()).db.rows(query)));
 async function hovers(site, mine) {
-  const links = site?.hover ? hoverLinks(content) : [];
-  if (!links.length) return;
-  const { db } = await engine();
-  const rows = await db.rows(hoverQuery(links.map((a) => a.dataset.doc)));
-  if (mine === generation) applyHovers(links, rows);
-  main.dataset.hovers = String(rows.length);
+  if (!site?.hover) return;
+  const n = await (await links()).load(content);
+  if (mine === generation) main.dataset.hovers = String(n);
 }
 
 // A route's failure is shown only while it is still the route: one the reader has already left
