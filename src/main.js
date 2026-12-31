@@ -85,7 +85,9 @@ function linkedValues(view, field, values) {
 // value of a described vocabulary in an element of its own, for its note (field-note.js).
 function plainValues(value, field, scheme, manifest) {
   const html = (v) => { const span = el("span"); span.innerHTML = renderField(v, manifest.schemes); return span; }; // safe HTML
-  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || typeof value === "object" && !Array.isArray(value)) return [...html(value).childNodes];
+  // A record, or a list of them, renders whole: one list (renderField), never a list per entry.
+  const records = typeof value === "object" && (!Array.isArray(value) || value.some((v) => typeof v === "object" && v !== null));
+  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || records) return [...html(value).childNodes];
   return [value].flat().flatMap((v, i) => {
     const span = html(v);
     span.dataset.value = String(v);

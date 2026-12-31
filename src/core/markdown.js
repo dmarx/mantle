@@ -160,12 +160,29 @@ function parser(schemes, { linkify = false } = {}) {
  */
 export const renderMarkdown = (text, schemes, source = null, { html = false } = {}) => parser(schemes).render(text, { html, ...(source ? { source } : {}) });
 
+const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
+// One record (an object in frontmatter, such as a `history` entry) as a list item: its last value, when
+// it is text, as inline markdown, led by its other values in the order written. A record is written
+// with its prose last (`note`, `reason`); no key is named, so any record reads.
+function recordItem(record, schemes) {
+  const md = parser(schemes);
+  const plain = (v) => md.utils.escapeHtml(typeof v === "object" && v !== null ? JSON.stringify(v) : String(v));
+  const entries = Object.values(record);
+  const text = typeof entries.at(-1) === "string" && entries.length > 1 ? entries.at(-1) : null;
+  const meta = (text === null ? entries : entries.slice(0, -1)).filter((v) => v !== null && v !== "").map(plain).join(" · ");
+  const body = text === null ? "" : parser(schemes, { linkify: true }).renderInline(text, {});
+  return `<li>${meta ? `<span class="record-meta">${meta}</span>${body ? " " : ""}` : ""}${body}</li>`;
+}
+
 /**
- * A frontmatter value as inline HTML: a string as inline markdown, a list
- * as its items rendered and comma-separated, anything else as escaped text.
+ * A frontmatter value as HTML: a string as inline markdown, a list as its items rendered and
+ * comma-separated, a record or a list of records as a list (recordItem), anything else as escaped text.
  */
 export function renderField(value, schemes) {
   if (typeof value === "string") return parser(schemes, { linkify: true }).renderInline(value, {});
+  const records = isRecord(value) ? [value] : Array.isArray(value) && value.length && value.every(isRecord) ? value : null;
+  if (records) return `<ol class="records">${records.map((r) => recordItem(r, schemes)).join("")}</ol>`;
   if (Array.isArray(value)) return value.map((v) => renderField(v, schemes)).join(", ");
   const md = parser(schemes);
   return md.utils.escapeHtml(typeof value === "object" && value !== null ? JSON.stringify(value) : String(value));
