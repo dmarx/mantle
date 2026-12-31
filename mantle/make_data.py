@@ -24,8 +24,8 @@ A page computes which shard to read from its route alone.
   (`offset`) and count.
 - `terms.<field>.<k>.parquet`: a term index (terms.py, views.yaml's
   `terms`): a row per document and value of the field, across schemes.
-- `manifest.json`: which build it is (`build`: the commit `--root` is at, the commit of mantle,
-  when it is a git checkout, and the export's own stamp), page size, shard
+- `manifest.json`: which build it is (`build`: the commit `--root` is at,
+  when it is a git checkout, the export's own stamp, and mantle's commit), page size, shard
   sizes, the schemes (a body links their bare codes), and each view: title, blurb, columns, sorts, and filters
   with their values' labels and meanings, from the record (record-meta.json),
   how its fields look (`display`) and its document page's layout (`document`),
