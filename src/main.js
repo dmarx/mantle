@@ -320,7 +320,7 @@ async function renderDoc(db, { code }, manifest) {
     else dd.append(...plainValues(v, k, doc.scheme, manifest));
     valueNotes(dd, manifest, "infobox", doc.scheme, k);
     const dt = el("dt");
-    dt.append(el("span", {}, k));
+    dt.append(el("span", {}, manifest.labels?.[doc.scheme]?.[k] ?? k.replaceAll("_", " ")));
     nameNote(dt.firstChild, manifest, "infobox", doc.scheme, k);
     fields.append(dt, dd);
   }
@@ -395,7 +395,7 @@ const bar = document.querySelector("#search");
 if (!SEARCH_INDEX) bar.hidden = true;
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
-const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword" };
+const PLACEHOLDER = { blink8m: "Search the record", bm25: "Search the record" }; // the menu beside it says how
 const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
 const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
@@ -583,6 +583,8 @@ async function render() {
     else a.removeAttribute("aria-current");
   }
   main.dataset.part = part ?? "";
+  // The front page has no side panel, so its column is centred in the page rather than held to the left.
+  if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
   // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
   document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
   content.replaceChildren(...page.nodes);

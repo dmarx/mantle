@@ -33,3 +33,14 @@ def test_a_value_means_what_its_vocabulary_says_wherever_it_is_used() -> None:
         "fields": {"CLAIM": {"line": "lines", "state": "CLAIM.state"}, "CASE": {"line": "lines"}},
         "values": {"lines": {"a-line": {"text": "what it asks", "label": "A line", "code": "LINE-001"}},
                    "CLAIM.state": {"Open": {"text": "not settled"}}}}
+
+
+def test_a_fact_is_named_by_its_declared_label_or_its_key_in_words() -> None:
+    from mantle.descriptions import field_labels
+    record = {"schemes": {
+        "EXEC": {"fields": {"status": {"label": "Synthesis statuses"}, "line": {"label": "Line of Inquiry"}},
+                 "plain": {"short_label": {"label": "Short label"}, "defeated_if": {}},
+                 "references": {"summarizes": {"label": "Summarizes"}}}}}
+    # A vocabulary field's label is its vocabulary's title, not the field's name: those read as the key in words.
+    assert field_labels(record) == {"EXEC": {"status": "status", "line": "line", "short_label": "Short label",
+                                             "defeated_if": "defeated if", "summarizes": "Summarizes"}}

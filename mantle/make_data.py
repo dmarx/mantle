@@ -55,7 +55,7 @@ from loguru import logger
 from omegaconf import OmegaConf
 
 from mantle import graph_data
-from mantle.descriptions import field_descriptions, value_meanings
+from mantle.descriptions import field_descriptions, field_labels, value_meanings
 from mantle.display import resolve_display
 from mantle.home import resolve_home, write_home
 from mantle.images import chapter_texts, write_images
@@ -317,6 +317,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 "publication": publication, "hover": hover, "notes": notes,
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
+                "labels": field_labels(record),
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
                 "home": home, "images": images, **({"repository": repository} if repository else {}),
                 "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
