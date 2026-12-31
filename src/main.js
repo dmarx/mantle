@@ -20,7 +20,7 @@ import { renderViews } from "./browse-page.js";
 import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
 import { once } from "./core/once.js";
-import { documentGraph } from "./document-graph.js";
+import { besideCited, documentGraph } from "./document-graph.js";
 import { nameNote, valueNotes } from "./field-note.js";
 import { linkHovers } from "./link-hover.js";
 import { manuscripts } from "./manuscripts-page.js";
@@ -52,7 +52,7 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
-const works = manuscripts(dataURL);
+const works = manuscripts(dataURL, () => engine());
 
 // A field's values as the pills the site configured (ADR-016), or null when the field
 // isn't pills. The colour goes in through setProperty, so a views.yaml value can only
@@ -123,7 +123,8 @@ async function renderPage({ name, term, path }, manifest) {
   // The composition's root title is the page's h1; one with no heading may write its own, or have none.
   const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
   // On the front page the link to its file is a footnote, after the page, not the first thing read.
-  return { title: heading, nodes: atFront(location.hash) ? [article, ...source] : [...source, article] };
+  const shown = besideCited(engine, article, manifest.docGraph?.pages?.[name], manifest);
+  return { title: heading, nodes: atFront(location.hash) ? [shown, ...source] : [...source, shown] };
 }
 
 // The front page when it is a file of the repository, its README unless views.yaml's `home` says

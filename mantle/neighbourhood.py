@@ -35,6 +35,18 @@ it is linked to (ADR-029).
     schemes:
       LINE:
         graph: {max_nodes: 8}   # a scheme's own pages: the keys that differ, or `false`
+    manuscripts:
+      dir: scratch/manuscripts
+      graph: true               # a graph on each chapter, of the documents it cites: `true` for the settings above,
+                                # or the keys that differ. None unless asked for
+    pages:
+      account:
+        root: SEC-001
+        graph: {max_nodes: 30}  # the same, on a composition's page, or on each of its pages when it has one a term
+
+A chapter or a page is no document, so its graph has none in the middle, and
+two documents in it are joined by a citation as well as by a declared link.
+`graph: false` at the top leaves these to start from the defaults.
 
 The values above are the defaults. A field is one of the export's columns
 (`code`, `title`, `status`, `date`, `number`, `scheme`) or of the
@@ -233,10 +245,8 @@ def _together(where: str, graph: dict, display: dict, schemes: dict) -> None:
         raise ValueError(f"{where}: `color_by: {field}` has no colours; give `colors` or a `palette`, or colour `{field}` under `fields`")
 
 
-def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str]], display: dict,
-                          linked: set[str] = frozenset()) -> dict[str, dict]:
-    """scheme -> the settings its documents' graphs are drawn with; a scheme with no graph is left out.
-    `linked` is the relations the edges carry: a vocabulary read off a scheme makes some no reference declares."""
+def _reader(config: dict, record: dict, present: dict[str, set[str]], display: dict, linked: set[str]):
+    """What reads one `graph` key: (where it is, its value, the settings it starts from) -> its settings, or None for no graph."""
     schemes = record["schemes"]
     known = DOCUMENT_COLUMNS | {"scheme"} | {f for s, spec in schemes.items()
                                              for f in (*spec["fields"], *spec["plain"], *present.get(s, ()))}
@@ -261,15 +271,36 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
             graph["legend"] = _legend_of(f"{where}.legend", own["legend"], graph, schemes)
         return graph
 
+    return settings
+
+
+def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str]], display: dict,
+                          linked: set[str] = frozenset()) -> dict[str, dict]:
+    """scheme -> the settings its documents' graphs are drawn with; a scheme with no graph is left out.
+    `linked` is the relations the edges carry: a vocabulary read off a scheme makes some no reference declares."""
+    settings = _reader(config, record, present, display, linked)
     site = settings("views.yaml: graph", config.get("graph", True), None)
     out = {}
-    for scheme in schemes:
+    for scheme in record["schemes"]:
         entry = (config.get("schemes") or {}).get(scheme)
         graph = (settings(f"views.yaml: schemes.{scheme}.graph", entry["graph"], site)
                  if isinstance(entry, dict) and "graph" in entry else site)
         if graph:
             out[scheme] = graph
     return out
+
+
+def resolve_cited(config: dict, record: dict, present: dict[str, set[str]], display: dict,
+                  linked: set[str] = frozenset()) -> dict:
+    """The settings of the graphs drawn of what a text cites: `manuscripts`, for every chapter, or None, and `pages`,
+    by the page's name. Only those that ask for one with a `graph` of their own."""
+    settings = _reader(config, record, present, display, linked)
+    site = settings("views.yaml: graph", config.get("graph", True), None)
+    asked = lambda spec: spec.get("graph", False) if isinstance(spec, dict) else False
+    pages = {name: settings(f"views.yaml: pages.{name}.graph", asked(spec), site)
+             for name, spec in (config.get("pages") or {}).items()}
+    return {"manuscripts": settings("views.yaml: manuscripts.graph", asked(config.get("manuscripts")), site),
+            "pages": {name: graph for name, graph in pages.items() if graph}}
 
 
 def field_names(record: dict, graphs: dict[str, dict]) -> dict[str, dict]:

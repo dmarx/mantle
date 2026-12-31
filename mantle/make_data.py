@@ -64,7 +64,7 @@ from mantle.images import chapter_texts, write_images
 from mantle.publication import page_sources, resolve_publication
 from mantle.repository import resolve_repository
 from mantle.notes import resolve_notes
-from mantle.neighbourhood import field_names, resolve_neighbourhood, write_marks
+from mantle.neighbourhood import field_names, resolve_cited, resolve_neighbourhood, write_marks
 from mantle.readings import create_links
 from mantle.terms import resolve_terms, write_terms
 from mantle.version import commit
@@ -291,8 +291,12 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     publication = resolve_publication(spec, record)
     hovers = resolve_hover(spec, record, present)
     notes = resolve_notes(spec)  # which names and values offer what they mean (notes.py)
-    drawn = resolve_neighbourhood(spec, record, present, display,
-                                  {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()})
+    relations = {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()}
+    drawn = resolve_neighbourhood(spec, record, present, display, relations)
+    cited = resolve_cited(spec, record, present, display, relations)  # those of the chapters and pages that ask
+    # Every graph of the site, by where it is, for what they read of a document and call it.
+    graphs = {**drawn, **{f"pages.{n}": g for n, g in cited["pages"].items()},
+              **({"manuscripts": cited["manuscripts"]} if cited["manuscripts"] else {})}
     scheme = str((spec.get("docs") or {}).get("scheme") or "")
     docs = resolve_docs(spec, record, dict(con.execute(
         "SELECT code, path FROM docs WHERE scheme = ?", [scheme]).fetchall()))  # the site's documentation
@@ -311,7 +315,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
              for t in resolve_terms(spec, record)]
     schemes = [s for (s,) in con.execute("SELECT DISTINCT scheme FROM docs ORDER BY 1").fetchall()]
     hover = write_hovers(con, hovers, target)  # the text a code's link shows on hover (hover.py)
-    marks = write_marks(con, drawn, target)  # what the graph on a document's page binds (neighbourhood.py)
+    marks = write_marks(con, graphs, target)  # what the graphs bind (neighbourhood.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
@@ -323,7 +327,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 "labels": field_labels(record),
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
                 "home": home, "images": images, **({"repository": repository} if repository else {}),
-                "docGraph": {"schemes": drawn, "marks": marks, "names": field_names(record, drawn)}, **({"docs": docs} if docs else {})}
+                "docGraph": {"schemes": drawn, **cited, "marks": marks, "names": field_names(record, graphs)}, **({"docs": docs} if docs else {})}
     (target / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     files = list(target.glob("*.parquet"))
     logger.info(f"{target}: {len(files)} files, {sum(p.stat().st_size for p in files):,} bytes of Parquet")

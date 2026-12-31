@@ -2,7 +2,7 @@
 // The graph on a document's page: which documents, where, and how they look (ADR-029).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CONTROLS, amongQuery, choose, expansion, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf, toAdd } from "../src/core/neighbourhood.js";
+import { CONTROLS, amongQuery, choose, expansion, colorOf, hasMenu, hasParts, marksQuery, neighbourhood, neighbours, sent, sizesOf, titlesQuery, toAdd } from "../src/core/neighbourhood.js";
 
 const GRAPH = { max_nodes: 14, min_nodes: 2, height: 300, wheel: "zoom", hide_relations: [], label_by: "code", label_length: 24,
   hover_by: "title", color_by: null, colors: {}, palette: null, size_by: null, sizes: [5, 11], shape_by: [], controls: [], tools: [],
@@ -272,4 +272,35 @@ describe("the controls a site can name", () => {
     const accepted = build.match(/^CONTROLS = \((.*)\)/m)[1].match(/\w+/g);
     expect(Object.keys(CONTROLS)).toEqual(accepted);
   });
+});
+
+describe("what a chapter or a page cites", () => {
+  const titles = new Map([["A-1", "One"], ["A-2", "Two"], ["A-3", "Three"]]);
+  const edges = [{ source: "A-2", target: "A-3" }];
+
+  it("is drawn with none of them in the middle, and none a link to nowhere", () => {
+    const drawn = neighbourhood({ code: null, title: "Cited", titles, edges, graph: GRAPH, views: [], colors: COLORS, page: "https://x.org/#/page/a" });
+    expect(drawn.nodes.map((n) => n.id)).toEqual(["A-2", "A-3", "A-1"]);
+    expect(drawn.nodes.every((n) => n.url && !n.pinned && n.color === COLORS.link)).toBe(true);
+    expect(drawn.edges).toHaveLength(1);
+    expect(drawn.title).toBe("Cited");
+  });
+
+  it("has a key with no entry for a document of the page's own", () => {
+    const graph = { ...GRAPH, color_by: "scheme", colors: { A: "red" } };
+    const marks = [...titles.keys()].map((code) => ({ code, scheme: "A" }));
+    const { colorKey } = neighbourhood({ code: null, title: "Cited", titles, edges, marks, graph, views: [], colors: COLORS, page: "https://x.org/" });
+    expect(colorKey.entries.map((e) => e.label)).toEqual(["A"]);
+  });
+
+  it("is joined by citations too, but not by one of a relation the graph hides", () => {
+    expect(amongQuery(["A-1"], GRAPH).files).toEqual(["graph.edges.parquet"]);
+    const plain = amongQuery(["A-1"], GRAPH, true);
+    expect(plain.files).toEqual(["graph.edges.parquet", "graph.cites.parquet"]);
+    expect(plain.sql).not.toContain("NOT IN");
+    expect(amongQuery(["A-1"], { ...GRAPH, hide_relations: ["line"] }, true).sql)
+      .toContain("AND (source, target) NOT IN (SELECT (source, target) FROM 'graph.edges.parquet' WHERE NOT (relation NOT IN ('line')))");
+  });
+
+  it("is read by code, a quote in one kept inside it", () => expect(titlesQuery(["A'1"]).sql).toContain("IN ('A''1')"));
 });

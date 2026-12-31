@@ -74,6 +74,8 @@ hover: "{title}"
 # (`controls`), and a list of fields to shape by (`shape_by`), each value of
 # the one picked having a mark that every node holding it wears. `legend`
 # sets the key under it, which says what the colours and marks mean.
+# A manuscript's chapter or a page of `pages` has one of what it cites when
+# `graph` is given there: `true`, or the keys that differ from these.
 graph:
   color_by: scheme
   colors: {ADR: "#4e79a7", DP: "#b07aa1", RETRO: "#59a14f", POSTMORTEM: "#e15759", SOP: "#f28e2b", TAG: "#9c755f"}
@@ -150,6 +152,7 @@ files:
 # manuscripts:
 #   dir: scratch/manuscripts
 #   field: works
+#   graph: true  # a graph on each chapter, of the documents it cites
 
 # `files`: markdown files mantle writes into the record (ADR-025), each laid
 # out by `scripts/publish.mjs`. A `composition` is walked from its `root`

@@ -55,7 +55,7 @@ def test_without_a_field_a_work_is_named_by_its_folder(tmp_path: Path) -> None:
 @pytest.mark.parametrize("config, message", [
     ({"dir": "scratch/nope"}, "manuscripts.dir `scratch/nope` is no folder of the record"),
     ({}, "manuscripts needs a `dir`"),
-    ({"dir": "scratch/ms", "fields": "works"}, r"`fields` is not a manuscripts key \(dir, field\)"),
+    ({"dir": "scratch/ms", "fields": "works"}, r"`fields` is not a manuscripts key \(dir, field, graph\)"),
     ({"dir": "scratch/ms", "field": "tags"}, "manuscripts.field `tags` is no vocabulary field of any scheme"),
 ])
 def test_a_wrong_configuration_is_refused_by_name(tmp_path: Path, config: dict, message: str) -> None:
