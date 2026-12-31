@@ -6,6 +6,7 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [31 Dec 15:40 — Discoverability: we keep rediscovering features luria already has, on the verge of reimplementing them](2026-12.md#discoverability-we-keep-rediscovering-features-luria-already-has-on-the-verge-of-reimplementing-them)
 - [29 Dec 18:00 — DuckDB reads a Python name where a table is missing](2026-12.md#duckdb-reads-a-python-name-where-a-table-is-missing)
 - [29 Dec 05:09 — Replacing the graph's layout with the viewer's, after measuring both](2026-12.md#replacing-the-graphs-layout-with-the-viewers-after-measuring-both)
 - [28 Dec 18:09 — The graph on a document's page](2026-12.md#the-graph-on-a-documents-page)
@@ -58,9 +59,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-52 entries across 2 books, newest first.
+53 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 49 | 2026-12-20 | 2026-12-29 |
+| [2026-12](2026-12.md) | 50 | 2026-12-20 | 2026-12-31 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
