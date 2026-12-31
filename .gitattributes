@@ -1,0 +1,2 @@
+# git writes the commit into this file as it makes an archive, which is how GitHub gives a workflow an action (mantle/version.py).
+mantle/ARCHIVED export-subst
