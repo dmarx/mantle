@@ -88,6 +88,35 @@ node scripts/publish.mjs --data site/data --root PATH/TO/RECORD
 `--parity` compares below each side's first-line `GENERATED` stamp, which is
 how a file luria still writes is checked against mantle's ([ADR-010](record/decisions.d/ADR-010.md) point 4).
 
+`--only BINDING[,BINDING...]` writes or checks just those bindings' files,
+and sweeps orphans only from their directories. `--out DIR` writes under DIR
+instead of the record, still reading stubs from `--root`; each file's links
+are written for where it lands under `--root`, so `DIR/docs/x.md` is byte for
+byte the record's `docs/x.md`, and its relative links resolve from the record,
+not from DIR. `--preview` re-marks the copies' GENERATED stamps, so a copy
+committed to a branch isn't taken for an orphan by luria's lint
+([ADR-033](record/decisions.d/ADR-033.md)). The `publish` action takes the
+same as `only`, `out` and `preview`.
+
+### Previewing what a branch changes (a burn preview)
+
+`mantle.affected` lists the bindings a branch could change, from the
+branch's own export, record-meta and views.yaml (the first three steps of
+`build-site.sh`), and the base's configuration:
+
+```bash
+ONLY=$(python -m mantle.affected --db build/record.sqlite --meta build/record-meta.json \
+  --views PATH/TO/RECORD/views.yaml --root PATH/TO/RECORD --base origin/main)
+[ -n "$ONLY" ] && node scripts/publish.mjs --data site/data --root PATH/TO/RECORD \
+  --only "$ONLY" --out PATH/TO/RECORD/burn --preview
+```
+
+Then `git diff --no-index PATH/TO/RECORD/docs PATH/TO/RECORD/burn/docs`, or
+commit `burn/` for a reviewer to read. The list over-approximates: a binding
+listed that comes out unchanged costs one file. Check that it isn't empty
+first: the action reads an empty `only` as every binding. Leave `--preview`
+off to diff byte for byte against the record's own files.
+
 ## Querying a record from an agent (MCP)
 
 `src/mcp/` is an MCP server that answers from a published mantle site, or
