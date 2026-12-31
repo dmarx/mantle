@@ -37,7 +37,7 @@ fields:
     display: pill
     palette: categorical
 # Optional: the text a link to a document shows when the pointer rests on
-# it, wherever prose links a code (mantle/hover.py). A format over the
+# it, wherever a page links one (mantle/hover.py). A format over the
 # document's fields: the export's columns (`code`, `title`, `status`,
 # `date`, `number`, `scheme`) or any frontmatter field (`{summary}`). A
 # scheme may give its own under `schemes`, or `hover: null` for none.
