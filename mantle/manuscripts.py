@@ -5,6 +5,7 @@ it, and where each document is cited in them (ADR-023).
     manuscripts:
       dir: scratch/manuscripts   # one folder per work, under the record's root
       field: works               # optional: the vocabulary field whose values the folders are
+      graph: true                # optional: a graph on each chapter, of what it cites (neighbourhood.py)
 
 A work is a folder of `dir`; its chapters are the markdown files directly in
 it whose names begin with a digit (`00-overview.md`), in name order. Anything
@@ -42,7 +43,7 @@ from omegaconf import OmegaConf
 
 from mantle.make_data import fnv1a
 
-KEYS = ("dir", "field")
+KEYS = ("dir", "field", "graph")  # `graph` is neighbourhood.py's
 CHAPTER = re.compile(r"^\d.*\.md$")
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 
