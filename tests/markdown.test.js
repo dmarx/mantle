@@ -120,7 +120,38 @@ describe("renderField", () => {
 
   it("renders a number or other scalar as escaped text", () => {
     expect(renderField(3, SCHEMES)).toBe("3");
-    expect(renderField({ a: "<x>" }, SCHEMES)).toBe("{&quot;a&quot;:&quot;&lt;x&gt;&quot;}");
+    expect(renderField(true, SCHEMES)).toBe("true");
+  });
+});
+
+describe("a value holding records", () => {
+  // luria's `history` is the usual case: a list of {version, date, note}. Nothing here names those keys.
+  const history = [
+    { version: 2, date: "2026-10-18", note: "The construction restated, after ADR-9's review." },
+    { version: 3, date: "2026-11-12", note: "metadata" },
+  ];
+  it("shows a list of records as a list, one item each, never as JSON", () => {
+    const html = renderField(history, SCHEMES);
+    expect(html).not.toContain("{");
+    expect(html.match(/<li>/g)).toHaveLength(2);
+    expect(html.startsWith('<ol class="records">')).toBe(true);
+  });
+  it("leads each with its other values in their order, then its last text as inline markdown", () => {
+    const html = renderField(history, SCHEMES);
+    expect(html).toContain('<span class="record-meta">2 · 2026-10-18</span> The construction restated, after <a href="#/doc/ADR-9"');
+    expect(html).toContain('<span class="record-meta">3 · 2026-11-12</span> metadata');
+  });
+  it("shows one record alone, and a nested value as plain text", () => {
+    expect(renderField({ by: "owner", note: "a *changed* reading" }, SCHEMES))
+      .toBe('<ol class="records"><li><span class="record-meta">owner</span> a <em>changed</em> reading</li></ol>');
+    expect(renderField([{ at: { x: 1 }, note: "n" }], SCHEMES)).toContain("x");
+  });
+  it("escapes what a record holds, as any value", () => {
+    expect(renderField({ a: 1, b: "<x>" }, SCHEMES)).toContain("&lt;x&gt;");
+    expect(renderField({ a: "<y>", b: 2 }, SCHEMES)).toContain('<span class="record-meta">&lt;y&gt; · 2</span>');
+  });
+  it("leaves a list of plain values as it was", () => {
+    expect(renderField(["a", "b"], SCHEMES)).toBe("a, b");
   });
 });
 
