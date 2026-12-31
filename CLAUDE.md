@@ -9,7 +9,17 @@ documentation in this repository.
 
 **Before you say a feature doesn't exist, or propose a new mechanism,
 search for it.** In one session, seven features nearly rebuilt already existed in
-luria or mantle ([RETRO-003](record/retrospectives.d/RETRO-003.md)). Search the record by meaning, from the terminal:
+luria or mantle ([RETRO-003](record/retrospectives.d/RETRO-003.md)). Search the record by meaning with mantle's
+record server ([ADR-024](record/decisions.d/ADR-024.md)), an MCP server over any published site, no build
+needed:
+
+```bash
+node src/mcp/server.js --source https://dmarx.github.io/luria/    # or /mantle/, /nucleation/
+```
+
+Its tools are `search` (by meaning or keyword), `show`, `links`, `list`,
+`terms` and `graph`. Without an MCP client, build the site and query it from
+the terminal:
 
 ```bash
 scripts/build-site.sh PATH/TO/record    # luria's own record: prefix PYTHONPATH=PATH/TO/luria
@@ -81,6 +91,8 @@ The rules are [ADR-004](record/decisions.d/ADR-004.md); the reasons are there to
 - **When the owner has to act** (a setting, a command you can't run), name
   the place, the control, the value, and the wrong value beside it, and
   check the result once they say it's done.
+- **Don't suggest archiving the session**, or ending it. That is the
+  owner's call, made when they are done.
 - **Report from ground truth.** PR and CI state, test results, sizes, times
   and site behaviour are fetched right before you state them. Durations come
   from timestamps, with their unit.
