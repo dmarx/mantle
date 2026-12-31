@@ -71,12 +71,14 @@ jobs:
         with:
           python-version: "3.12"
       - id: generate
-        # Pinned with every install below: luria's main, or an unpinned
-        # release, can refuse this record's config before anyone upgrades
-        # it (3.2.0 refuses `code.globs`).
-        uses: dmarx/luria/actions/generate@3.2.0
+        # Unpinned with every install below (ADR-034): mantle and luria are
+        # developed together, so mantle builds with luria's latest release
+        # and its actions at main. A release that refuses this record's
+        # config turns this red until the record upgrades; that is the cost
+        # the decision accepts.
+        uses: dmarx/luria/actions/generate@main
         with:
-          pip-spec: luria==3.2.0
+          pip-spec: luria
           # Assign real numbers to merge-allocated temporary codes
           # (LU-ADR-049) — only where merges serialize, which this job is.
           # Harmless if no scheme sets `allocate = "merge"`.
@@ -113,9 +115,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: dmarx/luria/actions/lint@3.2.0
+      - uses: dmarx/luria/actions/lint@main
         with:
-          pip-spec: luria==3.2.0
+          pip-spec: luria
 
   docs-check:
     if: github.event_name == 'pull_request'
@@ -133,11 +135,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: dmarx/luria/actions/generate@3.2.0
+      - uses: dmarx/luria/actions/generate@main
         with:
           views: "false"
-          pip-spec: luria==3.2.0
-      - uses: dmarx/luria/actions/lint@3.2.0
+          pip-spec: luria
+      - uses: dmarx/luria/actions/lint@main
         with:
           pip-spec: ""
 
@@ -151,7 +153,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install luria==3.2.0
+      - run: pip install luria
       - run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
