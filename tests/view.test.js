@@ -233,6 +233,11 @@ describe("presentation the producer declares", () => {
     expect(pillOf(view, "status", "Superseded")).toEqual({ text: "Retired", color: "#888", value: "Superseded" });
     expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // no rule, no palette: a plain pill
   });
+  it("takes the colour the build assigned a value before one picked by hash", () => {
+    const view = { display: { tags: { as: "pill", palette: ["#111"], assigned: { a: "#abc" }, values: {} } } };
+    expect(pillOf(view, "tags", "a").color).toBe("#abc");
+    expect(pillOf(view, "tags", "constructor").color).toBe("#111");
+  });
   it("colours a value no rule coloured from the palette, by the value alone, so new values need no config", () => {
     const pick = (v) => palette[fnv1a(v) % palette.length];
     expect(pillOf(view, "tags", "someday-new")).toEqual({ text: "someday-new", color: pick("someday-new") });

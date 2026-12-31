@@ -15,12 +15,12 @@ the document page); this says only how its values look there.
       tags:
         display: pill
         palette: calm                 # values no rule colours take a palette colour
-    palettes:                         # the site's own palettes; mantle ships none
+    palettes:                         # the site's own palettes, beside those mantle names
       calm: ["#4e79a7", "#f28e2b", "#59a14f"]
 
-A palette colour is picked in the page from the value itself (a hash), so a
-value the record adds later is coloured with no change here, and adding one
-never moves another's colour. Two values may share one. Every match, word
+A palette is a name (`tab10`, `Set2`, `distinct`, or the site's own) or a list.
+Each value the record declares takes a colour of its own from it, one added
+later with no change here (palettes.py). Every match, word
 and colour is the site's: mantle gives none a meaning. Anything the record
 doesn't have, or an entry of the wrong shape, is refused by name (DP-007).
 No `fields` at all means every value is text, and is never an error.
@@ -28,34 +28,11 @@ No `fields` at all means every value is text, and is never an error.
 
 from __future__ import annotations
 
+from .palettes import assign, palette_of, palettes_of
+
 DISPLAYS = ("pill", "text")
 FIELD_KEYS = {"display", "colors", "palette"}
 RULE_KEYS = {"group", "values", "color", "label"}
-
-
-def _palettes(config: dict) -> dict[str, list[str]]:
-    palettes = config.get("palettes") or {}
-    if not isinstance(palettes, dict):
-        raise ValueError("views.yaml: `palettes` maps a name to a list of colours")
-    for name, colours in palettes.items():
-        if not _colours(colours):
-            raise ValueError(f"views.yaml: palettes.{name} must be a list of colours (any CSS colour)")
-    return palettes
-
-
-def _colours(value) -> bool:
-    return isinstance(value, list) and bool(value) and all(isinstance(c, str) and c.strip() for c in value)
-
-
-def palette_of(where: str, value, palettes: dict[str, list[str]]) -> list[str]:
-    if isinstance(value, str):
-        if value not in palettes:
-            raise ValueError(f"{where} names palette `{value}`, which `palettes:` doesn't define "
-                             f"({', '.join(sorted(palettes)) or '(none)'})")
-        return palettes[value]
-    if not _colours(value):
-        raise ValueError(f"{where}: a palette is a name under `palettes` or a list of colours")
-    return value
 
 
 def _check_rule(where: str, field: str, rule, groups: set[str], closed: set[str] | None) -> None:
@@ -103,9 +80,9 @@ def _styles(rules: list[dict], vocab: dict | None) -> dict[str, dict]:
 
 
 def resolve_display(config: dict, record: dict) -> dict[str, dict[str, dict]]:
-    """scheme -> field -> {as, values?, palette?}, for each listed field the scheme has.
+    """scheme -> field -> {as, values?, palette?, assigned?}, for each listed field the scheme has.
     `values` maps a value some rule matched to its {color?, label?}."""
-    palettes = _palettes(config)
+    palettes = palettes_of(config)
     spec = config.get("fields") or {}
     if not isinstance(spec, dict):
         raise ValueError("views.yaml: `fields` maps a field to how its values look")
@@ -142,15 +119,18 @@ def resolve_display(config: dict, record: dict) -> dict[str, dict[str, dict]]:
             _check_rule(f"{where}.colors[{i}]", field, rule, groups, closed)
         resolved[field] = {"as": "pill", "rules": rules,
                            **({"palette": palette_of(where, entry["palette"], palettes)} if "palette" in entry else {})}
-    out: dict[str, dict[str, dict]] = {}
-    for prefix, scheme in schemes.items():
-        out[prefix] = {}
-        for field, how in resolved.items():
-            if field not in scheme["fields"] and field not in scheme.get("plain", {}):
-                continue
-            if how["as"] != "pill":
+    out: dict[str, dict[str, dict]] = {prefix: {} for prefix in schemes}
+    for field, how in resolved.items():
+        carriers = {p: s for p, s in schemes.items() if field in s["fields"] or field in s.get("plain", {})}
+        if how["as"] != "pill":
+            for prefix in carriers:
                 out[prefix][field] = dict(how)
-                continue
-            out[prefix][field] = {"as": "pill", **({"palette": how["palette"]} if "palette" in how else {}),
-                                  "values": _styles(how["rules"], scheme["fields"].get(field))}
+            continue
+        styles = {p: _styles(how["rules"], s["fields"].get(field)) for p, s in carriers.items()}
+        # A value has one colour wherever it is shown, so the schemes' values are given theirs together.
+        colored = {v: style["color"] for by in styles.values() for v, style in by.items() if "color" in style}
+        members = [v["value"] for s in carriers.values() for v in (s["fields"].get(field) or {}).get("values", ())]
+        palette = assign(how["palette"], members, colored, f"views.yaml: fields.{field}") if "palette" in how else {}
+        for prefix in carriers:
+            out[prefix][field] = {"as": "pill", **palette, "values": styles[prefix]}
     return out

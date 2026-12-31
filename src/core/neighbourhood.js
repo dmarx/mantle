@@ -5,7 +5,7 @@
 // draws them; this makes the data it takes. `graph` is the settings views.yaml gives the
 // document's scheme (mantle/neighbourhood.py). Nothing here reads the DOM.
 
-import { fnv1a, pillOf } from "./view.js";
+import { paletteColor, pillOf } from "./view.js";
 
 const text = (v) => `'${String(v).replaceAll("'", "''")}'`;
 const name = (v) => `"${String(v).replaceAll('"', '""')}"`;
@@ -162,7 +162,7 @@ export function colorOf(mark, graph, views) {
   const value = mark?.[graph.color_by];
   if (!graph.color_by || value === null || value === undefined) return null;
   const own = graph.colors[value] ?? pillOf(views.find((v) => v.scheme === mark.scheme), graph.color_by, value)?.color;
-  return own ?? (graph.palette ? graph.palette[fnv1a(String(value)) % graph.palette.length] : null);
+  return own ?? paletteColor(graph, value) ?? null;
 }
 
 /** Each code's radius. Area follows the value, from none to the largest of `among`; a node with no number is the smallest. */

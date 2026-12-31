@@ -51,6 +51,11 @@ describe("how a document looks", () => {
     expect(colorOf(undefined, graph, views)).toBeNull();
   });
 
+  it("takes the colour assigned its kind by the build, which the graph's own still beats", () => {
+    const graph = { ...GRAPH, color_by: "scheme", colors: { A: "blue" }, palette: ["red"], assigned: { A: "pink", B: "teal" } };
+    expect(["A", "B", "C"].map((scheme) => colorOf({ scheme }, graph, []))).toEqual(["blue", "teal", "red"]);
+  });
+
   it("takes the colour the graph gives its value before any other", () => {
     const graph = { ...GRAPH, color_by: "status", colors: { Active: "blue" }, palette: ["red"] };
     expect(colorOf({ scheme: "A", status: "Active" }, graph, views)).toBe("blue");
