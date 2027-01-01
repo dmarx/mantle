@@ -1,7 +1,7 @@
 # Which language model can summarize a record in the browser?
 
 The page can have a small model write a summary of a search's results
-(ADR-034). This measured which model is small enough to download and good
+(ADR-tmpntd23). This measured which model is small enough to download and good
 enough to use on nucleation, whose entries are dense.
 
 ## Run

@@ -19,9 +19,8 @@ import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
 import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
-import { synthesisPanel } from "./synthesis.js";
 import { once } from "./core/once.js";
-import { documentGraph } from "./document-graph.js";
+import { besideCited, documentGraph } from "./document-graph.js";
 import { nameNote, valueNotes } from "./field-note.js";
 import { linkHovers } from "./link-hover.js";
 import { manuscripts } from "./manuscripts-page.js";
@@ -30,7 +29,7 @@ import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
 import { withoutTitle } from "./core/compose.js";
-import { cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
+import { atFront, cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -53,7 +52,7 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
-const works = manuscripts(dataURL);
+const works = manuscripts(dataURL, () => engine());
 
 // A field's values as the pills the site configured (ADR-016), or null when the field
 // isn't pills. The colour goes in through setProperty, so a views.yaml value can only
@@ -86,7 +85,9 @@ function linkedValues(view, field, values) {
 // value of a described vocabulary in an element of its own, for its note (field-note.js).
 function plainValues(value, field, scheme, manifest) {
   const html = (v) => { const span = el("span"); span.innerHTML = renderField(v, manifest.schemes); return span; }; // safe HTML
-  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || typeof value === "object" && !Array.isArray(value)) return [...html(value).childNodes];
+  // A record, or a list of them, renders whole: one list (renderField), never a list per entry.
+  const records = typeof value === "object" && (!Array.isArray(value) || value.some((v) => typeof v === "object" && v !== null));
+  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || records) return [...html(value).childNodes];
   return [value].flat().flatMap((v, i) => {
     const span = html(v);
     span.dataset.value = String(v);
@@ -121,7 +122,9 @@ async function renderPage({ name, term, path }, manifest) {
   const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
   // The composition's root title is the page's h1; one with no heading may write its own, or have none.
   const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
-  return { title: heading, nodes: [...source, article] };
+  // On the front page the link to its file is a footnote, after the page, not the first thing read.
+  const shown = besideCited(engine, article, manifest.docGraph?.pages?.[name], manifest);
+  return { title: heading, nodes: atFront(location.hash) ? [shown, ...source] : [...source, shown] };
 }
 
 // The front page when it is a file of the repository, its README unless views.yaml's `home` says
@@ -318,7 +321,7 @@ async function renderDoc(db, { code }, manifest) {
     else dd.append(...plainValues(v, k, doc.scheme, manifest));
     valueNotes(dd, manifest, "infobox", doc.scheme, k);
     const dt = el("dt");
-    dt.append(el("span", {}, k));
+    dt.append(el("span", {}, manifest.labels?.[doc.scheme]?.[k] ?? k.replaceAll("_", " ")));
     nameNote(dt.firstChild, manifest, "infobox", doc.scheme, k);
     fields.append(dt, dd);
   }
@@ -393,7 +396,7 @@ const bar = document.querySelector("#search");
 if (!SEARCH_INDEX) bar.hidden = true;
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
-const PLACEHOLDER = { blink8m: "Search by meaning", bm25: "Search by keyword", hybrid: "Search by meaning and keyword" };
+const PLACEHOLDER = { blink8m: "Search the record", bm25: "Search the record", hybrid: "Search the record" }; // the menu beside it says how
 const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
 const nearHere = bar.querySelector("#near-here");
 const busy = document.querySelector("#busy");
@@ -511,12 +514,9 @@ async function renderSearch(state) {
   if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
   const whyText = emptyReason(state, r);
   const why = whyText ? [el("p", {}, whyText)] : [];
-  // A summary of the results, where the site offers one; "similar to" asks no question to answer.
-  const synthesis = s.manifest.synthesis && state.q && !state.like && r.results.length
-    ? [synthesisPanel({ question: state.q, codes: r.results.map(([code]) => code), fields: s.manifest.synthesis.fields, read: readDocument })] : [];
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, ...synthesis, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -530,13 +530,6 @@ const engine = once(async () => {
   mark("engine");
   return { db, manifest };
 });
-
-async function readDocument(code) {
-  const { db, manifest } = await engine();
-  const [doc] = await db.rows(docQuery(code, manifest));
-  if (!doc) throw new Error(`no document has code \`${code}\``);
-  return { code, title: doc.title, frontmatter: JSON.parse(doc.frontmatter), body: doc.body };
-}
 
 let generation = 0;
 async function render() {
@@ -593,7 +586,10 @@ async function render() {
     else a.removeAttribute("aria-current");
   }
   main.dataset.part = part ?? "";
-  document.title = pageTitle(page.title, site);
+  // The front page has no side panel, so its column is centred in the page rather than held to the left.
+  if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
+  // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
+  document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
   content.replaceChildren(...page.nodes);
   restoreFilter();
   hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));

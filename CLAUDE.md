@@ -7,6 +7,31 @@ this file, and the record itself, assume you hold them. Read them
 immediately after finishing this file, before any other code or
 documentation in this repository.
 
+**Before you say a feature doesn't exist, or propose a new mechanism,
+search for it.** In one session, seven features nearly rebuilt already existed in
+luria or mantle ([RETRO-003](record/retrospectives.d/RETRO-003.md)). Search the record by meaning with mantle's
+record server ([ADR-024](record/decisions.d/ADR-024.md)), an MCP server over any published site, no build
+needed:
+
+```bash
+node src/mcp/server.js --source https://dmarx.github.io/luria/    # or /mantle/, /nucleation/
+```
+
+Its tools are `search` (by meaning or keyword), `show`, `links`, `list`,
+`terms` and `graph`. Without an MCP client, build the site and query it from
+the terminal:
+
+```bash
+scripts/build-site.sh PATH/TO/record    # luria's own record: prefix PYTHONPATH=PATH/TO/luria
+python -m mantle.search.reference site/search "the need, in plain words"
+```
+
+Then search the source and docs of luria and mantle for the need's nouns, and
+say what you searched. A search that finds nothing is not proof of absence:
+on 2026-12-31 it answered about one need in four, and configuration and
+environment variables are often described only in the reference
+(`luria --help`, luria's configuration docs), not in a decision.
+
 This project keeps its memory in a Luria record — decisions, principles, a
 changelog and a devlog — scaffolded, generated and linted by the `luria`
 CLI. This file is a map, not a copy
@@ -66,6 +91,8 @@ The rules are [ADR-004](record/decisions.d/ADR-004.md); the reasons are there to
 - **When the owner has to act** (a setting, a command you can't run), name
   the place, the control, the value, and the wrong value beside it, and
   check the result once they say it's done.
+- **Don't suggest archiving the session**, or ending it. That is the
+  owner's call, made when they are done.
 - **Report from ground truth.** PR and CI state, test results, sizes, times
   and site behaviour are fetched right before you state them. Durations come
   from timestamps, with their unit.

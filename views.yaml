@@ -21,8 +21,8 @@ default:
 # rules where the first match wins: `group` (a group declared on the field
 # in luria.yaml) or `values`, with a `color` (any CSS colour), a `label`
 # (the word shown instead), or both. It may also name a `palette`: a value
-# no rule colours takes a colour picked by the value itself, so a new value
-# needs no change here. Two values may share a palette colour.
+# no rule colours takes one of its own from it, so a new value
+# needs no change here.
 fields:
   status:
     display: pill
@@ -74,6 +74,8 @@ hover: "{title}"
 # (`controls`), and a list of fields to shape by (`shape_by`), each value of
 # the one picked having a mark that every node holding it wears. `legend`
 # sets the key under it, which says what the colours and marks mean.
+# A manuscript's chapter or a page of `pages` has one of what it cites when
+# `graph` is given there: `true`, or the keys that differ from these.
 graph:
   color_by: scheme
   colors: {ADR: "#4e79a7", DP: "#b07aa1", RETRO: "#59a14f", POSTMORTEM: "#e15759", SOP: "#f28e2b", TAG: "#9c755f"}
@@ -92,7 +94,11 @@ graph:
 # that is on GitHub; `false` gives no links. `mantle/repository.py` has the
 # longer form, for elsewhere.
 # repository: https://github.com/OWNER/REPO
-# The site's own palettes, by name; mantle ships none.
+# Optional: the site's own palettes, by name. A `palette` anywhere above can
+# also name one of mantle's: those pyplot has (`tab10`, `Set2`, `Dark2`...),
+# `tableau10`, or `distinct`, colours made up as far apart as they go. Each
+# value or kind the record declares takes one, in the record's order, so a
+# new one needs nothing here (mantle/palettes.py).
 palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
 terms: [tags]
@@ -152,6 +158,7 @@ files:
 # manuscripts:
 #   dir: scratch/manuscripts
 #   field: works
+#   graph: true  # a graph on each chapter, of the documents it cites
 
 # `files`: markdown files mantle writes into the record (ADR-025), each laid
 # out by `scripts/publish.mjs`. A `composition` is walked from its `root`
@@ -248,7 +255,7 @@ files:
 
 # `synthesis` offers a summary of a search's results, written in the
 # reader's browser by a small language model that reads these fields of the
-# first few (ADR-034). Without it there is none: the model is about 1.4 GB,
+# first few (ADR-tmpntd23). Without it there is none: the model is about 1.4 GB,
 # downloaded from huggingface.co when a reader asks for a summary.
 search:
   synthesis: {fields: [summary]}

@@ -1,7 +1,7 @@
 // tests/view.test.js
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf, sourceHref } from "../src/core/view.js";
+import { atFront, cellValues, docLayout, docQuery, fnv1a, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillOf, pillsOf, shardOf, sourceHref } from "../src/core/view.js";
 
 const VECTORS = JSON.parse(readFileSync(new URL("fnv1a-vectors.json", import.meta.url), "utf-8"));
 
@@ -36,6 +36,11 @@ describe("what the site opens on", () => {
   it("is any of its routes", () => {
     expect(parseRoute("", opens({ kind: "route", route: "/list" }))).toEqual({ kind: "views" });
     expect(parseRoute("#/", opens({ kind: "route", route: "/doc/ADR-001" }))).toEqual({ kind: "doc", code: "ADR-001" });
+  });
+
+  it("is the site's own address, whatever it opens on", () => {
+    for (const hash of ["", "#", "#/", "#/?x=1"]) expect(atFront(hash)).toBe(true);
+    for (const hash of ["#/list", "#/page/home", "#/doc/ADR-001"]) expect(atFront(hash)).toBe(false);
   });
 
   it("is titled by the site alone", () => {
@@ -227,6 +232,11 @@ describe("presentation the producer declares", () => {
     expect(pillOf(view, "status", "Active")).toEqual({ text: "Active", color: "green" });
     expect(pillOf(view, "status", "Superseded")).toEqual({ text: "Retired", color: "#888", value: "Superseded" });
     expect(pillOf(view, "status", "Odd")).toEqual({ text: "Odd" }); // no rule, no palette: a plain pill
+  });
+  it("takes the colour the build assigned a value before one picked by hash", () => {
+    const view = { display: { tags: { as: "pill", palette: ["#111"], assigned: { a: "#abc" }, values: {} } } };
+    expect(pillOf(view, "tags", "a").color).toBe("#abc");
+    expect(pillOf(view, "tags", "constructor").color).toBe("#111");
   });
   it("colours a value no rule coloured from the palette, by the value alone, so new values need no config", () => {
     const pick = (v) => palette[fnv1a(v) % palette.length];

@@ -5,21 +5,33 @@
 // draws them; this makes the data it takes. `graph` is the settings views.yaml gives the
 // document's scheme (mantle/neighbourhood.py). Nothing here reads the DOM.
 
-import { fnv1a, pillOf } from "./view.js";
+import { paletteColor, pillOf } from "./view.js";
 
 const text = (v) => `'${String(v).replaceAll("'", "''")}'`;
 const name = (v) => `"${String(v).replaceAll('"', '""')}"`;
 const listed = (values) => values.map(text).join(", ");
 
-/** The links among `codes`, each pair once whatever it is linked by. */
-export function amongQuery(codes, graph) {
-  const hidden = graph.hide_relations.length ? ` AND relation NOT IN (${listed(graph.hide_relations)})` : "";
+/**
+ * The links among `codes`, each pair once whatever it is linked by. With `cites`, a citation is a link too, unless
+ * it is of a relation the graph hides: luria counts a code in a frontmatter field as cited.
+ */
+export function amongQuery(codes, graph, cites = false) {
+  const hides = graph.hide_relations.length > 0;
+  const hidden = `relation NOT IN (${listed(graph.hide_relations)})`;
+  const among = `source IN (${listed(codes)}) AND target IN (${listed(codes)}) AND source <> target`;
+  const declared = `SELECT DISTINCT source, target FROM 'graph.edges.parquet' WHERE ${among}${hides ? ` AND ${hidden}` : ""}`;
+  if (!cites) return { files: ["graph.edges.parquet"], sql: declared };
+  const besides = hides ? ` AND (source, target) NOT IN (SELECT (source, target) FROM 'graph.edges.parquet' WHERE NOT (${hidden}))` : "";
   return {
-    files: ["graph.edges.parquet"],
-    sql: "SELECT DISTINCT source, target FROM 'graph.edges.parquet'"
-      + ` WHERE source IN (${listed(codes)}) AND target IN (${listed(codes)}) AND source <> target${hidden}`,
+    files: ["graph.edges.parquet", "graph.cites.parquet"],
+    sql: `${declared} UNION SELECT source, target FROM 'graph.cites.parquet' WHERE ${among}${besides}`,
   };
 }
+
+/** The titles of those of `codes` that are documents. */
+export const titlesQuery = (codes) => ({
+  files: ["graph.nodes.parquet"], sql: `SELECT code, title FROM 'graph.nodes.parquet' WHERE code IN (${listed(codes)})`,
+});
 
 /** The column holding all of a field's values, where a binding's holds the first (mantle/neighbourhood.py). */
 const shapeColumn = (field) => `shape.${field}`;
@@ -150,7 +162,7 @@ export function colorOf(mark, graph, views) {
   const value = mark?.[graph.color_by];
   if (!graph.color_by || value === null || value === undefined) return null;
   const own = graph.colors[value] ?? pillOf(views.find((v) => v.scheme === mark.scheme), graph.color_by, value)?.color;
-  return own ?? (graph.palette ? graph.palette[fnv1a(String(value)) % graph.palette.length] : null);
+  return own ?? paletteColor(graph, value) ?? null;
 }
 
 /** Each code's radius. Area follows the value, from none to the largest of `among`; a node with no number is the smallest. */
@@ -230,18 +242,21 @@ export function expansion({ code, candidates, titles, known, sized, edges, marks
  * rows, `colors` the page's (`{ink, muted, rule, paper, accent, link}`), `page` its address, `names` what the
  * record calls the fields shown by colour or shape, and their values.
  * The nodes have no places: the viewer arranges them, the one with the most links, which is the document, in the middle.
+ * With no `code` they are what a text cites, none of them the page's own.
  */
 export function neighbourhood({ code, title, titles, edges, marks = [], graph, views, colors, page, names = {} }) {
   const linked = titles.size;
   // In the order the cutoff takes them, which is the order the viewer goes by when a reader moves it.
-  const codes = [code, ...choose([...titles.keys()], edges, sent(graph, linked))];
+  const others = choose([...titles.keys()], edges, sent(graph, linked));
+  const codes = code ? [code, ...others] : others;
   const by = new Map(marks.map((m) => [m.code, m]));
   // The document itself keeps the page's accent whatever the binding, or it couldn't be told from the rest.
   const colorAt = (c) => (c === code ? colors.accent : colorOf(by.get(c), graph, views) ?? colors.link);
-  const colorKey = colorKeyOf(graph, codes.slice(1), colors.accent, colorAt, by, names);
+  const keyed = code ? graph : { ...graph, legend: graph.legend && { ...graph.legend, self: false } };
+  const colorKey = colorKeyOf(keyed, others, colors.accent, colorAt, by, names);
   const look = { graph, by, read: reader(new Map([...titles, [code, title]]), by), sizes: sizesOf(codes, by, graph), colorAt, page };
   return {
-    title: code, bare: true, wheel: graph.wheel, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
+    title: code ?? title, bare: true, wheel: graph.wheel, navigateOnClick: true, background: colors.paper, labelColor: colors.ink,
     ...(graph.tools.length ? { tools: graph.tools } : {}),
     ...(hasMenu(graph, linked) ? { controls: controlsOf(graph, names, linked) } : {}),
     ...(colorKey ? { colorKey } : {}),

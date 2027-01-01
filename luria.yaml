@@ -63,6 +63,7 @@ schemes:
       rejected. It is superseded when the choice changes, and corrected in
       place, with its version bumped, when only a reason was wrong.
     dir: record/decisions.d
+    allocate: merge
     successor: superseded_by
     fields:
       status:
@@ -124,6 +125,7 @@ schemes:
       A standing value that decisions cite by number, stated as a claim
       someone could disagree with. Read as one page.
     dir: record/principles.d
+    allocate: merge
     render: document
     output: docs/design-principles.md
     successor: superseded_by
@@ -166,6 +168,7 @@ schemes:
       bumped and a history entry, whenever a run shows a step is wrong or missing; it is superseded
       only when the process itself is replaced.
     dir: record/procedures.d
+    allocate: merge
     successor: superseded_by
     fields:
       status:
@@ -244,6 +247,7 @@ schemes:
       the decisions its recommendations become. Something that went wrong and needs its own
       account is a POSTMORTEM.
     dir: record/retrospectives.d
+    allocate: merge
     references:
       reviews:
         label: Reviews
@@ -308,6 +312,7 @@ schemes:
       recommendations become decisions of their own, which it names in `prompted`. Rarer than a
       RETRO.
     dir: record/postmortems.d
+    allocate: merge
     references:
       reviews:
         label: Reviews

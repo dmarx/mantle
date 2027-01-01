@@ -104,7 +104,8 @@ def test_a_sourced_vocabulary_names_the_document_defining_each_term(tmp_path) ->
     tags = describe(tmp_path)["schemes"]["NOTE"]["fields"]["tags"]
     assert tags["values"] == [
         {"value": "ecology", "label": "Ecology", "blurb": "organisms and places", "code": "TOPIC-001"},
-        {"value": "endosymbiosis", "label": "Endosymbiosis", "blurb": "", "code": "TOPIC-002"}]
+        # A term whose document has no summary is described by its opening paragraph (LU-ADR-156 v3, luria 3.3.1).
+        {"value": "endosymbiosis", "label": "Endosymbiosis", "blurb": "Body.", "code": "TOPIC-002"}]
 
 
 def test_a_sourced_vocabulary_is_described_by_its_scheme(tmp_path) -> None:
@@ -186,7 +187,7 @@ def test_every_vocabulary_is_listed_by_name_with_its_terms(tmp_path) -> None:
     (tmp_path / "luria.yaml").write_text(SOURCED, encoding="utf-8")
     _doc(tmp_path / "record/topics.d/TOPIC-001.md", "title: Ecology\nslug: ecology\n")
     vocabularies = describe(tmp_path)["vocabularies"]
-    assert vocabularies["topics"] == [{"value": "ecology", "label": "Ecology", "blurb": "", "code": "TOPIC-001"}]
+    assert vocabularies["topics"] == [{"value": "ecology", "label": "Ecology", "blurb": "Body.", "code": "TOPIC-001"}]  # its opening paragraph
     assert vocabularies["statuses"] == [{"value": "Active", "label": "Active", "blurb": ""}]
 
 

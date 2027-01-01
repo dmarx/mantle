@@ -42,10 +42,11 @@ def test_several_fields_can_be_pills_and_a_palette_colours_values_no_rule_names(
                        "tags": {"display": "pill", "palette": "calm",
                                 "colors": [{"values": ["record"], "label": "Record"}]}}}
     got = resolve_display(spec, RECORD)
-    assert got["ADR"]["tags"] == {"as": "pill", "palette": PALETTE, "values": {"record": {"label": "Record"}}}
+    assert got["ADR"]["tags"] == {"as": "pill", "palette": PALETTE, "assigned": {"record": "#111", "process": "#222"},
+                                  "values": {"record": {"label": "Record"}}}
     assert got["ADR"]["status"] == {"as": "pill", "values": {}}  # plain pills
     # A plain field works too, and takes a value named outright, since any value may turn up there.
-    assert got["RETRO"]["tags"] == {"as": "pill", "palette": PALETTE, "values": {"record": {"label": "Record"}}}
+    assert got["RETRO"]["tags"] == got["ADR"]["tags"]  # one colour a value, whichever scheme shows it
 
 
 def test_a_palette_can_be_written_inline() -> None:
@@ -93,7 +94,7 @@ def test_display_is_optional_and_leaving_it_out_is_never_refused(config) -> None
     ({"fields": {"status": {"display": "pill", "colors": [{"group": "open", "color": "red", "tone": "x"}]}}},
      "`tone` is not a rule key"),
     ({"fields": {"tags": {"display": "pill", "palette": "loud"}}}, r"palette `loud`.*palettes:.*\(none\)"),
-    ({"fields": {"tags": {"display": "pill", "palette": []}}}, "a palette is a name under `palettes` or a list of colours"),
+    ({"fields": {"tags": {"display": "pill", "palette": []}}}, "a palette is a name or a list of colours"),
     ({"palettes": {"calm": "red"}}, "palettes.calm must be a list of colours"),
     ({"palettes": ["red"]}, "`palettes` maps a name to a list of colours"),
     ({"fields": ["status"]}, "`fields` maps a field to how its values look"),

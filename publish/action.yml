@@ -27,6 +27,22 @@ inputs:
       `write` writes each file into `root`; `check` writes nothing and fails
       when a file on disk differs from what would be written.
     default: write
+  only:
+    description: >-
+      A comma list of views.yaml's bindings to write or check, and no others
+      (`python -m mantle.affected` lists those a change reaches). Empty: all.
+    default: ""
+  out:
+    description: >-
+      A directory to write under instead of `root`, which the sources are
+      still read from. Each file's links are written for where it lands
+      under `root`. Empty: `root`.
+    default: ""
+  preview:
+    description: >-
+      `true` re-marks each file's GENERATED stamp as a preview, for files
+      committed under `out` where no binding writes. Needs `out`.
+    default: "false"
 runs:
   using: composite
   steps:
@@ -44,10 +60,18 @@ runs:
         ROOT: ${{ inputs.root }}
         VIEWS: ${{ inputs.views }}
         MODE: ${{ inputs.mode }}
+        ONLY: ${{ inputs.only }}
+        OUT: ${{ inputs.out }}
+        PREVIEW: ${{ inputs.preview }}
       run: |
         case "$MODE" in write) FLAG="" ;; check) FLAG="--check" ;;
           *) echo "mantle publish: mode is write or check, not \`$MODE\`" >&2; exit 1 ;; esac
         ROOT="$(cd "$ROOT" && pwd)"
+        ARGS=()
+        [ -n "$ONLY" ] && ARGS+=(--only "$ONLY")
+        [ -n "$OUT" ] && { mkdir -p "$OUT"; ARGS+=(--out "$(cd "$OUT" && pwd)"); }
+        case "$PREVIEW" in true) ARGS+=(--preview) ;; false|"") ;;
+          *) echo "mantle publish: preview is true or false, not \`$PREVIEW\`" >&2; exit 1 ;; esac
         MANTLE="$(cd "$GITHUB_ACTION_PATH/.." && pwd)"
         BUILD="$RUNNER_TEMP/mantle-publish"
         mkdir -p "$BUILD"
@@ -56,4 +80,4 @@ runs:
         python -m mantle.record_meta --root "$ROOT" --out "$BUILD/record-meta.json"
         python -m mantle.make_data --db "$BUILD/record.sqlite" --meta "$BUILD/record-meta.json" \
           --views "$ROOT/$VIEWS" --out "$BUILD/data" --root "$ROOT"
-        node scripts/publish.mjs --data "$BUILD/data" --root "$ROOT" $FLAG
+        node scripts/publish.mjs --data "$BUILD/data" --root "$ROOT" $FLAG "${ARGS[@]}"

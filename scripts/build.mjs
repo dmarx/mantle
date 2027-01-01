@@ -13,7 +13,7 @@ process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
-// The site's own word on whether its search offers summaries (views.yaml `search.synthesis`, ADR-034).
+// The site's own word on whether its search offers summaries (views.yaml `search.synthesis`, ADR-tmpntd23).
 const synthesis = searchIndex && Boolean(JSON.parse(readFileSync("site/search/manifest.json", "utf8")).synthesis);
 mkdirSync("site", { recursive: true });
 // A browser keeps a file for as long as its host says, ten minutes on GitHub

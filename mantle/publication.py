@@ -68,7 +68,7 @@ QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"
 SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"), "lines": ({"layout", "item", "empty"}, "item"),
                "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by"),
                "tree": ({"layout", "item", "again", "heading", "level", "empty"}, "item")}
-PAGE_KEYS = {"root", "each", "title", "list"}
+PAGE_KEYS = {"root", "each", "title", "list", "graph"}  # `graph` is neighbourhood.py's
 PAGE_LISTS = ("lines", "inline", "none")  # how Browse lists the pages of a page per term
 
 

@@ -6,9 +6,12 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [December 2026](2026-12.md)
 
+- [31 Dec 20:57 — Asked the owner to merge PRs that were already merged, twice](2026-12.md#asked-the-owner-to-merge-prs-that-were-already-merged-twice)
+- [31 Dec 15:40 — Discoverability: we keep rediscovering features luria already has, on the verge of reimplementing them](2026-12.md#discoverability-we-keep-rediscovering-features-luria-already-has-on-the-verge-of-reimplementing-them)
 - [29 Dec 18:00 — DuckDB reads a Python name where a table is missing](2026-12.md#duckdb-reads-a-python-name-where-a-table-is-missing)
 - [29 Dec 05:09 — Replacing the graph's layout with the viewer's, after measuring both](2026-12.md#replacing-the-graphs-layout-with-the-viewers-after-measuring-both)
 - [28 Dec 18:09 — The graph on a document's page](2026-12.md#the-graph-on-a-documents-page)
+- [28 Dec 11:27 — The record's citations, published as pairs of documents](2026-12.md#the-records-citations-published-as-pairs-of-documents)
 - [28 Dec 03:45 — A work's four pages, linked through its WORK document's code](2026-12.md#a-works-four-pages-linked-through-its-work-documents-code)
 - [26 Dec 23:57 — luria's configuration reference, laid out from its own record](2026-12.md#lurias-configuration-reference-laid-out-from-its-own-record)
 - [26 Dec 23:44 — The record description, laid out from luria's facts](2026-12.md#the-record-description-laid-out-from-lurias-facts)
@@ -58,9 +61,9 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## All books
 
-52 entries across 2 books, newest first.
+55 entries across 2 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2026-12](2026-12.md) | 49 | 2026-12-20 | 2026-12-29 |
+| [2026-12](2026-12.md) | 52 | 2026-12-20 | 2026-12-31 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |

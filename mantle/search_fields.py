@@ -1,6 +1,6 @@
 # mantle/search_fields.py
 """Which fields search reads (ADR-021), and which its results can be filtered by
-(ADR-032), and what a summary of them is written from (ADR-034): views.yaml's
+(ADR-032), and what a summary of them is written from (ADR-tmpntd23): views.yaml's
 `search`.
 
     search:
