@@ -25,7 +25,7 @@ influenced_by:
 
 ## Context
 
-ADR-tmpy9oim let a site lay out its own pages and files from templates, and left
+[ADR-tmpy9oim](ADR-tmpy9oim.md) let a site lay out its own pages and files from templates, and left
 mantle's pages, search, Browse, a document and the rest, as code in `src/`.
 The plan was to add a way to override them. The owner asked for templates all
 the way down instead: a built-in page should be a template mantle ships, that
@@ -66,7 +66,7 @@ same content in all three.
   the one sites get is the one mantle doesn't use, so its gaps are found by
   sites.
 - **Slots and options** (a header here, a column there). Each is a guess at
-  what a site will want. ADR-017's choices, which field goes where, are of
+  what a site will want. [ADR-017](ADR-017.md)'s choices, which field goes where, are of
   this kind and stay, because they need no code.
 - **Replacing by file name alone**: a `templates/search.jsx` in the record
   replaces search. Less to write, but a file named for another purpose would
