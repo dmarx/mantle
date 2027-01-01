@@ -17,6 +17,8 @@ import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { browseOf } from "./core/browse.js";
+import { documentPage } from "./document-page.js";
+import { linkedValues, pillNodes } from "./field-values.js";
 import { followAnchors, shower, showMarkdown } from "./safe-html.js";
 import { pageRecord } from "./page-record.js";
 import { renderTalk } from "./talk-page.js";
@@ -57,7 +59,7 @@ if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not on
 const dataURL = new URL(`${dir}/`, location.href);
 const templates = once(() => import(new URL(__TEMPLATES__, location.href).href)); // template-page.jsx, a file of its own, with React
 // The pages every site has that are templates, each opened once and shown as often as it is asked for.
-const sitePage = Object.fromEntries(["search", "browse"].map((name) => [name, once(async () => {
+const sitePage = Object.fromEntries(["search", "browse", "document", "docs"].map((name) => [name, once(async () => {
   const [{ open }, manifest] = await Promise.all([templates(), manifestOf()]);
   const base = new URL("images/", dataURL);
   return open(name, { base, show: shower(manifest.templates?.[name] ?? "", manifest, base) });
@@ -65,46 +67,6 @@ const sitePage = Object.fromEntries(["search", "browse"].map((name) => [name, on
 let leaving = null; // takes down what the page shown is running, where it is one of those
 const works = manuscripts(dataURL, () => engine());
 
-// A field's values as the pills the site configured (ADR-016), or null when the field
-// isn't pills. The colour goes in through setProperty, so a views.yaml value can only
-// ever be a CSS value.
-function pillNodes(view, field, value) {
-  const pills = pillsOf(view, field, value);
-  if (!pills) return null;
-  return pills.map((pill) => {
-    const node = el("span", { class: "pill", "data-value": pill.value ?? pill.text, ...(pill.value ? { title: pill.value } : {}) }, pill.text);
-    if (pill.color) { node.classList.add("colored"); node.style.setProperty("--pill", pill.color); }
-    return node;
-  });
-}
-// A cell's vocabulary values, each a link where it leads (cellValues): pills when the site shows
-// the field as pills, else the values comma-separated. A value that leads nowhere is not a link.
-function linkedValues(view, field, values) {
-  const pills = pillNodes(view, field, values.map((x) => x.value));
-  const nodes = [];
-  values.forEach((x, i) => {
-    if (i && !pills) nodes.push(document.createTextNode(", "));
-    const shown = pills?.[i] ?? el("span", { "data-value": x.value }, x.value);
-    if (!x.href) { nodes.push(shown); return; }
-    const a = el("a", { href: x.href, ...(x.href.startsWith("#/terms/") ? { "data-term": x.value } : {}) });
-    a.append(shown);
-    nodes.push(a);
-  });
-  return nodes;
-}
-// A field's value as a document's page shows it when it is neither pills nor links: inline markdown, each
-// value of a described vocabulary in an element of its own, for its note (field-note.js).
-function plainValues(value, field, scheme, manifest) {
-  const html = (v) => { const span = el("span"); span.innerHTML = renderField(v, manifest.schemes); return span; }; // safe HTML
-  // A record, or a list of them, renders whole: one list (renderField), never a list per entry.
-  const records = typeof value === "object" && (!Array.isArray(value) || value.some((v) => typeof v === "object" && v !== null));
-  if (!manifest.meanings?.fields[scheme]?.[field] || value === null || records) return [...html(value).childNodes];
-  return [value].flat().flatMap((v, i) => {
-    const span = html(v);
-    span.dataset.value = String(v);
-    return i ? [", ", span] : [span];
-  });
-}
 // The pages about one term, linked to each other above whichever of them is shown (ADR-028):
 // its manuscript, its defining document, its per-term pages and its documents. The one shown is current.
 async function hubStrip(route, manifest) {
@@ -274,139 +236,11 @@ async function renderList(db, state, manifest) {
   return { title: view.title, nodes };
 }
 
-// A document's body, as safe-html.js shows one: `source` where its links to files open, if not the repository.
-const body = (text, doc, manifest, source = undefined) =>
-  showMarkdown(el("div", { class: "body" }), text, manifest, dataURL, doc.path, source);
-
-// A page of the docs (views.yaml `docs`): the page itself, read as documentation rather than as a
-// record entry, so no facts and no relations. A link to a file the site does not publish opens where
-// the repository shows it, read from the page's source (docs.source_url).
-function renderDocsPage(doc, manifest) {
-  const { home, sourceUrl } = manifest.docs;
-  // Titled by its title alone: the code is the record's address for the page, not part of its name.
-  const text = body(withoutTitle(doc.body), doc, manifest, sourceUrl ?? undefined);
-  const head = el("header", { class: "doc-head" });
-  if (doc.code !== home) {
-    const crumbs = el("p", { class: "crumbs" });
-    crumbs.append(el("a", { href: "#/docs" }, "Docs"), " / ", doc.title, ...sourceLink(doc.path, manifest));
-    head.append(crumbs);
-  } else head.append(...sourceLink(doc.path, manifest));
-  head.append(el("h1", {}, doc.title));
-  const article = el("article", { class: "docs-page" });
-  article.append(text);
-  return { title: doc.title, nodes: [head, article] };
-}
-
+// A document, or a page of the docs (views.yaml `docs`), which reads as documentation rather than as a record entry.
 async function renderDoc(db, { code }, manifest) {
-  const [[doc], links] = await Promise.all([
-    db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest))]);
-  if (!doc) throw new Error(`no document has code \`${code}\``);
-  if (partOf({ kind: "doc", code }, manifest) === "docs") return renderDocsPage(doc, manifest);
-  const head = el("header", { class: "doc-head" });
-  const kind = manifest.views.find((v) => v.scheme === doc.scheme);
-  const line = el("p", { class: "crumbs" });
-  line.append(kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) }, kind.title) : doc.scheme,
-    " / ", el("span", { class: "code" }, doc.code));
-  // Which fields go where is the site's views.yaml (ADR-017); how they look, its `fields`
-  // (ADR-016). renderField's output is safe HTML.
-  const layout = docLayout(kind, JSON.parse(doc.frontmatter), doc.scheme);
-  // The scheme reads as its title, linked to its list (the code alone when it has none).
-  const schemeLink = () => (kind ? el("a", { href: listHref({ view: kind.name, sort: "number", dir: "asc", page: 1, filter: null }) },
-    named({ label: kind.title, value: doc.scheme })) : document.createTextNode(doc.scheme));
-  for (const [k, v] of layout.header) {
-    const span = el("span", { "data-field": k, title: k });
-    const pills = pillNodes(kind, k, v);
-    if (k === "scheme") span.append(schemeLink());
-    else if (pills) span.append(...pills);
-    else span.append(...plainValues(v, k, doc.scheme, manifest));
-    valueNotes(span, manifest, "infobox", doc.scheme, k);
-    line.append(span);
-  }
-  line.append(...sourceLink(doc.path, manifest));
-  head.append(line);
-  const fields = el("dl", { class: "facts" });
-  for (const [k, v] of layout.facts) {
-    const dd = el("dd");
-    const pills = pillNodes(kind, k, v);
-    // A field with a term index links each value to its page (ADR-019), as pills when
-    // the site shows the field as pills.
-    const indexed = (manifest.terms ?? []).some((t) => t.field === k) && (Array.isArray(v) || (v !== null && typeof v !== "object"));
-    if (k === "scheme") dd.append(schemeLink());
-    else if (pills && indexed) dd.append(...pills.map((pill) => {
-      const a = el("a", { href: termHref({ field: k, value: pill.dataset.value }), "data-term": pill.dataset.value });
-      a.append(pill);
-      return a;
-    }));
-    else if (pills) dd.append(...pills);
-    else if (indexed) dd.append(termLinks(k, v));
-    else dd.append(...plainValues(v, k, doc.scheme, manifest));
-    valueNotes(dd, manifest, "infobox", doc.scheme, k);
-    const dt = el("dt");
-    dt.append(el("span", {}, manifest.labels?.[doc.scheme]?.[k] ?? k.replaceAll("_", " ")));
-    nameNote(dt.firstChild, manifest, "infobox", doc.scheme, k);
-    fields.append(dt, dd);
-  }
-  // Each link under how it reads from here (core/links.js, luria ADR-174): an inbound
-  // `extends` is "Extended by", beside this document's own relations. One with no
-  // declared converse has no name read backwards, so it is listed as linking here.
-  const { named: readings, unnamed: backrefs } = groupLinks(links);
-  const sections = [];
-  const rel = el("section", { "data-links": "relations" });
-  rel.append(el("h2", {}, `Relations (${readings.reduce((n, g) => n + g.links.length, 0)})`));
-  if (!readings.length) rel.append(el("p", { class: "none" }, "No typed relations"));
-  for (const g of readings) {
-    // A reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
-    const h3 = el("h3", { "data-reading": g.reading });
-    h3.append(el("span", {}, `${g.label} (${g.links.length})`));
-    nameNote(h3.firstChild, manifest, "sidebar", doc.scheme, g.reading, g.label);
-    rel.append(h3);
-    const ul = el("ul");
-    for (const l of g.links) {
-      const li = el("li");
-      li.append(...codeTitle(l.other, l.other_title));
-      ul.append(li);
-    }
-    rel.append(ul);
-  }
-  sections.push(rel);
-  const back = el("section", { "data-links": "in" });
-  back.append(el("h2", {}, `Linked from (${backrefs.length})`));
-  const backList = el("ul");
-  for (const l of backrefs) {
-    const li = el("li");
-    li.append(el("span", { class: "rel" }, l.relation), ...codeTitle(l.other, l.other_title));
-    backList.append(li);
-  }
-  back.append(backrefs.length ? backList : el("p", { class: "none" }, "Nothing else links here"));
-  sections.push(back);
-  const text = body(doc.body, doc, manifest);
-  // A body that opens with its own top heading titles the page with it.
-  const title = text.firstElementChild?.tagName === "H1" ? text.firstElementChild : el("h1", {}, doc.title);
-  const related = el("section", { class: "related" });
-  if (SEARCH_INDEX) {
-    const ul = el("ul");
-    for (const [label, opts] of [["Similar documents", { like: doc.code }], ["Similar among its links", { like: doc.code, near: doc.code }]]) {
-      const li = el("li");
-      li.append(el("a", { href: searchHref(parseSearch("#/search"), opts) }, label));
-      ul.append(li);
-    }
-    related.append(el("h2", {}, "Explore"), ul);
-  }
-  head.append(title);
-  const article = el("article");
-  article.append(head, ...definedTerms(manifest, doc.code), ...(fields.childElementCount ? [fields] : []), text);
-  // Where manuscripts cite it (ADR-023). A citation shard that fails to arrive costs this
-  // section, not the page: the document itself has rendered.
-  const cited = await works.citedIn(doc.code).catch((error) => {
-    console.warn(`where ${doc.code} is cited could not be fetched: ${error?.message ?? error}`);
-    return el("p", { class: "none" }, "Where manuscripts cite it could not be fetched; reloading may help.");
-  });
-  const aside = el("aside");
-  const drawing = documentGraph(db, doc, links, manifest);
-  aside.append(...(drawing ? [drawing] : []), ...sections, ...(cited ? [cited] : []), ...(SEARCH_INDEX ? [related] : []));
-  const grid = el("div", { class: "doc" });
-  grid.append(article, aside);
-  return { title: `${doc.code} ${doc.title}`, nodes: [grid] };
+  const part = partOf({ kind: "doc", code }, manifest) === "docs" ? "docs" : "document";
+  const [page, given] = await Promise.all([sitePage[part](), documentPage({ db, code, manifest, works, dataURL, part, search: SEARCH_INDEX })]);
+  return { title: part === "docs" ? given.title : `${given.code} ${given.title}`, nodes: [page.node], leave: page.leave, show: () => page.show(given) };
 }
 
 // The search bar (on every page) and the index's download, with a spinner.

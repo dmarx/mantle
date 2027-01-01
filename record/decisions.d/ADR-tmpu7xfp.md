@@ -80,7 +80,7 @@ same content in all three.
   it; the way back is to compare the two files, or stop naming it.
 - Search and Browse load React, about 70 KB gzipped once a visit. Browse
   loaded none before.
-- Still in `src/`: a document, a list, a term index and a term, a graph, a
-  manuscript, the conversation, and the frame around them all (the header and
-  its search box). They move one at a time. A document comes next and is the
-  largest contract.
+- Still in `src/`: a list, a term index and a term, a graph, a manuscript,
+  the conversation, and the frame around them all (the header and its search
+  box). They move one at a time. A document, the largest contract, came after
+  search and Browse (ADR-tmpzvrb2).

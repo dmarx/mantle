@@ -1,6 +1,6 @@
 // src/manuscripts-page.js
 // The manuscripts views.yaml publishes (ADR-023): a work's contents, a chapter,
-// the Browse page's list of them, and a document's "Cited in". The index and a
+// and where they cite a document. The index and a
 // document's citation shard are fetched once a visit, when first needed.
 import { besideCited } from "./document-graph.js";
 import { el, sourceLink } from "./dom.js";
@@ -66,26 +66,10 @@ export function manuscripts(dataURL, start) {
     });
   }
 
-  /** The aside's "Cited in" for a document, or null when the site publishes no manuscripts. */
+  /** Where the manuscripts cite a document, or null when the site publishes none. */
   async function citedIn(code) {
     const ix = await index();
-    if (!ix.citedShards) return null;
-    const where = citations(ix, (await shard(shardOf(code, ix.citedShards)))[code] ?? []);
-    const sec = el("section", { "data-cited": "" });
-    sec.append(el("h2", {}, `Cited in (${where.length})`));
-    if (!where.length) {
-      sec.append(el("p", { class: "none" }, "No manuscript cites it"));
-      return sec;
-    }
-    const ul = el("ul");
-    for (const c of where) {
-      const li = el("li");
-      li.append(el("span", { class: "rel" }, c.label), el("a", { href: c.href }, c.title),
-        ...(c.mentions > 1 ? [" ", el("span", { class: "muted" }, `×${c.mentions}`)] : []));
-      ul.append(li);
-    }
-    sec.append(ul);
-    return sec;
+    return ix.citedShards ? citations(ix, (await shard(shardOf(code, ix.citedShards)))[code] ?? []) : null;
   }
 
   return { render, citedIn, index };

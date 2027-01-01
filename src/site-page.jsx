@@ -37,20 +37,25 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
   });
 }
 
-const BEHIND = { search: Search, browse: ({ value, children }) => children(value) };
+const Given = ({ value, children }) => children(value);
+const BEHIND = { search: Search, browse: Given, document: Given, docs: Given };
 
-/** The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`. */
+/**
+ * The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`.
+ * One search after another is the same page, moved on; any other page is made afresh each time.
+ */
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
   const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
   const Behind = BEHIND[name];
   let root = null;
+  let shown = 0;
   return {
     node,
     show(value) {
       root ??= reactRoot(node);
       root.show(
-        <Behind value={value}>
+        <Behind key={name === "search" ? name : (shown += 1)} value={value}>
           {(given) => <Surface value={{ ...surface, page: { name, given } }}><Template components={{ a: Link, img: Image }} /></Surface>}
         </Behind>);
     },
