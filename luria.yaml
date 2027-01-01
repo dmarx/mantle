@@ -406,6 +406,12 @@ roles:
     - README.md
     - CLAUDE.md
     checks: prose
+  # Its blurbs and comments cite the record, so their codes are checked and
+  # `luria concretize` renumbers them (luria#510).
+  code:
+    paths:
+    - views.yaml
+    checks: code
   workflows:
     paths:
     - .github/workflows/*.y*ml
