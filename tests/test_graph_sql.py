@@ -96,7 +96,7 @@ def test_a_cycle_is_flagged_not_dropped(con):
 
 
 def test_a_pattern_is_a_join_and_where_not_excludes(con):
-    sql, named = graph_sql.match_sql(META["patterns"]["drawn_from"], "drawn_from")
+    sql, named = graph_sql.match_sql(META, META["patterns"]["drawn_from"], "drawn_from")
     assert named == ["c", "g", "p"]
     assert con.execute(f"WITH {graph_sql.held_cte(META)} {sql}").fetchall() == [("P-8", "A-1", "P-1")]
 
@@ -119,11 +119,48 @@ def test_a_default_fills_a_facet_the_document_does_not_write(con):
     assert con.execute(sql).fetchall() == [("A-1", "Yes, plain")]
 
 
+def matched(con, *nodes, negations=()):
+    """The codes one pattern of a single node matches, each node given as (label, props)."""
+    node = lambda label, props: {"var": "a", "label": label, "props": props, "bound": False}
+    pattern = {"path": {"nodes": [node(*nodes)], "hops": []},
+               "negations": [{"nodes": [node(*n)], "hops": []} for n in negations]}
+    sql, _ = graph_sql.match_sql(META, pattern, "p")
+    return [c for (c,) in con.execute(f"WITH {graph_sql.held_cte(META)} {sql} ORDER BY 1").fetchall()]
+
+
+def test_a_property_holds_by_default_where_the_document_writes_none(con):
+    """A-1 leaves `form` out, so it is read as `plain` (dmarx/luria#410); A-2 writes another value, and a
+    scheme that declares no such field has no default of it."""
+    con.execute("INSERT INTO vals VALUES ('A-2', 'form', 0, 'ornate')")
+    assert matched(con, "A", [["form", "plain"]]) == ["A-1"]
+    assert matched(con, "A", [["form", "ornate"]]) == ["A-2"]
+    assert matched(con, "", [["form", "plain"]]) == ["A-1"]
+    assert matched(con, "P", [["form", "plain"]]) == []
+
+
+def test_a_default_is_read_inside_where_not(con):
+    con.execute("INSERT INTO vals VALUES ('A-2', 'form', 0, 'ornate')")
+    assert matched(con, "A", [], negations=[("A", [["form", "plain"]])]) == ["A-2"]
+
+
+def test_an_empty_value_is_an_absent_one(con):
+    """luria reads `form:` with nothing after it as the field left out (`contract.values_of`)."""
+    con.execute("INSERT INTO vals VALUES ('A-1', 'form', 0, '')")
+    assert matched(con, "A", [["form", "plain"]]) == ["A-1", "A-2"]
+
+
+def test_a_line_shares_a_default_its_members_leave_out(con):
+    """P-6 and P-7 write no `tags`; read by default as `x`, the line holds it in common."""
+    schemes = {**META["schemes"], "P": {**META["schemes"]["P"], "plain": {"tags": {"default": ["x", "z"]}}}}
+    got = {r["line"]: r["common"] for r in rows(con, graph_sql.chain_sql({**META, "schemes": schemes}, "line"))}
+    assert got["P-6"] == ["x", "z"] and got["P-1"] == ["x"]
+
+
 def test_what_is_not_compiled_is_refused_by_name():
     pattern = {**META["patterns"]["drawn_from"], "negations": []}
     pattern["path"] = {**pattern["path"], "hops": [{**pattern["path"]["hops"][0], "high": None},
                                                     pattern["path"]["hops"][1]]}
     with pytest.raises(graph_sql.Refused, match="variable-length"):
-        graph_sql.match_sql(pattern, "p")
+        graph_sql.match_sql(META, pattern, "p")
     with pytest.raises(graph_sql.Refused, match="label alternation"):
-        graph_sql.match_sql({"refused": "a label alternation is not carried yet"}, "q")
+        graph_sql.match_sql(META, {"refused": "a label alternation is not carried yet"}, "q")
