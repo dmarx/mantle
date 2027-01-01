@@ -90,6 +90,43 @@ def test_a_line_is_grouped_by_what_every_member_holds(con):
     assert got["P-6"] == []
 
 
+def lines(con):
+    """Each line's steps and what stands alongside it, in page order."""
+    out = {}
+    for r in rows(con, graph_sql.chain_sql(META, "line")):
+        out.setdefault(r["line"], ([], []))[r["kind"] == "alongside"].append(r["code"])
+    return out
+
+
+def test_a_rival_from_another_line_shows_in_both_and_joins_neither(con):
+    """luria#210: one comparison across two lines used to make them one, under the wrong root."""
+    con.executemany("INSERT INTO nodes VALUES (?, 'P', ?, 'Active', '')", [("P-10", "Ten"), ("P-11", "Eleven")])
+    con.executemany("INSERT INTO edges VALUES (?, ?, ?)", [("P-11", "extends", "P-10"), ("P-11", "rival", "P-4")])
+    con.executemany("INSERT INTO vals VALUES (?, 'tags', 0, 'z')", [("P-10",), ("P-11",)])
+    got = lines(con)
+    assert got["P-1"] == (["P-1", "P-2", "P-4", "P-3"], ["P-11", "P-5"])
+    assert got["P-10"] == (["P-10", "P-11"], ["P-4"])
+    found = rows(con, graph_sql.chain_sql(META, "line"))
+    assert {r["line"]: r["common"] for r in found if r["line"] != "P-6"} == {"P-1": ["x"], "P-10": ["z"]}
+    guest = next(r for r in found if r["line"] == "P-10" and r["code"] == "P-4")
+    assert (guest["depth"], guest["under"], list(guest["also"]), guest["cycle"]) == (0, None, [], False)
+
+
+def test_a_rival_on_no_line_brings_what_it_is_joined_to(con):
+    con.executemany("INSERT INTO nodes VALUES (?, 'P', ?, 'Active', '')",
+                    [("P-10", "Ten"), ("P-11", "Eleven"), ("P-12", "Twelve")])
+    con.executemany("INSERT INTO edges VALUES (?, 'rival', ?)", [("P-10", "P-5"), ("P-5", "P-6"), ("P-11", "P-12")])
+    got = lines(con)
+    assert got["P-1"][1] == got["P-6"][1] == ["P-10", "P-5"]
+    assert got["P-11"] == ([], ["P-11", "P-12"])
+
+
+def test_a_step_says_which_relations_hold_it(con):
+    con.execute("INSERT INTO edges VALUES ('P-8', 'extends', 'P-1')")
+    got = {r["code"]: r["how"] for r in rows(con, graph_sql.chain_sql(META, "drawn"))}
+    assert got["P-8"] == ["extends", "drawn_from"] and got["P-2"] == ["extends"] and got["P-1"] == []
+
+
 def test_a_cycle_is_flagged_not_dropped(con):
     got = [r for r in rows(con, graph_sql.chain_sql(META, "line")) if r["line"] == "P-6"]
     assert [r["code"] for r in got] == ["P-6", "P-7"] and all(r["cycle"] for r in got)

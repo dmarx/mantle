@@ -26,8 +26,8 @@ luria's own parser produced it. Nothing here parses a pattern.
 - **A pattern is a join**: a node is a row of `nodes` with its label as
   scheme, a hop a `held` row, `WHERE NOT` a `NOT EXISTS` over the shared
   nodes. A shape this does not compile is refused by name (`Refused`).
-- **A chain is recursion**: components by reachability, depth by longest
-  path to a root, each step under its deepest parent, and the outline order
+- **A chain is recursion**: lines by reachability over its spine, with its
+  siblings beside them (luria#210), depth by longest path to a root, each step under its deepest parent, and the outline order
   as each step's path of `(depth, code)` keys from its root.
 """
 
@@ -176,7 +176,12 @@ def _edge_rows(meta: dict, scheme: str, name: str) -> tuple[str, str]:
 
 def chain_sql(meta: dict, name: str) -> str:
     """One row per member of every line of a chain, in page order:
-    `line, common, kind (spine|alongside), depth, code, title, path, facets, under, also, through, cycle`.
+    `line, common, kind (spine|alongside), depth, code, title, path, facets, under, how, also, through, cycle`.
+
+    The spine alone makes a line. A document on no spine stands alongside in every line it is a sibling of,
+    with what it is joined to off any spine; one on another line's spine stands alongside as a guest, so a
+    comparison across two lines shows in both and joins neither (`chains._families`, luria#210). A guest does
+    not count towards what the line holds in common. `how` is the relations that hold a step to `under`.
 
     `cycle` marks a step no root reaches: a member of a succession that loops, which luria's lint reports
     (`chains.rows`). Such a step comes after its line's reachable steps, by code. It has no depth that means
@@ -195,9 +200,9 @@ def chain_sql(meta: dict, name: str) -> str:
     through = " UNION ALL ".join(vias) if vias else "SELECT NULL AS code, NULL AS parent, NULL AS via WHERE false"
     invariant = chain["invariant"]
     common = (f"""common AS (
-  SELECT c.line, v.value FROM comp c JOIN {_as_read(meta, invariant)} v ON v.code = c.code
+  SELECT c.line, v.value FROM comp c JOIN {_as_read(meta, invariant)} v ON v.code = c.code WHERE NOT c.guest
   GROUP BY c.line, v.value
-  HAVING count(DISTINCT c.code) = (SELECT count(*) FROM comp c2 WHERE c2.line = c.line)),
+  HAVING count(DISTINCT c.code) = (SELECT count(*) FROM comp c2 WHERE c2.line = c.line AND NOT c2.guest)),
 commons AS (SELECT line, list(value ORDER BY value) AS common FROM common GROUP BY line),"""
               if invariant else "commons AS (SELECT NULL AS line, []::VARCHAR[] AS common WHERE false),")
     return f"""WITH RECURSIVE
@@ -206,14 +211,23 @@ commons AS (SELECT line, list(value ORDER BY value) AS common FROM common GROUP 
 sp AS (SELECT DISTINCT * FROM ({' UNION ALL '.join(spine)})),
 cr AS ({cross}),
 via AS ({through}),
-nb(a, b) AS (SELECT DISTINCT * FROM (SELECT code, parent FROM sp UNION ALL SELECT parent, code FROM sp
-             UNION ALL SELECT code, other FROM cr UNION ALL SELECT other, code FROM cr)),
-lab(code, l) AS (SELECT a, min(least(a, b)) FROM nb GROUP BY a
+onspine AS (SELECT code FROM sp UNION SELECT parent FROM sp),
+side(a, b) AS (SELECT code, other FROM cr UNION SELECT other, code FROM cr),
+nb(a, b) AS (SELECT code, parent FROM sp UNION SELECT parent, code FROM sp
+  UNION SELECT a, b FROM side WHERE a NOT IN (SELECT code FROM onspine) AND b NOT IN (SELECT code FROM onspine)),
+lab(code, l) AS (SELECT code, code FROM (SELECT code FROM onspine UNION SELECT a FROM side)
   UNION SELECT n.b, min(w.l) FROM lab w JOIN nb n ON n.a = w.code GROUP BY n.b),
-comp AS (SELECT code, min(l) AS line FROM lab GROUP BY code),
-size AS (SELECT line, count(*) AS n FROM comp GROUP BY line),
+grp AS (SELECT code, min(l) AS g, code IN (SELECT code FROM onspine) AS spine FROM lab GROUP BY code),
+joined AS (SELECT DISTINCT a.code, a.g, a.spine, b.g AS line FROM side s JOIN grp a ON a.code = s.a
+           JOIN grp b ON b.code = s.b WHERE b.spine AND a.g <> b.g),
+comp AS (
+  SELECT code, g AS line, false AS guest FROM grp WHERE spine
+  UNION SELECT m.code, j.line, false FROM joined j JOIN grp m USING (g) WHERE NOT j.spine
+  UNION SELECT code, g, false FROM grp WHERE NOT spine AND g NOT IN (SELECT g FROM joined WHERE NOT spine)
+  UNION SELECT code, line, true FROM joined WHERE spine),
+size AS (SELECT g, count(*) AS n FROM grp WHERE spine GROUP BY g),
 up(code, anc, d, n) AS (
-  SELECT c.code, c.code, 0, z.n FROM comp c JOIN size z USING (line)
+  SELECT c.code, c.code, 0, z.n FROM grp c JOIN size z USING (g) WHERE c.spine
   UNION SELECT u.code, s.parent, u.d + 1, u.n FROM up u JOIN sp s ON s.code = u.anc WHERE u.d < u.n),
 depth AS (SELECT code, max(d) AS depth FROM up GROUP BY code),
 parents AS (
@@ -221,30 +235,31 @@ parents AS (
          row_number() OVER (PARTITION BY s.code ORDER BY d.depth DESC, s.parent) AS r
   FROM (SELECT DISTINCT code, parent, f, k FROM sp) s JOIN depth d ON d.code = s.parent
   GROUP BY s.code, s.parent, d.depth),
-under AS (SELECT code, parent FROM parents WHERE r = 1),
+under AS (SELECT code, parent, fields FROM parents WHERE r = 1),
 also AS (SELECT code, list({{'parent': parent, 'fields': fields}} ORDER BY parent) AS also
          FROM parents WHERE r > 1 GROUP BY code),
 went AS (SELECT u.code, list(DISTINCT v.via ORDER BY v.via) AS through
          FROM under u JOIN via v ON v.code = u.code AND v.parent = u.parent GROUP BY u.code),
 ord(code, key) AS (
-  SELECT c.code, [lpad(d.depth::VARCHAR, 6, '0') || c.code] FROM comp c JOIN depth d USING (code)
+  SELECT c.code, [lpad(d.depth::VARCHAR, 6, '0') || c.code] FROM grp c JOIN depth d USING (code)
    WHERE c.code NOT IN (SELECT code FROM under)
   UNION ALL
   SELECT u.code, list_append(o.key, lpad(d.depth::VARCHAR, 6, '0') || u.code)
     FROM ord o JOIN under u ON u.parent = o.code JOIN depth d ON d.code = u.code),
 {common}
-onspine AS (SELECT DISTINCT code FROM (SELECT code FROM sp UNION ALL SELECT parent FROM sp)),
+placed AS (SELECT c.*, g.spine AND NOT c.guest AS step, CASE WHEN step THEN c.code END AS at
+           FROM comp c JOIN grp g USING (code)),
 steps AS (
   SELECT c.line, coalesce(m.common, []::VARCHAR[]) AS common,
-         CASE WHEN o2.code IS NULL THEN 'alongside' ELSE 'spine' END AS kind,
-         d.depth, c.code, n.title, n.path, coalesce(f.text, '') AS facets, u.parent AS under,
+         CASE WHEN c.step THEN 'spine' ELSE 'alongside' END AS kind,
+         coalesce(d.depth, 0) AS depth, c.code, n.title, n.path, coalesce(f.text, '') AS facets, u.parent AS under,
+         coalesce(u.fields, []::VARCHAR[]) AS how,
          coalesce(a.also, []) AS also, coalesce(w.through, []::VARCHAR[]) AS through, o.key,
-         o.key IS NULL AS cycle
-  FROM comp c JOIN depth d USING (code) JOIN nodes n USING (code)
-  LEFT JOIN ord o USING (code) LEFT JOIN under u USING (code) LEFT JOIN also a USING (code)
-  LEFT JOIN went w USING (code) LEFT JOIN facet f USING (code) LEFT JOIN commons m ON m.line = c.line
-  LEFT JOIN onspine o2 USING (code))
-SELECT line, common, kind, depth, code, title, path, facets, under, also, through, cycle FROM steps
+         c.step AND o.key IS NULL AS cycle
+  FROM placed c JOIN nodes n USING (code) LEFT JOIN depth d ON d.code = c.at
+  LEFT JOIN ord o ON o.code = c.at LEFT JOIN under u ON u.code = c.at LEFT JOIN also a ON a.code = c.at
+  LEFT JOIN went w ON w.code = c.at LEFT JOIN facet f ON f.code = c.code LEFT JOIN commons m ON m.line = c.line)
+SELECT line, common, kind, depth, code, title, path, facets, under, how, also, through, cycle FROM steps
 ORDER BY line, kind DESC, key IS NULL, key, code"""
 
 

@@ -18,6 +18,16 @@ describe("graph layout", () => {
     expect(lines.map((l) => [l.line, l.spine.length, l.alongside.length])).toEqual([["P-1", 1, 1], ["P-6", 1, 0]]);
   });
 
+  it("says which relation holds each step to its parent, where the chain walks several", () => {
+    const rows = [row({ code: "P-1", title: "One" }),
+      row({ code: "P-2", title: "Two", depth: 1, how: ["drawn_from"] }),
+      row({ code: "P-3", title: "Three", depth: 1, how: ["extends", "drawn_from"], also: [{ parent: "P-2", fields: ["extends"] }] })];
+    const steps = (v) => chainMarkdown(v, rows, { link }).split("\n").filter((l) => l.startsWith("  - "));
+    expect(steps(view)).toEqual(["  - [P-2](#/doc/P-2) — Two *(Active)* — drawn from",
+      "  - [P-3](#/doc/P-3) — Three *(Active)* — carries further and drawn from — also carries further P-2"]);
+    expect(steps({ ...view, relation: ["extends"] })[0]).toBe("  - [P-2](#/doc/P-2) — Two *(Active)*");
+  });
+
   it("names the other parents by relation, in the chain's order, and what a step went through", () => {
     const md = chainMarkdown(view, [
       row({ code: "P-1", title: "One" }),

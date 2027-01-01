@@ -63,6 +63,14 @@ function also(view, row) {
   return " — " + clauses.join("; ");
 }
 
+// What holds a step to the one it nests under, where the chain walks more than one relation: nesting alone
+// reads the same for a step that builds on its parent and one that corrects it (luria#213). A chain of one
+// relation has said it at the top of the page.
+function how(view, row) {
+  if (view.relation.length < 2 || !row.how?.length) return "";
+  return " — " + [...row.how].map((name) => view.words[name] ?? name.replaceAll("_", " ")).join(" and ");
+}
+
 function lineBlock(view, line, heading, link) {
   const head = line.spine[0] ?? line.alongside[0];
   const out = [`${heading} From ${head.title}`, ""];
@@ -72,7 +80,7 @@ function lineBlock(view, line, heading, link) {
     // A step no root reaches is in a loop (luria's lint reports it): it has no depth, so it is not indented
     // under a step it does not follow, and the page says why it has no place in the order.
     const loop = row.cycle ? " — in a loop, so no step of it comes first" : "";
-    out.push("  ".repeat(row.cycle ? 0 : Number(row.depth)) + "- " + step(row, link) + through + also(view, row) + loop);
+    out.push("  ".repeat(row.cycle ? 0 : Number(row.depth)) + "- " + step(row, link) + how(view, row) + through + also(view, row) + loop);
   }
   for (const row of line.alongside) out.push(step(row, link, "- alongside: "));
   out.push("");
