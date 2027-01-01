@@ -4,66 +4,16 @@
 
 Notes taken during the work, including the ones for the next retrospective (RETRO), tagged `retro` - what seems to be going right and why, what is going wrong, the wrong theories and how they were found out. Each retrospective reads the `retro` entries filed since the last.
 
-## Currently — [December 2026](2026-12.md)
+## Currently — [January 2027](2027-01.md)
 
-- [31 Dec 20:57 — Asked the owner to merge PRs that were already merged, twice](2026-12.md#asked-the-owner-to-merge-prs-that-were-already-merged-twice)
-- [31 Dec 15:40 — Discoverability: we keep rediscovering features luria already has, on the verge of reimplementing them](2026-12.md#discoverability-we-keep-rediscovering-features-luria-already-has-on-the-verge-of-reimplementing-them)
-- [29 Dec 18:00 — DuckDB reads a Python name where a table is missing](2026-12.md#duckdb-reads-a-python-name-where-a-table-is-missing)
-- [29 Dec 05:09 — Replacing the graph's layout with the viewer's, after measuring both](2026-12.md#replacing-the-graphs-layout-with-the-viewers-after-measuring-both)
-- [28 Dec 18:09 — The graph on a document's page](2026-12.md#the-graph-on-a-documents-page)
-- [28 Dec 11:27 — The record's citations, published as pairs of documents](2026-12.md#the-records-citations-published-as-pairs-of-documents)
-- [28 Dec 03:45 — A work's four pages, linked through its WORK document's code](2026-12.md#a-works-four-pages-linked-through-its-work-documents-code)
-- [26 Dec 23:57 — luria's configuration reference, laid out from its own record](2026-12.md#lurias-configuration-reference-laid-out-from-its-own-record)
-- [26 Dec 23:44 — The record description, laid out from luria's facts](2026-12.md#the-record-description-laid-out-from-lurias-facts)
-- [26 Dec 23:24 — A scheme read as one page, ported from luria](2026-12.md#a-scheme-read-as-one-page-ported-from-luria)
-- [26 Dec 08:17 — rebase disagreed with luria about a code before a bracket](2026-12.md#rebase-disagreed-with-luria-about-a-code-before-a-bracket)
-- [25 Dec 08:48 — mantle's record moves to luria 3.0](2026-12.md#mantles-record-moves-to-luria-30)
-- [24 Dec 20:55 — record-meta reads luria 3.0 without its view record](2026-12.md#record-meta-reads-luria-30-without-its-view-record)
-- [24 Dec 19:34 — mantle reads luria 3.0, which writes no views](2026-12.md#mantle-reads-luria-30-which-writes-no-views)
-- [24 Dec 18:59 — Journal books written by mantle, at parity on luria and nucleation](2026-12.md#journal-books-written-by-mantle-at-parity-on-luria-and-nucleation)
-- [24 Dec 09:38 — SQL queries and pages, fired on nucleation's style guide](2026-12.md#sql-queries-and-pages-fired-on-nucleations-style-guide)
-- [24 Dec 07:26 — Chain and outline pages written by mantle publish](2026-12.md#chain-and-outline-pages-written-by-mantle-publish)
-- [24 Dec 06:21 — Value-page directories are swept by the binding that owns them](2026-12.md#value-page-directories-are-swept-by-the-binding-that-owns-them)
-- [24 Dec 05:50 — Scheme index pages at parity, on luria and nucleation](2026-12.md#scheme-index-pages-at-parity-on-luria-and-nucleation)
-- [24 Dec 05:42 — Value pages: the first kind of luria page mantle writes](2026-12.md#value-pages-the-first-kind-of-luria-page-mantle-writes)
-- [24 Dec 04:47 — Back references read as their converse](2026-12.md#back-references-read-as-their-converse)
-- [24 Dec 01:57 — First file mantle writes: luria's CLAUDE.md, composed, at parity](2026-12.md#first-file-mantle-writes-lurias-claudemd-composed-at-parity)
-- [23 Dec 20:06 — The record server on nucleation's live site: three queries, parity with the page, and why WORK is missing](2026-12.md#the-record-server-on-nucleations-live-site-three-queries-parity-with-the-page-and-why-work-is-missing)
-- [22 Dec 20:03 — A page that failed and then loaded on refresh: the cause was a background download, not a timeout](2026-12.md#a-page-that-failed-and-then-loaded-on-refresh-the-cause-was-a-background-download-not-a-timeout)
-- [22 Dec 04:00 — A session that never merged: nucleation deployed from a branch main did not have](2026-12.md#a-session-that-never-merged-nucleation-deployed-from-a-branch-main-did-not-have)
-- [21 Dec 18:46 — Pills keyed by aesthetic: I had folded where a value shows into how it looks](2026-12.md#pills-keyed-by-aesthetic-i-had-folded-where-a-value-shows-into-how-it-looks)
-- [21 Dec 18:22 — Configurable, but in the publisher's words: the tone vocabulary](2026-12.md#configurable-but-in-the-publishers-words-the-tone-vocabulary)
-- [21 Dec 10:00 — mantle on luria 2.3.0: its status meanings declared, its fallback for sourced vocabularies gone](2026-12.md#mantle-on-luria-230-its-status-meanings-declared-its-fallback-for-sourced-vocabularies-gone)
-- [21 Dec 08:57 — luria's --help ran the command twice in one day: the trap was in CLAUDE.md's wording](2026-12.md#lurias---help-ran-the-command-twice-in-one-day-the-trap-was-in-claudemds-wording)
-- [21 Dec 07:00 — A one-line instruction for a settings page let the site break a second time](2026-12.md#a-one-line-instruction-for-a-settings-page-let-the-site-break-a-second-time)
-- [21 Dec 07:00 — A sourced vocabulary is described by its scheme, not by itself](2026-12.md#a-sourced-vocabulary-is-described-by-its-scheme-not-by-itself)
-- [21 Dec 06:34 — A design proposal for the site, and the deployment it found](2026-12.md#a-design-proposal-for-the-site-and-the-deployment-it-found)
-- [21 Dec 06:00 — A term's page publishes its definition above what is filed under it](2026-12.md#a-terms-page-publishes-its-definition-above-what-is-filed-under-it)
-- [21 Dec 05:30 — A sourced vocabulary on mantle: decision tags are TAG documents](2026-12.md#a-sourced-vocabulary-on-mantle-decision-tags-are-tag-documents)
-- [21 Dec 05:00 — Term indexes for tags, lines and works, fired on nucleation](2026-12.md#term-indexes-for-tags-lines-and-works-fired-on-nucleation)
-- [21 Dec 01:30 — mantle as an action: built for nucleation from its own repository](2026-12.md#mantle-as-an-action-built-for-nucleation-from-its-own-repository)
-- [21 Dec 00:55 — Practice how you play: the experiments directory was a cost I made for myself](2026-12.md#practice-how-you-play-the-experiments-directory-was-a-cost-i-made-for-myself)
-- [21 Dec 00:45 — Promoted out of experiments/: mantle's code is the main tree, and the record site has search](2026-12.md#promoted-out-of-experiments-mantles-code-is-the-main-tree-and-the-record-site-has-search)
-- [21 Dec 00:30 — The record site is built by mantle: first run of duckdb-views on a second record](2026-12.md#the-record-site-is-built-by-mantle-first-run-of-duckdb-views-on-a-second-record)
-- [21 Dec 00:15 — A 404 read as "No files found": the page now says what the server answered](2026-12.md#a-404-read-as-no-files-found-the-page-now-says-what-the-server-answered)
-- [20 Dec 23:59 — Graph views compile to SQL and reproduce luria's pages; ADR-010 proposes views as a query and a layout](2026-12.md#graph-views-compile-to-sql-and-reproduce-lurias-pages-adr-010-proposes-views-as-a-query-and-a-layout)
-- [20 Dec 23:59 — Every scheme browses, from a views config resolved against the record](2026-12.md#every-scheme-browses-from-a-views-config-resolved-against-the-record)
-- [20 Dec 23:58 — Keyword search (BM25) beside Blink8M, built in Node with the code that queries it](2026-12.md#keyword-search-bm25-beside-blink8m-built-in-node-with-the-code-that-queries-it)
-- [20 Dec 23:55 — The search spinner moves into the box, and "Works" becomes "Literature"](2026-12.md#the-search-spinner-moves-into-the-box-and-works-becomes-literature)
-- [20 Dec 23:30 — Semantic search joins the duckdb-views site: a bar on every page, paging, and options that use the graph](2026-12.md#semantic-search-joins-the-duckdb-views-site-a-bar-on-every-page-paging-and-options-that-use-the-graph)
-- [20 Dec 22:30 — static-search: the page downloads the whole index once per visit; clustering set aside](2026-12.md#static-search-the-page-downloads-the-whole-index-once-per-visit-clustering-set-aside)
-- [20 Dec 21:30 — static-search in the browser: IVF over int8 vectors by Range request, and what clustering costs](2026-12.md#static-search-in-the-browser-ivf-over-int8-vectors-by-range-request-and-what-clustering-costs)
-- [20 Dec 20:05 — static-search spike: static embeddings against BM25 on nucleation, quality first](2026-12.md#static-search-spike-static-embeddings-against-bm25-on-nucleation-quality-first)
-- [20 Dec 19:05 — duckdb-views spike: markdown bodies rendered in the browser, links routed by code](2026-12.md#duckdb-views-spike-markdown-bodies-rendered-in-the-browser-links-routed-by-code)
-- [20 Dec 12:05 — duckdb-views spike, round 3: engine first over sharded Parquet renders any page, bounded](2026-12.md#duckdb-views-spike-round-3-engine-first-over-sharded-parquet-renders-any-page-bounded)
-- [20 Dec 09:42 — duckdb-views spike, round 2: precomputed pages are bounded; the engine loads only for search](2026-12.md#duckdb-views-spike-round-2-precomputed-pages-are-bounded-the-engine-loads-only-for-search)
-- [20 Dec 08:47 — duckdb-views spike: Parquet in the browser is lighter than Quartz, but not bounded](2026-12.md#duckdb-views-spike-parquet-in-the-browser-is-lighter-than-quartz-but-not-bounded)
+- [1 Jan 19:00 — A pattern missed the documents that rely on a default, in mantle's SQL as in luria's facts](2027-01.md#a-pattern-missed-the-documents-that-rely-on-a-default-in-mantles-sql-as-in-lurias-facts)
 
 ## All books
 
-55 entries across 2 books, newest first.
+56 entries across 3 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
+| [2027-01](2027-01.md) | 1 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 52 | 2026-12-20 | 2026-12-31 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
