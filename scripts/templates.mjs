@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs
 import { basename, extname, join, posix, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
+import { findAndReplace } from "mdast-util-find-and-replace";
 import rehypeParse from "rehype-parse";
 import rehypeRemark from "rehype-remark";
 import remarkGfm from "remark-gfm";
@@ -16,6 +17,10 @@ import remarkStringify from "remark-stringify";
 import { unified } from "unified";
 
 const MANTLE = fileURLToPath(new URL("..", import.meta.url));
+
+// A bare code in a template's prose is a link, as it is in the record's: ADR-001 is <Doc code="ADR-001" />.
+const codes = () => (tree) => findAndReplace(tree, [/\b[A-Z][A-Z]+-\d{3,}\b/g, (code) =>
+  ({ type: "mdxJsxTextElement", name: "Doc", attributes: [{ type: "mdxJsxAttribute", name: "code", value: code }], children: [] })], { ignore: ["link"] });
 
 /** Every template a publication names, each once. */
 export const templatesOf = (publication) =>
@@ -41,7 +46,7 @@ function options(templates, root, how) {
     alias: { mantle: join(MANTLE, "src/components/index.jsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
     nodePaths: [join(MANTLE, "node_modules")],
     loader: { ".css": "text" }, // a style sheet a component imports is its text, to put in a <style>
-    plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
+    plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm, codes], providerImportSource: "mantle" })],
   };
 }
 

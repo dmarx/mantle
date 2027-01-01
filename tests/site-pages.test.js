@@ -142,10 +142,6 @@ describe("Browse", () => {
     page.show(browseOf({ views: [] }));
     expect(text("h1, h2")).toEqual(["Browse"]);
   });
-
-  it("refuses another page's hook by name", () => {
-    expect(() => sitePage("browse", Search, { show: {} }).show(browseOf({ views: [] }))).toThrow("useSearch() is for the search page's template");
-  });
 });
 
 describe("a document's page", () => {

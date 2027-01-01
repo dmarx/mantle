@@ -10,14 +10,14 @@ import { SHIPPED, buildTemplates, buildSurface, loadTemplates, templatesOf, toMa
 import { outputs, pages } from "../scripts/publish.mjs";
 import { JSDOM } from "jsdom";
 
-const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows, useTerm } from "mantle"
+const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows } from "mantle"
 import { Beat } from "./beat.jsx"
 
 <Beat />
 
 <Passage code="SEC-001" level={1} />
 
-A *term*: {useTerm().label}. [The notes](../notes/a.md), [works](#/page/works).
+A *term*: {props.term.label}. [The notes](../notes/a.md), [works](#/page/works).
 
 ![A crystal](../static/ice.png)
 
@@ -179,7 +179,7 @@ describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
   });
 
   it("are each replaced alone, and refused by name when the site's file is missing", async () => {
-    writeFileSync(join(root, "templates/browse.mdx"), 'import { useBrowse } from "mantle"\n\n# Only {useBrowse().kinds.length} kinds');
+    writeFileSync(join(root, "templates/browse.mdx"), '# Only {props.kinds.length} kinds');
     const out = join(root, "own");
     await buildTemplates({ site: { browse: "templates/browse.mdx" }, root }, out);
     const all = Object.values(built(out)).join();
