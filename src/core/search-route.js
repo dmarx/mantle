@@ -1,6 +1,6 @@
 // src/core/search-route.js
 // The search route: #/search?engine=bm25&q=…&like=CODE&boost=1&near=CODE&hops=1|2&page=N&FILTER=VALUE…
-// engine is blink8m (by meaning; the default) or bm25 (by keyword). Any other name is one of the site's
+// engine is blink8m (by meaning; the default), bm25 (by keyword) or hybrid (both, fused). Any other name is one of the site's
 // filters (views.yaml `search.filters`), given once per value picked: scheme=LIT&scheme=NOTE&status=Read.
 // Which filters there are is the index's to say, so search.js refuses one it doesn't have.
 // What each option does is search.js's (and core/rank.js's).
@@ -31,6 +31,9 @@ export function parseSearch(hash) {
     near: p.get("near") || null, hops: Number(rawHops), page: Number(rawPage), filters };
 }
 
+/** The address of a conversation with the record, opening with `q` in its box. */
+export const talkHref = (q = "") => `#/talk${q ? `?${new URLSearchParams({ q })}` : ""}`;
+
 export function searchHref(state, patch = {}) {
   const next = { ...state, ...patch };
   const p = new URLSearchParams();
@@ -52,7 +55,7 @@ export function searchOptions(state) {
 /**
  * Why a search found nothing, when the query itself is the reason, or "" (the page and the record
  * server, src/mcp/, say the same). `r` is search.js's answer: for BM25 its `ids` are the query's
- * stemmed terms, for Blink8M its in-vocabulary token ids.
+ * stemmed terms, for Blink8M its in-vocabulary token ids, for hybrid those of either that could match.
  */
 export function emptyReason(state, r) {
   if (r.total || state.like) return "";
@@ -60,5 +63,6 @@ export function emptyReason(state, r) {
     return r.ids.length ? `No document contains ${r.ids.length > 1 ? "any of " : ""}${r.ids.join(", ")} (the query's terms, stemmed).`
       : "The query has no words of two or more letters or digits.";
   }
+  if (state.engine === "hybrid") return r.ids.length ? "" : "Neither engine can read the query: no document contains its words, and none are in the model's vocabulary.";
   return r.ids.length ? "" : "None of the query's words are in the model's vocabulary.";
 }

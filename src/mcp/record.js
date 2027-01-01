@@ -1,19 +1,20 @@
 // src/mcp/record.js
 // A published record, asked what its site is asked: the record server's
 // tools (src/mcp/server.js), each answered by the page's own code over one
-// build of the site (src/mcp/source.js). Search is src/search.js, over the
+// build of the site. Where the build is read from is the source's: a directory
+// or a URL for the server (src/mcp/source.js), the page's own site for a
+// conversation in it (src/page-record.js). Search is src/search.js, over the
 // site's index files; documents, links, lists, term indexes and graph views
-// are src/core's queries, run by the page's DuckDB-WASM (src/mcp/engine.js).
+// are src/core's queries, run by the DuckDB-WASM the source opens.
 // Every option is the site's, read and refused by the site's own parsers
 // (core/search-route.js, core/view.js), so nothing here can rank, filter
 // or refuse differently from the page. Every answer carries `asOf`.
-import { connect as connectSearch, ENGINES } from "../search.js";
+import { ENGINES } from "../search.js";
 import { emptyReason, parseSearch, searchHref, searchOptions } from "../core/search-route.js";
 import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "../core/view.js";
 import { termHref, termIndexNamed, termQuery } from "../core/terms.js";
 import { chainMarkdown, outlineMarkdown } from "../core/graph-layout.js";
 import { once } from "../core/once.js";
-import { connect as connectEngine } from "./engine.js";
 
 /** The site's page size for search results (main.js numbers results by tens). */
 export const SEARCH_PAGE = 10;
@@ -44,9 +45,9 @@ export function openRecord(source, { refresh = 5 * 60_000, now = () => Date.now(
         snap,
         search: once(() => {
           if (!snap.search) throw new Error(`${source.where} was built without a search index, so it has no search; list and show still work`);
-          return connectSearch("search/", { fetch: snap.fetch });
+          return snap.searcher();
         }),
-        engine: once(() => connectEngine((file) => snap.file(`data/${file}`))),
+        engine: once(() => snap.engine()),
       };
     } else current.snap.asOf.checked = snap.asOf.checked;
     current.stale = null;

@@ -38,6 +38,7 @@ describe("search route", () => {
     expect(searchOptions(parseSearch("#/search?q=x&boost=1&page=2")))
       .toEqual({ engine: "blink8m", q: "x", like: null, filters: {}, boost: BOOST, near: null, hops: 2, page: 2 });
     expect(searchOptions(parseSearch("#/search?engine=bm25&q=x")).engine).toBe("bm25");
+    expect(searchOptions(parseSearch("#/search?engine=hybrid&q=x")).engine).toBe("hybrid");
   });
 
   it("says why a search found nothing when the query is the reason, and only then", () => {
@@ -49,6 +50,9 @@ describe("search route", () => {
     expect(emptyReason(blink, { total: 0, ids: [] })).toMatch(/vocabulary/);
     expect(emptyReason(blink, { total: 0, ids: [5] })).toBe(""); // the filters, not the query, left nothing
     expect(emptyReason(blink, { total: 3, ids: [] })).toBe("");
+    const hybrid = parseSearch("#/search?engine=hybrid&q=x");
+    expect(emptyReason(hybrid, { total: 0, ids: [] })).toMatch(/neither/i);
+    expect(emptyReason(hybrid, { total: 0, ids: [5, "attach"] })).toBe("");
     expect(emptyReason({ ...blink, like: "ADR-001" }, { total: 0, ids: [] })).toBe("");
   });
 });

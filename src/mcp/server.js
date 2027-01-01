@@ -13,6 +13,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { ENGINES } from "../search.js";
 import { serve } from "./protocol.js";
 import { MAX_SIZE, SEARCH_PAGE, openRecord } from "./record.js";
 import { defaultCache, openSource } from "./source.js";
@@ -25,13 +26,13 @@ export function toolsFor(record) {
   return [
     {
       name: "search",
-      description: "Search the record as its site does: `blink8m` by meaning (the default) or `bm25` by keyword (stemmed terms). "
+      description: "Search the record as its site does: `blink8m` by meaning (the default) `bm25` by keyword (stemmed terms), or `hybrid`, the two rankings fused. "
         + "Filter to one `scheme`, to documents within `hops` (1 or 2) links of `near`, or rank by similarity to a document (`like`, Blink8M only). "
         + "`boost` lifts a document by 0.3 of its best-scoring linked neighbour (Blink8M only). Results page by `page` (10 a page, as on the site). "
         + `An empty result says why. ${ASOF}`,
       inputSchema: { type: "object", additionalProperties: false, properties: {
         query: { type: "string", description: "What to search for. Required unless `like` is given." },
-        engine: { type: "string", enum: ["blink8m", "bm25"], description: "blink8m: by meaning (default). bm25: by keyword." },
+        engine: { type: "string", enum: Object.keys(ENGINES), description: "blink8m: by meaning (default). bm25: by keyword. hybrid: both, by reciprocal rank fusion." },
         like: code("A document's code: rank documents by similarity to it (Blink8M)."),
         scheme: code("Only documents of this scheme (ADR, CLAIM, …); `list` names them."),
         filters: { type: "object", description: "Only documents these keep, as {\"scheme\": [\"CLAIM\", \"ARG\"], \"status\": [\"Active\"]}: any of the values of each. "
@@ -115,7 +116,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     tools: toolsFor(record),
     info: { name: "mantle-record", version: version() },
     instructions: `Queries the published record at ${source.where} with its site's own search and data. `
-      + "Before saying the record holds nothing on a subject, search it both ways (blink8m and bm25), and read a document's links: "
+      + "Before saying the record holds nothing on a subject, search it both ways (blink8m and bm25, or hybrid for both at once), and read a document's links: "
         + "`in` links are recorded only on the other document, so reading its source file misses them.",
   });
 }

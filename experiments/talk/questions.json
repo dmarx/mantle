@@ -1,0 +1,14 @@
+{
+  "a1": ["What should a memory system for a language model be organized around?", "Why not just store everything?"],
+  "a2": ["Why does test error spike and then fall again as models get bigger?", "Does the same thing happen if you just train for longer?"],
+  "a3": ["What does it mean for an organization to have a will of its own?", "What is the strongest objection to that?"],
+  "a4": ["Can organizations be misaligned the way AI systems are?"],
+  "a5": ["What happens to fetal cells that stay in the mother's body?", "Do they help her or harm her?"],
+  "a6": ["How do concepts keep their identity while their meaning changes?"],
+  "a7": ["How do transformers learn from examples in the prompt?", "Who disagrees with that?"],
+  "a8": ["What makes an explanation legible to the people it affects?"],
+  "u1": ["What is the best recipe for sourdough bread?"],
+  "u2": ["How much does it cost to rent a GPU cluster in 2026?"],
+  "u3": ["Which football team won the 2022 World Cup?"],
+  "u4": ["What did Kant say about the moral status of robots?"]
+}
