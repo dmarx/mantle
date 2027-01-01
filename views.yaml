@@ -255,7 +255,7 @@ files:
 
 # `talk` lets a reader talk to the record (#/talk): a small language model in
 # their browser searches it and answers from what it reads, citing it
-# (ADR-tmpntd23). `fields` are read of a document ahead of its body. Without
+# (ADR-037). `fields` are read of a document ahead of its body. Without
 # `talk` there is no such page: the model is about 1.4 GB, downloaded from
 # huggingface.co when a reader sends a first message.
 search:
