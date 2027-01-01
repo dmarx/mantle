@@ -107,11 +107,11 @@ export async function turn({ question, history = [], record, embed, write, field
   const silent = !sources.length || refused(await write(judging(meant, sources), { tokens: 4 }));
   halt();
   const made = { question, meant, queries, found, linked, sources };
-  return { ...made, answer: silent ? null : await answerFrom(made, { history, write, on }) };
+  return { ...made, answer: silent ? null : await answerFrom(made, { write, on }) };
 }
 
 /** The answer a turn's sources give: also what a reader gets who asks for it though the model said they don't. */
-export const answerFrom = ({ question, meant, sources }, { history = [], write, on = () => {} }) =>
-  write(answering(question, sources, { history, meant }), { tokens: 400, onText: (text) => on({ step: "text", text }) });
+export const answerFrom = ({ question, meant, sources }, { write, on = () => {} }) =>
+  write(answering(question, sources, { meant }), { tokens: 400, onText: (text) => on({ step: "text", text }) });
 
 export class Stopped extends Error { constructor() { super("stopped"); } }

@@ -13,15 +13,11 @@ const PAST_ANSWER = 700; // characters of each past answer
 const said = (text) => text.replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
 
 /**
- * The conversation so far, as chat messages: the last few turns, their citations taken out. A turn that
- * got no answer is left out of it: reminded of a refusal, the model searches for the refusal.
+ * The conversation so far: the last few turns, their citations taken out. A turn that got no answer is its
+ * question alone: reminded of a refusal, the model searches for the refusal.
  */
-function past(history) {
-  return history.filter((h) => h.answer).slice(-PAST).flatMap(({ question, answer }) => [
-    { role: "user", content: question },
-    { role: "assistant", content: clip(said(answer).replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, ""), PAST_ANSWER) }]);
-}
-const transcript = (history) => history.slice(-PAST).flatMap((h) => [`Reader: ${h.question}`, ...past([h]).slice(1).map((m) => `Answer: ${m.content}`)]).join("\n");
+const transcript = (history) => history.slice(-PAST).flatMap(({ question, answer }) => [`Reader: ${question}`,
+  ...(answer ? [`Answer: ${clip(said(answer).replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, ""), PAST_ANSWER)}`] : [])]).join("\n");
 
 // Shown by example: told the same in words alone, the model rephrases the message four times
 // (experiments/talk/README.md).
@@ -49,7 +45,7 @@ export function expansion(question, history = []) {
 /** The searches to run: the reader's own words, then the model's lines, without labels, marks or repeats. */
 export function queriesFrom(text, question) {
   const lines = said(text).split("\n").map((l) => l.trim()
-    .replace(/^(?:[-*•]|\d+[.):])\s*/, "").replace(/^\**(?:first|second|third|fourth)\**\s*:\**\s*/i, "")
+    .replace(/^(?:[-*•]|\d+[.):])\s*/, "").replace(/^\**line \d\**\s*:\**\s*/i, "")
     .replace(/^["'“]|["'”]$/g, "").replace(/\*\*/g, "").trim()).filter((l) => l.length > 2);
   const out = [question.trim()];
   for (const l of lines) if (out.length <= QUERIES && !out.some((o) => o.toLowerCase() === l.toLowerCase())) out.push(clip(l, 300));
@@ -61,7 +57,7 @@ const sourcesText = (sources) => `Sources:\n\n${sources.map((s, i) =>
 
 /**
  * The chat that asks whether the sources say what was asked, before anything is written from them. Asked
- * to answer and to refuse at once, the model refuses what it just answered, or invents an answer.
+ * to answer and to refuse at once, the model refuses what it has just answered.
  */
 export const judging = (question, sources) => [{ role: "user",
   content: `${sourcesText(sources)}\n\nDo any of these sources say what this question asks for? Question: ${question}\n\nAnswer yes or no.` }];
@@ -75,10 +71,13 @@ const ANSWER = `You answer a curious reader's message from numbered sources, whi
 - Do not write about the sources themselves, or about what they do not say.
 - End every sentence with the number of the source it comes from, like this: Cats purr when they are content [2].`;
 
-/** The chat that asks for the answer. `meant` is the message made to stand on its own, where it didn't. */
-export function answering(question, sources, { history = [], meant = question } = {}) {
+/**
+ * The chat that asks for the answer. `meant` is the message made to stand on its own, where it didn't: all
+ * the model is told of the conversation, since shown its last answer it writes it again.
+ */
+export function answering(question, sources, { meant = question } = {}) {
   const message = meant === question ? question : `${question}\n(That is: ${meant})`;
-  return [{ role: "system", content: ANSWER }, ...past(history),
+  return [{ role: "system", content: ANSWER },
     { role: "user", content: `${sourcesText(sources)}\n\nMessage: ${message}\n\nEnd every sentence with its source number in brackets.` }];
 }
 
@@ -87,7 +86,7 @@ export function answering(question, sources, { history = [], meant = question } 
  * `{n, code: null}`, so the page can show that the model made it up.
  */
 export function parts(answer, sources) {
-  const text = said(answer);
+  const text = said(answer).replace(/(?:\n\s*\[\d+\]\s*)+$/, ""); // a list of its citations, after the answer that made them
   const out = [];
   let at = 0;
   for (const m of text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)) {

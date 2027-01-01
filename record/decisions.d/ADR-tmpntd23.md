@@ -60,7 +60,8 @@ asks no third party, so this needs an exception, and a narrow one.
 5. **Judge.** The model is asked whether any passage says what was asked. If
    not, the page says the record doesn't seem to say, links the closest
    documents, and offers to write an answer from them anyway.
-6. **Answer**, from the passages and the last two turns.
+6. **Answer**, from the passages. The earlier turns are not shown again: shown its
+   last answer, the model wrote it out a second time.
 
 **The tools are the record server's.** Steps 2 to 4 call `search`, `links` and
 `show` of `src/mcp/record.js`, the functions an agent is given over MCP
@@ -89,9 +90,9 @@ site. Without WebGPU the page says so ([DP-007](../principles.d/DP-007.md)).
 - **Fusing every search with equal say.** The model's guesses pushed out more
   than they brought in.
 - **One prompt that answers or refuses.** Told to refuse when the sources fall
-  short, the model refuses what it has just answered. Not told to, it invented
-  a position for Kant on robots. Asked first and alone, it declined every
-  question the record doesn't hold.
+  short, the model refuses what it has just answered. Not told to, it always
+  answers. Asked first and alone, it declined three of four questions the
+  record doesn't hold, and let most of the others through.
 - **An agent loop**, where the model decides which tool to call next. The
   obvious design, and one for a larger model: at 2B each decision is another
   chance to go wrong and another wait.
@@ -108,8 +109,14 @@ site. Without WebGPU the page says so ([DP-007](../principles.d/DP-007.md)).
   and Goodhart's law were not named by the model, so a search for them fails
   unless the reader's words find them. Naming the thing works, and the page
   suggests it.
-- **The judge is strict.** It declined some questions the record does speak to,
-  which is why an answer can be asked for anyway.
+- **The judge errs both ways.** It declined some questions the record does speak
+  to, which is why an answer can be asked for anyway. And it let through "What
+  did Kant say about the moral status of robots?", where the model gave Kant a
+  later author's argument. The page says that an answer can be wrong, and what
+  it cites is one click away.
+- **Looking around the results is unproven.** It added none of the documents the
+  measurement looked for, which was not made to show what a neighbour adds to
+  an answer. It is kept because the owner asked for it and it costs no model call.
 - The model reads the message in the browser, and search asks the site for the
   index entries of its words, as any search here does.
 - The site of a record that turns this on grows by about 30 MB of runtime.

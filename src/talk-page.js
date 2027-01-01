@@ -135,7 +135,7 @@ async function talk(question, { record, embed, fields, dtype }) {
       answer.append(el("p", { class: "note" }, "Written anyway, so check it against what it cites:"), written);
       run(item, status, dtype, async (r) => {
         r.say("Answering…");
-        const text = await answerFrom(done, { history: before, write: r.write, on: ({ text: t }) => prose(written, t, done.sources) });
+        const text = await answerFrom(done, { write: r.write, on: ({ text: t }) => prose(written, t, done.sources) });
         prose(written, text, done.sources);
         turned.answer = text;
       });

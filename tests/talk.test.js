@@ -53,7 +53,7 @@ describe("passages", () => {
 
 describe("what the model is asked, and how it is read", () => {
   it("searches for the reader's own words, then the model's, without labels or repeats", () => {
-    expect(queriesFrom("<think>hm</think>1. What is it?\n- \"double descent\"\nThird: **Why it falls.**\nwhat is IT?\n", "why tho"))
+    expect(queriesFrom("<think>hm</think>1. What is it?\n- \"double descent\"\nLine 3: **Why it falls.**\nwhat is IT?\n", "why tho"))
       .toEqual(["why tho", "What is it?", "double descent", "Why it falls."]);
     expect(queriesFrom("", "why tho")).toEqual(["why tho"]);
   });
@@ -70,16 +70,16 @@ describe("what the model is asked, and how it is read", () => {
   it("remembers what was asked when the record didn't say, and not the refusal", () => {
     const history = [{ question: "what of cats", answer: null }];
     expect(expansion("And?", history)[1].content).toContain("Reader: what of cats\n\nThe reader's message: And?");
-    expect(answering("And?", [], { history })).toHaveLength(2);
   });
-  it("gives the sources numbered, with the past turns before them", () => {
-    const chat = answering("Why?", [{ code: "A-1", title: "T", passages: [{ heading: "H", text: "x." }] }], { history: [{ question: "a", answer: "b" }], meant: "Why x?" });
-    expect(chat.map((m) => m.role)).toEqual(["system", "user", "assistant", "user"]);
-    expect(chat[3].content).toContain("[1] T\nH: x.");
-    expect(chat[3].content).toContain("Why?\n(That is: Why x?)");
+  it("gives the sources numbered, and what the message means rather than the turns before it", () => {
+    const chat = answering("Why?", [{ code: "A-1", title: "T", passages: [{ heading: "H", text: "x." }] }], { meant: "Why x?" });
+    expect(chat.map((m) => m.role)).toEqual(["system", "user"]);
+    expect(chat[1].content).toContain("[1] T\nH: x.");
+    expect(chat[1].content).toContain("Why?\n(That is: Why x?)");
   });
   it("reads citations, and marks one it wasn't given", () => {
     expect(parts("So [1, 4].", [{ code: "A-1" }])).toEqual(["So ", { n: 1, code: "A-1" }, { n: 4, code: null }, "."]);
+    expect(parts("So [1].\n\n[1]\n[2]\n", [{ code: "A-1" }])).toEqual(["So ", { n: 1, code: "A-1" }, "."]);
   });
 });
 
