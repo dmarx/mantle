@@ -1,0 +1,163 @@
+// tests/templates.test.js
+// Pages laid out from a template (ADR-tmpy9oim): one .mdx file, compiled as the build compiles it, written
+// as markdown and shown in a browser.
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { buildSurface, buildTemplates, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
+import { outputs, pages } from "../scripts/publish.mjs";
+import { JSDOM } from "jsdom";
+
+const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows, useTerm } from "mantle"
+import { Beat } from "./beat.jsx"
+
+<Beat />
+
+<Passage code="SEC-001" level={1} />
+
+A *term*: {useTerm().label}. [The notes](../notes/a.md), [works](#/page/works).
+
+![A crystal](../static/ice.png)
+
+<Table rows={useRows("counts")} columns={[
+  { header: "scheme", value: "scheme" },
+  { header: "entry", value: (r) => <><Doc code={r.code} />: <Markdown inline>{r.title}</Markdown></> },
+  false && { header: "never", value: "nothing" },
+]} />
+
+<ul>{useRows("counts").map((r) => <li key={r.code}><Doc code={r.code} /> — <Markdown inline>{r.title}</Markdown> <em>({r.scheme})</em></li>)}</ul>
+`;
+const BEAT = `import { useEffect, useState } from "react"
+export function Beat() {
+  const [on, setOn] = useState(false)
+  useEffect(() => { setOn(true); globalThis.beating = true; return () => { globalThis.beating = false } }, [])
+  return <p>{on ? "beating" : "still"}</p>
+}`;
+const ROWS = [{ scheme: "CLAIM", code: "CLAIM-1", title: "Whether `rests_on` holds, with *care* | <name>" }, { scheme: "TERM", code: "TERM-2", title: "plain_words [here]" }];
+const TERM = { value: "ice", label: "Ice_forms", blurb: "", vocabulary: "lines" };
+const PUBLICATION = {
+  queries: { counts: { select: "sql", sql: "SELECT :term, :vocabulary" }, listed: { select: "documents", scheme: "DP" } }, files: [],
+};
+
+let root;
+beforeAll(() => {
+  root = mkdtempSync(join(tmpdir(), "mantle-templates-"));
+  for (const dir of ["templates", "static"]) mkdirSync(join(root, dir));
+  writeFileSync(join(root, "templates/page.mdx"), PAGE);
+  writeFileSync(join(root, "templates/beat.jsx"), BEAT);
+  writeFileSync(join(root, "templates/broken.mdx"), 'import { useRows } from "mantle"\n\n{useRows(globalThis.document && globalThis.late ? "late" : "counts").length}');
+  writeFileSync(join(root, "templates/column.mdx"), 'import { Table, useRows } from "mantle"\n\n<Table rows={useRows("counts")} columns={[{ header: "x", value: "nope" }]} />');
+  writeFileSync(join(root, "templates/asks.mdx"), 'import { useRows } from "mantle"\n\n{useRows("nowhere").length}');
+  writeFileSync(join(root, "templates/lists.mdx"), 'import { useRows } from "mantle"\n\n{useRows("listed").length}');
+});
+afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+// DuckDB stands in as what it returns for the queries publish.mjs runs.
+const DOC = { code: "SEC-001", title: "About {term.label}", frontmatter: "{}", body: "# SEC-001: About\n\nKeeps its\nlines, `{term.value}` and CLAIM-1." };
+const con = (asked = []) => ({
+  query(sql) {
+    asked.push(sql);
+    const rows = sql.startsWith("SELECT code, path") ? [["SEC-001", "record/passages.d/SEC-001.md"], ["CLAIM-1", "record/claims.d/CLAIM-1.md"], ["TERM-2", "record/terms.d/TERM-2.md"]].map(([code, path]) => ({ code, path }))
+      : sql.includes("WHERE code = 'SEC-001'") ? [DOC] : sql.includes("WHERE code =") ? [] : ROWS;
+    return { toArray: () => rows.map((r) => ({ toJSON: () => r })) };
+  },
+});
+const publication = async (bound) => {
+  const p = { ...PUBLICATION, ...bound };
+  return { ...p, render: await loadTemplates(p, root) };
+};
+
+describe("a template written as markdown", () => {
+  it("is a file of the record: linked from where it lands, its entries' text as they wrote it", async () => {
+    const file = { name: "maps", layout: "template", template: "templates/page.mdx", output: "docs/maps/{term}.md", each: "lines", terms: [TERM] };
+    const asked = [];
+    const [{ output, text }] = outputs(con(asked), await publication({ files: [file], site: "https://x.example/" }), file, root);
+    expect(output).toBe("docs/maps/ice.md");
+    expect(text.split("\n")[0]).toContain("from templates/page.mdx for `ice` (views.yaml `files.maps`)");
+    expect(text).toContain("# About Ice_forms\n\nKeeps its\nlines, `ice` and [CLAIM-1](../../record/claims.d/CLAIM-1.md).");
+    expect(text).toContain("[The notes](../../notes/a.md), [works](https://x.example/#/page/works)");
+    expect(text).toContain("![A crystal](../../static/ice.png)");
+    expect(text).toContain("- [CLAIM-1](../../record/claims.d/CLAIM-1.md) — Whether `rests_on` holds, with *care* | <name> *(CLAIM)*");
+    expect(text).not.toContain("never");
+    expect(asked).toContain("SELECT 'ice', 'lines'");
+  });
+
+  it("is a page's text, with codes left for the site to link, and says what the page reads", async () => {
+    const page = { name: "map", template: "templates/page.mdx", each: "lines", terms: [TERM] };
+    const [p] = pages(con(), await publication({ pages: [page] }));
+    expect(p.path).toBe("map/ice.md");
+    expect(p.text).toContain("- CLAIM-1 — Whether `rests_on` holds");
+    expect(p.read).toEqual({ term: TERM, rows: { counts: ROWS }, images: { "../static/ice.png": "static/ice.png" },
+      passages: { "SEC-001": { title: "About Ice_forms", body: "Keeps its\nlines, `ice` and CLAIM-1." } } });
+  });
+
+  it("escapes a template's own text, so it reads as it was meant", () => {
+    expect(toMarkdown("<p>a *b* [c]</p>")).toBe("a \\*b\\* \\[c]\n");
+  });
+});
+
+describe("what a template asks for and can't have is refused by name", () => {
+  const laid = async (template) => pages(con(), await publication({ pages: [{ name: "x", template }] }));
+  it("names a template that is no file", () => expect(laid("templates/gone.mdx")).rejects.toThrow("templates/gone.mdx, which is no file"));
+  it("names a query views.yaml does not define", () => expect(laid("templates/asks.mdx")).rejects.toThrow("`nowhere`, which views.yaml does not define"));
+  it("names a query that gives no rows", () => expect(laid("templates/lists.mdx")).rejects.toThrow("selects `documents`"));
+  it("names a column the query lacks", () => expect(laid("templates/column.mdx")).rejects.toThrow("shows `nope`, which the query does not return; it returns scheme, code, title"));
+  it("names a passage that is no document, and an image outside the repository", () => {
+    const { surface } = buildSurface({ template: "templates/x.mdx", source: { passage: () => null, linked: (t) => t } });
+    expect(() => surface.passage("SEC-9")).toThrow("SEC-9, which is no document");
+    expect(() => surface.image("../../x.png")).toThrow("outside the repository");
+    expect(() => surface.image("https://x.example/x.png")).toThrow("is a file of the repository");
+  });
+  it("finds each template once, and none where there are none", async () => {
+    expect(templatesOf({ pages: [{ template: "a" }, { root: "S" }], files: [{ template: "a" }, { template: "b" }] })).toEqual(["a", "b"]);
+    expect(await loadTemplates({ pages: [{ root: "S" }] }, null)).toBe(null);
+  });
+});
+
+describe("a template in the browser", () => {
+  const manifest = { schemes: ["CLAIM", "TERM", "SEC"], images: [], repository: { source: "https://git.example/blob/HEAD/" } };
+  const base = new URL("https://site.example/data/images/");
+  let mount;
+  let read;
+  let shower;
+  // A browser for these alone: esbuild, which compiles the templates above, does not run in vitest's.
+  beforeAll(async () => {
+    const { window } = new JSDOM("", { url: "https://site.example/" });
+    for (const name of ["document", "Node", "Element", "HTMLElement", "HTMLIFrameElement"]) vi.stubGlobal(name, window[name]);
+    vi.stubGlobal("window", window);
+    ({ shower } = await import("../src/safe-html.js"));
+    const out = join(root, "site");
+    await buildTemplates(["templates/page.mdx", "templates/broken.mdx"], root, out);
+    ({ mount } = await import(/* @vite-ignore */ pathToFileURL(join(out, "templates.js")).href));
+    [{ read }] = pages(con(), await publication({ pages: [{ name: "map", template: "templates/page.mdx", terms: [TERM] }] }));
+  });
+  afterAll(() => vi.unstubAllGlobals());
+  const shown = async (template) => {
+    const node = document.createElement("article");
+    return { node, leave: await mount(node, { template, data: read, base, show: shower(template, manifest, base) }) };
+  };
+
+  it("shows the same page, links it, runs its components, and takes them down", async () => {
+    const { node, leave } = await shown("templates/page.mdx");
+    expect(node.querySelector("h1").textContent).toBe("About Ice_forms");
+    expect([...node.querySelectorAll("th")].map((t) => t.textContent)).toEqual(["scheme", "entry"]);
+    const [link] = node.querySelectorAll("td a");
+    expect([link.getAttribute("href"), link.dataset.doc]).toEqual(["#/doc/CLAIM-1", "CLAIM-1"]);
+    expect(node.querySelector("td:last-child").textContent).toBe("CLAIM-1: Whether rests_on holds, with care | <name>");
+    expect(node.querySelector("img").src).toBe("https://site.example/data/images/static/ice.png");
+    const href = (text) => [...node.querySelectorAll("a")].find((a) => a.textContent === text).getAttribute("href");
+    expect(href("The notes")).toBe("https://git.example/blob/HEAD/notes/a.md");
+    expect(href("works")).toBe("#/page/works");
+    await vi.waitFor(() => expect(node.textContent).toContain("beating"));
+    expect(globalThis.beating).toBe(true);
+    leave();
+    expect(globalThis.beating).toBe(false);
+  });
+
+  it("fails by name on a query it did not read when the site was built", async () => {
+    globalThis.late = true;
+    await expect(shown("templates/broken.mdx")).rejects.toThrow("the query `late`, which it did not ask for");
+  });
+});

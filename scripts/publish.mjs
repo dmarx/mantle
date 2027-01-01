@@ -25,10 +25,10 @@
 // --preview (with --out) re-marks each GENERATED stamp as a preview, for a copy committed where no binding
 // writes, which luria's lint would otherwise report as an orphaned binding output.
 import { createRequire } from "node:module";
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { compose } from "../src/core/compose.js";
+import { compose, fillTerm, withoutTitle } from "../src/core/compose.js";
 import { documentsList, generatedList } from "../src/core/compose-queries.js";
 import { sqlLayout } from "../src/core/sql-layout.js";
 import { rebase, relativePath } from "../src/core/references.js";
@@ -42,6 +42,7 @@ import { configurationReference } from "../src/core/configuration-reference.js";
 import { chainMarkdown, fileLinks, outlineMarkdown } from "../src/core/graph-layout.js";
 import { books, bookText, indexText } from "../src/core/journal-book.js";
 import { placements } from "../src/core/documents.js";
+import { buildSurface, loadTemplates, templatesOf, toMarkdown } from "./templates.mjs";
 
 const require = createRequire(import.meta.url);
 const duckdb = require("@duckdb/duckdb-wasm/dist/duckdb-node-blocking.cjs");
@@ -119,11 +120,10 @@ function linking(con, publication) {
 }
 
 /**
- * A composition laid out once, for one surface: a file at `output`, its references relative to it, or the
- * site's page (`output` null), whose markdown pipeline routes codes and code files itself (markdown.js).
- * `term` is the vocabulary term a composition per term is laid out for (ADR-026).
+ * What a page or a file is laid out from, for one surface: a file at `output`, its references relative to it,
+ * or the site's page (`output` null), whose markdown pipeline routes codes and code files itself (markdown.js).
  */
-export function composed(con, publication, { root, output = null, term = null }) {
+function reading(con, publication, output) {
   const { paths, published, targets } = linking(con, publication);
   // A page's codes are left for the page to route; its other links and its images are written from the
   // repository's root, since its passages are kept in folders of their own.
@@ -138,19 +138,31 @@ export function composed(con, publication, { root, output = null, term = null })
     return { code, title: row.title, body: linked(row.body, paths.get(code)),
       parts: fm.parts ?? [], preface: fm.preface ?? [], query: fm.query ?? null, heading: fm.heading !== false };
   };
+  const rows = (q, t) => {
+    // `:term` is the page's term and `:vocabulary` the vocabulary it is a term of, as literals;
+    // a query run with no term reads both as NULL.
+    const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL")
+      .replace(/:vocabulary\b/g, t?.vocabulary ? literal(t.vocabulary) : "NULL");
+    // A row's text from a document (a transcluded section) links from that document: its `path` column.
+    return rowsOf(con, sql).map((r) => (r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
+      [k, typeof v === "string" && k !== "path" ? rebase(v, { ...frame, source: r.path }) : v])) : r));
+  };
+  return { targets, link, linked, entry, rows };
+}
+
+/**
+ * A composition laid out once, for one surface (`reading`). `term` is the vocabulary term a composition per
+ * term is laid out for (ADR-026).
+ */
+export function composed(con, publication, { root, output = null, term = null }) {
+  const { link, linked, entry, rows } = reading(con, publication, output);
   const query = (name, _entry, t) => {
     const q = publication.queries[name];
     if (!q) return null;
     if (q.select === "generated") return generatedList(publication.generated, publication.files);
     if (q.select === "sql") {
-      // `:term` is the page's term and `:vocabulary` the vocabulary it is a term of, as literals;
-      // a query run with no term reads both as NULL.
-      const sql = q.sql.replace(/:term\b/g, t ? literal(t.value) : "NULL")
-        .replace(/:vocabulary\b/g, t?.vocabulary ? literal(t.vocabulary) : "NULL");
-      // A row's text from a document (a transcluded section) links from that document: its `path` column.
-      const rows = rowsOf(con, sql).map((r) => (r.path ? Object.fromEntries(Object.entries(r).map(([k, v]) =>
-        [k, typeof v === "string" && k !== "path" ? rebase(v, { ...frame, source: r.path }) : v])) : r));
-      return linked(sqlLayout(q, rows));
+      if (!q.layout) throw new Error(`the query \`${name}\` has no \`layout\`, so it gives a template rows and lays out no passage`);
+      return linked(sqlLayout(q, rows(q, t)));
     }
     const where = [`scheme = ${literal(q.scheme)}`,
       ...(q.statuses ? [`status IN (${q.statuses.map(literal).join(", ")})`] : [])];
@@ -160,18 +172,44 @@ export function composed(con, publication, { root, output = null, term = null })
   return compose(start, { entry, query }, term);
 }
 
+/**
+ * A template laid out once, for one surface (ADR-tmpy9oim): its `text` in markdown, and what it `read`, which
+ * is all the page needs to show it again. `publication.render` is templates.mjs's loadTemplates.
+ */
+export function templated(con, publication, { template, output = null, term = null }) {
+  const { targets, link, linked, entry, rows } = reading(con, publication, output);
+  const source = {
+    linked,
+    // In a page's text a code is left bare, for the page's pipeline to link.
+    doc: (code) => (output && targets.has(code) ? link(code) : null),
+    rows(name) {
+      const q = publication.queries[name];
+      if (!q) throw new Error(`${template} reads the query \`${name}\`, which views.yaml does not define`);
+      if (q.select !== "sql") throw new Error(`${template} reads the query \`${name}\`, which selects \`${q.select}\`; a template reads \`sql\` queries`);
+      try { return rows(q, term); } catch (error) { throw new Error(`the query \`${name}\`, read by ${template}: ${error.message}`, { cause: error }); }
+    },
+    passage(code) {
+      const e = entry(code);
+      return e && { title: fillTerm(e.title, term), body: fillTerm(withoutTitle(e.body), term).trim() };
+    },
+  };
+  const { surface, read } = buildSurface({ template, term, source });
+  return { text: toMarkdown(publication.render(template, surface)), read };
+}
+
 /** The text of one composition file (no `each`), stamped. */
 export function write(con, publication, file) {
   return `${stamp(file)}\n\n${composed(con, publication, { root: file.root, output: file.output })}`;
 }
 
-/** Each page of a `pages:` binding, as the site fetches it: [{path, title, term, text}] (ADR-026). */
+/** Each page of a `pages:` binding, as the site fetches it: [{path, title, term, text, read}] (ADR-026). `read` is a template's. */
 export function pages(con, publication) {
   const out = [];
   for (const page of publication.pages ?? []) {
     for (const term of page.terms ?? [null]) {
-      const text = composed(con, publication, { root: page.root, term });
-      out.push({ path: term ? `${page.name}/${term.value}.md` : `${page.name}.md`, name: page.name, term, text });
+      const { text, read } = page.template ? templated(con, publication, { template: page.template, term })
+        : { text: composed(con, publication, { root: page.root, term }) };
+      out.push({ read, path: term ? `${page.name}/${term.value}.md` : `${page.name}.md`, name: page.name, term, text });
     }
   }
   return out;
@@ -180,6 +218,8 @@ export function pages(con, publication) {
 const stamp = (file, term = null) => `<!-- GENERATED by \`mantle publish\` from ${term && file.root === "term" ? term.code
   : file.root}${term && file.root !== "term" ? ` for \`${term.value}\`` : ""} (views.yaml \`files.${file.name}\`) — ` +
   "edit the passages, not this file. -->";
+const templateStamp = (file, term) => `<!-- GENERATED by \`mantle publish\` from ${file.template}${term ? ` for \`${term.value}\`` : ""} ` +
+  `(views.yaml \`files.${file.name}\`) — edit the template, or the passages it shows, not this file. -->`;
 /** A chain's or an outline's stamp: what luria declares it from, and the binding that writes it. */
 const graphStamp = (file) => `<!-- GENERATED by \`mantle publish\` from luria.yaml's ` +
   (file.layout === "chain" ? `chain \`${file.view.name}\`` : `patterns ${file.view.patterns.map((p) => `\`${p.name}\``).join(", ")}`) +
@@ -220,6 +260,12 @@ export function outputs(con, publication, file, root = ".") {
     return file.terms.map((term) => {
       const output = file.output.replace("{term}", term.value);
       return { output, text: `${stamp(file, term)}\n\n${composed(con, publication, { root: file.root, output, term })}` };
+    });
+  }
+  if (file.layout === "template") {
+    return (file.terms ?? [null]).map((term) => {
+      const output = term ? file.output.replace("{term}", term.value) : file.output;
+      return { output, text: `${templateStamp(file, term)}\n\n${templated(con, publication, { template: file.template, output, term }).text}` };
     });
   }
   if (file.layout === "journal-book") return journalFiles(con, publication, file);
@@ -277,7 +323,7 @@ const order = (d) => {
  * file name only), so these are its to sweep, as luria swept a view's directory. `.md` files only.
  */
 export function orphans(root, file, written) {
-  if (file.layout !== "value-page" && file.layout !== "journal-book" && !(file.layout === "composition" && file.each)) return [];
+  if (file.layout !== "value-page" && file.layout !== "journal-book" && !(["composition", "template"].includes(file.layout) && file.each)) return [];
   // A journal-book's `output` is its directory; the others name a file in theirs.
   const dir = file.layout === "journal-book" ? file.output : dirname(file.output);
   if (!existsSync(join(root, dir))) return [];
@@ -395,10 +441,20 @@ async function main() {
     if (values.only || values.out) throw new Error("--only and --out select among views.yaml's `files`; --pages writes the site's pages, all of them");
     // The site's pages (ADR-026): each composition laid out here, at build time, and fetched by the page.
     const con = await open(values.data, publication.vocabularies, publication.tables);
+    if (templatesOf({ pages: publication.pages }).length && !values.root) throw new Error("--root names the record's repository, which its pages' templates are read from");
+    publication.render = await loadTemplates({ pages: publication.pages }, values.root);
     const out = pages(con, publication);
     for (const p of out) {
       mkdirSync(dirname(join(values.pages, p.path)), { recursive: true });
       writeFileSync(join(values.pages, p.path), p.text);
+      if (!p.read) continue;
+      // What the browser renders the template from, and the images it shows, beside the site's others (images.py).
+      writeFileSync(join(values.pages, p.path.replace(/\.md$/, ".json")), JSON.stringify(p.read));
+      for (const image of Object.values(p.read.images)) {
+        if (!existsSync(join(values.root, image))) throw new Error(`the page ${p.name} shows ${image}, which is no file of the repository`);
+        mkdirSync(dirname(join(values.data, "images", image)), { recursive: true });
+        copyFileSync(join(values.root, image), join(values.data, "images", image));
+      }
     }
     console.log(`publish: ${out.length} page(s) written to ${values.pages}`);
     return;
@@ -411,6 +467,7 @@ async function main() {
   if (values.preview && !values.out) throw new Error("--preview re-marks the files it writes as not kept, so it writes them under --out, never into --root");
   const chosen = selected(publication.files, values.only);
   const con = await open(values.data, publication.vocabularies, publication.tables);
+  publication.render = await loadTemplates({ files: chosen }, values.root);
   // Outputs are laid out for where each lands under --root, so a file written under --out reads, link for
   // link, as the one --root would get: --out moves the tree, not the frame.
   const all = chosen.map((file) => [file, outputs(con, publication, file, values.root)]);

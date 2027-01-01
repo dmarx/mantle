@@ -33,7 +33,9 @@ where the record declares chains or patterns, and search by meaning
   default), as the action does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
   the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
   built site against Node and the Python reference; `publish.mjs` writes
-  the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)).
+  the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)); `templates.mjs`
+  compiles the MDX templates a page or a file is laid out from ([ADR-tmpy9oim](record/decisions.d/ADR-tmpy9oim.md)).
+- `src/components/`: what a template imports from `"mantle"`.
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search

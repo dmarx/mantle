@@ -4,7 +4,7 @@ composition's passages ask for (MA-ADR-025), resolved and refused by name before
 
 import pytest
 
-from mantle.publication import resolve_publication
+from mantle.publication import page_sources, resolve_publication
 
 RECORD = {
     "schemes": {"DP": {"title": "Design principles", "dir": "record/principles.d", "index": "docs/dp/README.md",
@@ -31,6 +31,22 @@ def test_resolves_files_and_queries() -> None:
     assert pub["queries"]["principles-in-force"] == {"select": "documents", "scheme": "DP", "statuses": ["Active"]}
     assert pub["queries"]["generated-files"] == {"select": "generated"}
     assert pub["generated"] == RECORD["generated"]
+
+
+def test_a_page_and_a_file_are_laid_out_from_a_template() -> None:
+    """ADR-tmpy9oim: a template in place of a root passage, and a `sql` query with no layout, whose rows it reads."""
+    record = {**RECORD, "vocabularies": {"lines": [{"value": "a", "label": "A", "blurb": "", "code": "LINE-001"}]}}
+    pub = resolve_publication({
+        "pages": {"home": {"template": "templates/home.mdx"}, "line": {"template": "templates/line.mdx", "each": "lines"}},
+        "files": {"line": {"layout": "template", "template": "templates/line.mdx", "each": "lines", "output": "docs/{term}.md"}},
+        "queries": {"rows": {"select": "sql", "sql": "SELECT 1"}}}, record)
+    page_sources(pub, {"LINE-001": "record/lines.d/LINE-001.md"})
+    home, line = pub["pages"]
+    assert home["template"] == home["source"] == "templates/home.mdx" and "root" not in home
+    assert line["terms"][0]["source"] == "record/lines.d/LINE-001.md"
+    [f] = pub["files"]
+    assert (f["layout"], f["template"], f["terms"][0]["value"]) == ("template", "templates/line.mdx", "a")
+    assert pub["queries"]["rows"] == {"select": "sql", "sql": "SELECT 1"}
 
 
 def test_no_files_is_no_publication() -> None:
@@ -97,7 +113,13 @@ def test_a_scheme_document_binding_carries_what_the_page_is_written_from() -> No
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page"}}}, "`each`"),
     ({"files": {"x": {"output": "{term}.md", "layout": "value-page", "each": "DP.status", "root": "S"}}},
      "`root`"),
-    ({"files": {"x": {"output": "X.md", "layout": "template", "root": "SEC-1"}}}, "layout `template`"),
+    ({"files": {"x": {"output": "X.md", "layout": "jinja", "root": "SEC-1"}}}, "layout `jinja`"),
+    ({"files": {"x": {"output": "X.md", "layout": "template", "root": "SEC-1"}}}, "`root` is not a key of a template"),
+    ({"files": {"x": {"output": "X.md", "layout": "template"}}}, "names no `template`"),
+    ({"files": {"x": {"output": "X.md", "layout": "template", "template": "../x.mdx"}}}, "an .mdx or .jsx file"),
+    ({"pages": {"x": {"template": "x.md"}}}, "an .mdx or .jsx file"),
+    ({"pages": {"x": {"template": "x.mdx", "root": "SEC-1"}}}, "both a `root` passage and a `template`"),
+    ({"pages": {"x": {"template": "x.mdx", "each": "nope"}}}, "vocabulary `nope`"),
     ({"files": {"x": {"output": "X.md", "layout": "composition"}}}, "names no `root`"),
     ({"files": {"x": {"output": "X.md", "layout": "composition", "root": "S-1", "colour": 1}}}, "`colour`"),
     ({"files": {"x": {"output": "/abs.md", "layout": "composition", "root": "S-1"}}}, "relative to the record's root"),

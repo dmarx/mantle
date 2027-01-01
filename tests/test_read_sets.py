@@ -82,3 +82,9 @@ def test_every_binding_reads_its_own_entry() -> None:
 def test_scheme_literals_are_read_from_quoted_prefixes_and_codes_only() -> None:
     sql = "WHERE scheme = 'EXEC' AND code LIKE 'SEC-%' AND x = 'SECOND' AND y = 'DP-3' AND z = SYNTHESIS"
     assert schemes_named(sql, SCHEMES) == {"EXEC", "SEC", "DP"}
+
+
+def test_a_template_may_read_anything() -> None:
+    """Its code says what it reads only when it runs, so a change to any file may change it (ADR-tmpy9oim)."""
+    [rs] = read_sets({"files": [{"name": "t", "layout": "template", "template": "t.mdx"}]}, DOCS, SCHEMES).values()
+    assert rs.every_document and rs.every_path

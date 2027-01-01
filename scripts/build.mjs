@@ -3,12 +3,18 @@
 // The data (site/data/) and the search index (site/search/) are written
 // before this, by mantle.make_data and mantle.search.index with
 // scripts/build-bm25.mjs. Paths are from the repository root, wherever
-// this is run from.
+// this is run from. `--root` is the record's repository, whose templates (ADR-tmpy9oim) are
+// bundled beside the page; it is needed only where views.yaml names one.
 import { build } from "esbuild";
+import { parseArgs } from "node:util";
+import { resolve } from "node:path";
+import { buildTemplates, templatesOf } from "./templates.mjs";
 import { createHash } from "node:crypto";
 import { shell } from "../src/core/shell.js";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
+const { values } = parseArgs({ options: { root: { type: "string" } } });
+const root = values.root ? resolve(values.root) : null; // from where this was run
 process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
@@ -21,9 +27,15 @@ mkdirSync("site", { recursive: true });
 // is in them: a new page never runs with an old one.
 const versioned = (name, path) => `${name}?v=${createHash("sha256").update(readFileSync(path)).digest("hex").slice(0, 12)}`;
 const viewer = "src/vendor/strata-g-graph.js";
+const facts = "site/data/manifest.json";
+const named = existsSync(facts) ? templatesOf({ pages: JSON.parse(readFileSync(facts, "utf8")).publication?.pages }) : [];
+if (named.length) {
+  if (!root) throw new Error(`views.yaml's pages are templates (${named.join(", ")}): name the record's repository with --root`);
+  await buildTemplates(named, root, "site/templates");
+} else rmSync("site/templates", { recursive: true, force: true }); // an earlier build's
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __TEMPLATES__: JSON.stringify(named.length ? versioned("templates/templates.js", "site/templates/templates.js") : null), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
@@ -40,7 +52,6 @@ const page = readFileSync("index.html", "utf8");
 if (!page.includes('"./app.js"')) throw new Error("index.html has no script ./app.js to give a version");
 const scripted = page.replace('"./app.js"', () => `"./${versioned("app.js", "site/app.js")}"`);
 // The site's own name and links, where its data has been written (DP-007: without it, say so).
-const facts = "site/data/manifest.json";
 if (!existsSync(facts)) console.warn(`no ${facts}: the page is named mantle until its data is built (mantle.make_data)`);
 writeFileSync("site/index.html", existsSync(facts) ? shell(scripted, JSON.parse(readFileSync(facts, "utf8")), { talk: Boolean(talk) }) : scripted);
 copyFileSync(viewer, "site/strata-g-graph.js");
