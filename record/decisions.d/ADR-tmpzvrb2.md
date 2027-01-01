@@ -25,17 +25,17 @@ influenced_by:
 
 ## Context
 
-ADR-tmpu7xfp makes each page every site has a template it ships, and names
+[ADR-tmpu7xfp](ADR-tmpu7xfp.md) makes each page every site has a template it ships, and names
 what a page's hook gives as the contract a site's copy depends on. Search and
 Browse show lists, which are all data. A document's page also shows things
 that are not: a body run through the sanitizer, values drawn as pills or links
-with notes that open on them (ADR-030), and a graph drawn by another library
+with notes that open on them ([ADR-030](ADR-030.md)), and a graph drawn by another library
 after the page is up.
 
 ## Decision
 
 1. **`useDocument()` gives data, already read.** Fields come as `header` and
-   `facts`, in the order and with the names views.yaml gives (ADR-017); links
+   `facts`, in the order and with the names views.yaml gives ([ADR-017](ADR-017.md)); links
    come grouped under how each reads from here; anything to link to comes as an
    `href`. A template never parses frontmatter, spells a route or opens the
    manifest.
