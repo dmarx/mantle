@@ -1,5 +1,5 @@
 // scripts/templates.mjs
-// The pages and files that are templates (ADR-tmptpl01): `.mdx` or `.jsx` files of the record's repository,
+// The pages and files that are templates (ADR-tmpy9oim): `.mdx` or `.jsx` files of the record's repository,
 // compiled with esbuild and MDX's own plugin. Once for the build, which renders each to find what it reads
 // and to write it as markdown, and once for the browser (buildTemplates). A template is code, and the build
 // runs it: build only a repository you would run a script of.

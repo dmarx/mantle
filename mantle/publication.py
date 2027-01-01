@@ -29,7 +29,7 @@
         each: ADR.tags         # SCHEME.field
         output: docs/decisions/tags/{term}.md
       lines:
-        layout: template       # an .mdx or .jsx file of the repository (scripts/templates.mjs, ADR-tmptpl01)
+        layout: template       # an .mdx or .jsx file of the repository (scripts/templates.mjs, ADR-tmpy9oim)
         template: templates/line.mdx
         each: lines            # optional: a file per term of a vocabulary
         output: docs/lines/{term}.md
@@ -132,7 +132,7 @@ def _documents(name: str, spec: dict, record: dict) -> dict:
 
 
 def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
-    """A composition's root, or a template's file (ADR-tmptpl01), and, with `each: VOCABULARY`, the terms it is laid out once for (ADR-026). `root:
+    """A composition's root, or a template's file (ADR-tmpy9oim), and, with `each: VOCABULARY`, the terms it is laid out once for (ADR-026). `root:
     term` lays each term out from its own document, for a vocabulary read off a scheme's documents."""
     if spec.get("template"):
         if spec.get("root"):

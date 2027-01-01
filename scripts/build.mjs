@@ -3,7 +3,7 @@
 // The data (site/data/) and the search index (site/search/) are written
 // before this, by mantle.make_data and mantle.search.index with
 // scripts/build-bm25.mjs. Paths are from the repository root, wherever
-// this is run from. `--root` is the record's repository, whose templates (ADR-tmptpl01) are
+// this is run from. `--root` is the record's repository, whose templates (ADR-tmpy9oim) are
 // bundled beside the page; it is needed only where views.yaml names one.
 import { build } from "esbuild";
 import { parseArgs } from "node:util";
@@ -11,7 +11,7 @@ import { resolve } from "node:path";
 import { buildTemplates, templatesOf } from "./templates.mjs";
 import { createHash } from "node:crypto";
 import { shell } from "../src/core/shell.js";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const { values } = parseArgs({ options: { root: { type: "string" } } });
 const root = values.root ? resolve(values.root) : null; // from where this was run
@@ -32,7 +32,7 @@ const named = existsSync(facts) ? templatesOf({ pages: JSON.parse(readFileSync(f
 if (named.length) {
   if (!root) throw new Error(`views.yaml's pages are templates (${named.join(", ")}): name the record's repository with --root`);
   await buildTemplates(named, root, "site/templates");
-}
+} else rmSync("site/templates", { recursive: true, force: true }); // an earlier build's
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
   outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __TEMPLATES__: JSON.stringify(named.length ? versioned("templates/templates.js", "site/templates/templates.js") : null), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },

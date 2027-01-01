@@ -17,7 +17,7 @@
 #      at (what an answer read from the site is "as of")
 #   3a. publish.mjs --pages: views.yaml's `pages`, compositions laid out
 #      into site/data/pages for the page to fetch (ADR-026), and what each
-#      page that is a template reads (ADR-tmptpl01)
+#      page that is a template reads (ADR-tmpy9oim)
 #   3b. mantle.manuscripts: the works VIEWS's `manuscripts` names, their
 #      chapters, and where each document is cited in them (ADR-023)
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25

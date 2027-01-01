@@ -126,7 +126,7 @@ async function renderPage({ name, term, path }, manifest) {
   if (!r.ok) throw new Error(`pages/${file}: HTTP ${r.status}`);
   let leave = null;
   if (page.template) {
-    // A template (ADR-tmptpl01): React, over the rows and passages the build found it reads.
+    // A template (ADR-tmpy9oim): React, over the rows and passages the build found it reads.
     const [data, { mount }] = await Promise.all([r.json(), templates()]);
     const base = new URL("images/", dataURL);
     leave = await mount(article, { template: page.template, data, base, show: shower(page.template, manifest, base) });

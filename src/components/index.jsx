@@ -1,5 +1,5 @@
 // src/components/index.jsx
-// What a page's template imports as "mantle" (ADR-tmptpl01): the record's rows, passages, documents and
+// What a page's template imports as "mantle" (ADR-tmpy9oim): the record's rows, passages, documents and
 // text, as React components. A template is rendered in two places, the visitor's browser and the build
 // that writes markdown files, so nothing here knows which: it asks the Surface it is rendered on.
 //

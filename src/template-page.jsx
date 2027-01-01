@@ -1,5 +1,5 @@
 // src/template-page.jsx
-// A template shown in the browser (ADR-tmptpl01), from the rows, passages and images the build found it
+// A template shown in the browser (ADR-tmpy9oim), from the rows, passages and images the build found it
 // reads (scripts/templates.mjs, which also names the templates). Loaded with the first page that is one,
 // so a site's other pages carry no React.
 import { useMemo } from "react";

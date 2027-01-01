@@ -173,7 +173,7 @@ export function composed(con, publication, { root, output = null, term = null })
 }
 
 /**
- * A template laid out once, for one surface (ADR-tmptpl01): its `text` in markdown, and what it `read`, which
+ * A template laid out once, for one surface (ADR-tmpy9oim): its `text` in markdown, and what it `read`, which
  * is all the page needs to show it again. `publication.render` is templates.mjs's loadTemplates.
  */
 export function templated(con, publication, { template, output = null, term = null }) {
