@@ -25,14 +25,14 @@ influenced_by:
 
 ## Context
 
-ADR-026 lays a query's rows out by one of five generic layouts. Where none of
+[ADR-026](ADR-026.md) lays a query's rows out by one of five generic layouts. Where none of
 them fits, a record writes the markdown inside the SQL. Of the 24 queries on
 nucleation's pages, 13 did, so what a page says and how it looks were
 concatenated in one SELECT. And nothing on a page could move or respond: bodies are
 sanitized, so a front page with an animated banner had no way in.
 
-ADR-026 lists "Jinja, or any template language" among its alternatives, and
-cites ADR-010 for it. What ADR-010 rejected was keeping luria's Jinja views.
+[ADR-026](ADR-026.md) lists "Jinja, or any template language" among its alternatives, and
+cites [ADR-010](ADR-010.md) for it. What [ADR-010](ADR-010.md) rejected was keeping luria's Jinja views.
 Its complaint, that a template mixes the selection with the prose, is one
 this decision answers rather than overrides: see point 2. The owner asked
 for templates to be revisited, for page customization that serves more than
