@@ -8,7 +8,7 @@
 import { build } from "esbuild";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-import { buildTemplates, templatesOf } from "./templates.mjs";
+import { buildReactPages, templatesOf } from "./templates.mjs";
 import { createHash } from "node:crypto";
 import { shell } from "../src/core/shell.js";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -29,13 +29,13 @@ const versioned = (name, path) => `${name}?v=${createHash("sha256").update(readF
 const viewer = "src/vendor/strata-g-graph.js";
 const facts = "site/data/manifest.json";
 const named = existsSync(facts) ? templatesOf({ pages: JSON.parse(readFileSync(facts, "utf8")).publication?.pages }) : [];
-if (named.length) {
-  if (!root) throw new Error(`views.yaml's pages are templates (${named.join(", ")}): name the record's repository with --root`);
-  await buildTemplates(named, root, "site/templates");
-} else rmSync("site/templates", { recursive: true, force: true }); // an earlier build's
+if (named.length && !root) throw new Error(`views.yaml's pages are templates (${named.join(", ")}): name the record's repository with --root`);
+if (named.length || searchIndex) await buildReactPages({ search: searchIndex, templates: named, root }, "site/react");
+else rmSync("site/react", { recursive: true, force: true }); // an earlier build's
+const reactPage = (name, built) => JSON.stringify(built ? versioned(`react/${name}.js`, `site/react/${name}.js`) : null);
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __TEMPLATES__: JSON.stringify(named.length ? versioned("templates/templates.js", "site/templates/templates.js") : null), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __TEMPLATES__: reactPage("templates", named.length), __SEARCH_PAGE__: reactPage("search", searchIndex), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);

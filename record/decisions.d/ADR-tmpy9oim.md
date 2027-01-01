@@ -62,10 +62,10 @@ nucleation, and against bespoke tooling.
    remark-stringify turn that into markdown. Text that is already markdown
    (a passage, a title) goes through as it was written. mantle's part is a
    small adapter: what a link, an image or a passage is on each side.
-6. **React is loaded with the first page that is a template**, in files of
-   its own. mantle's markdown pipeline is handed to it, so there is one copy.
-   Other pages move to React one at a time, and site overrides of mantle's
-   built-in pages come after that.
+6. **React is loaded with the first page that uses it**, in files those pages
+   share, so there is one copy. mantle's markdown pipeline is handed to a
+   template for the same reason. mantle's own pages move to React one at a
+   time, search first, and site overrides of them come after that.
 
 **A template is code, and the build runs it.** It can read whatever the
 build can. Build a repository you would run a script of; do not build a
