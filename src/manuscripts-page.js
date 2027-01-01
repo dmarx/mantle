@@ -88,20 +88,5 @@ export function manuscripts(dataURL, start) {
     return sec;
   }
 
-  /** The Browse page's list of manuscripts: nothing when there are none. */
-  async function browse() {
-    const ix = await index();
-    if (!ix.works.length) return [];
-    const ul = el("ul", { class: "manuscripts" });
-    for (const w of ix.works) {
-      const li = el("li");
-      const words = w.chapters.reduce((n, c) => n + c.words, 0);
-      li.append(el("a", { href: manuscriptHref({ work: w.work }) }, w.label), " ",
-        el("span", { class: "muted" }, `${w.chapters.length} chapter${w.chapters.length === 1 ? "" : "s"}, ${words.toLocaleString()} words`));
-      ul.append(li);
-    }
-    return [el("h2", {}, "Manuscripts"), el("p", {}, "Works written from the record, chapter by chapter. A document's page says where they cite it."), ul];
-  }
-
-  return { render, citedIn, browse, index };
+  return { render, citedIn, index };
 }

@@ -65,7 +65,7 @@ nucleation, and against bespoke tooling.
 6. **React is loaded with the first page that uses it**, in files those pages
    share, so there is one copy. mantle's markdown pipeline is handed to a
    template for the same reason. mantle's own pages move to React one at a
-   time, search first, and site overrides of them come after that.
+   time, as templates it ships ([ADR-tmpu7xfp](ADR-tmpu7xfp.md)).
 
 **A template is code, and the build runs it.** It can read whatever the
 build can. Build a repository you would run a script of; do not build a

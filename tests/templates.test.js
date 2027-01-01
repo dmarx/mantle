@@ -2,11 +2,11 @@
 // Pages laid out from a template (ADR-tmpy9oim): one .mdx file, compiled as the build compiles it, written
 // as markdown and shown in a browser.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildReactPages, buildSurface, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
+import { SHIPPED, buildTemplates, buildSurface, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
 import { outputs, pages } from "../scripts/publish.mjs";
 import { JSDOM } from "jsdom";
 
@@ -129,7 +129,7 @@ describe("a template in the browser", () => {
     vi.stubGlobal("window", window);
     ({ shower } = await import("../src/safe-html.js"));
     const out = join(root, "site");
-    await buildReactPages({ templates: ["templates/page.mdx", "templates/broken.mdx"], root }, out);
+    await buildTemplates({ templates: ["templates/page.mdx", "templates/broken.mdx"], root }, out);
     ({ mount } = await import(/* @vite-ignore */ pathToFileURL(join(out, "templates.js")).href));
     [{ read }] = pages(con(), await publication({ pages: [{ name: "map", template: "templates/page.mdx", terms: [TERM] }] }));
   });
@@ -159,5 +159,31 @@ describe("a template in the browser", () => {
   it("fails by name on a query it did not read when the site was built", async () => {
     globalThis.late = true;
     await expect(shown("templates/broken.mdx")).rejects.toThrow("the query `late`, which it did not ask for");
+  });
+});
+
+describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
+  const built = (out) => Object.fromEntries(readdirSync(out).map((f) => [f, readFileSync(join(out, f), "utf8")]));
+
+  it("work from a site's own repository, copied as they are", async () => {
+    expect(Object.keys(SHIPPED)).toEqual(["browse", "search"]);
+    const out = join(root, "copied");
+    const site = {};
+    for (const [name, path] of Object.entries(SHIPPED)) {
+      site[name] = `templates/my-${name}.jsx`;
+      copyFileSync(path, join(root, site[name]));
+    }
+    await buildTemplates({ site, root }, out); // a file beside the original would not be found
+    const all = Object.values(built(out)).join();
+    for (const said of ["Narrow the list", "Lines and outlines"]) expect(all).toContain(said);
+  });
+
+  it("are each replaced alone, and refused by name when the site's file is missing", async () => {
+    writeFileSync(join(root, "templates/browse.mdx"), 'import { useBrowse } from "mantle"\n\n# Only {useBrowse().kinds.length} kinds');
+    const out = join(root, "own");
+    await buildTemplates({ site: { browse: "templates/browse.mdx" }, root }, out);
+    const all = Object.values(built(out)).join();
+    expect([/Lines and outlines/, /Narrow the list/, /Only /].map((r) => r.test(all))).toEqual([false, true, true]);
+    await expect(buildTemplates({ site: { search: "templates/nowhere.jsx" }, root }, out)).rejects.toThrow("the template templates/nowhere.jsx, which is no file");
   });
 });

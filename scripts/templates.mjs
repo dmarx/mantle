@@ -1,12 +1,12 @@
 // scripts/templates.mjs
 // The pages and files that are templates (ADR-tmpy9oim): `.mdx` or `.jsx` files of the record's repository,
 // compiled with esbuild and MDX's own plugin. Once for the build, which renders each to find what it reads
-// and to write it as markdown, and once for the browser (buildReactPages, with mantle's own). A template is code, and the build
+// and to write it as markdown, and once for the browser (buildTemplates). A template is code, and the build
 // runs it: build only a repository you would run a script of.
 import { build } from "esbuild";
 import mdx from "@mdx-js/esbuild";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { join, posix, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { basename, extname, join, posix, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import rehypeParse from "rehype-parse";
@@ -21,7 +21,10 @@ const MANTLE = fileURLToPath(new URL("..", import.meta.url));
 export const templatesOf = (publication) =>
   [...new Set([...(publication.pages ?? []), ...(publication.files ?? [])].map((x) => x.template).filter(Boolean))];
 
-// `mantle:templates`: each template by its path, imported when it is first asked for.
+/** The templates mantle ships, one per page every site has (ADR-tmpu7xfp): {search: "/…/templates/search.jsx", …}. */
+export const SHIPPED = Object.fromEntries(readdirSync(join(MANTLE, "templates")).map((f) => [basename(f, extname(f)), join(MANTLE, "templates", f)]));
+
+// `mantle:templates`: each template by its path.
 const named = (templates, root, how) => ({
   name: "mantle-templates",
   setup(b) {
@@ -43,14 +46,18 @@ function options(templates, root, how) {
 }
 
 /**
- * The pages made with React for the browser, into `outdir`, sharing one copy of it: search.js where the site
- * has a search, and templates.js, with a file for each of `templates`, where it has any.
+ * The templates for the browser, into `outdir`: templates.js, and a file for each, fetched when it is first shown.
+ * `templates` are those pages name; `site` is the repository's own for pages every site has, {search: PATH},
+ * and the rest are mantle's, less those `without` names.
  */
-export async function buildReactPages({ search = false, templates = [], root = null }, outdir) {
+export async function buildTemplates({ templates = [], site = {}, without = [], root = null }, outdir) {
   rmSync(outdir, { recursive: true, force: true });
+  const later = (named) => named.map(([name, path]) => `${JSON.stringify(name)}: () => import(${JSON.stringify(path)})`).join(", ");
+  const pages = Object.entries(SHIPPED).filter(([name]) => !without.includes(name)).map(([name, path]) => [name, site[name] ? resolve(root, site[name]) : path]);
   await build({
-    ...options(templates, root, (all) => `export const templates = {${all.map(([t, path]) => `${JSON.stringify(t)}: () => import(${JSON.stringify(path)})`).join(", ")}};`),
-    entryPoints: { ...(search && { search: join(MANTLE, "src/search-page.jsx") }), ...(templates.length && { templates: join(MANTLE, "src/template-page.jsx") }) }, outdir, splitting: true, minify: true,
+    ...options([...templates, ...Object.values(site)], root, () => `export const templates = {${later(templates.map((t) => [t, resolve(root, t)]))}};
+export const site = {${later(pages)}};`),
+    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true,
     define: { "process.env.NODE_ENV": '"production"' },
   });
 }

@@ -62,6 +62,7 @@ from mantle.display import resolve_display
 from mantle.home import resolve_home, write_home
 from mantle.images import chapter_texts, write_images
 from mantle.publication import page_sources, resolve_publication
+from mantle.site_templates import resolve_templates
 from mantle.repository import resolve_repository
 from mantle.notes import resolve_notes
 from mantle.neighbourhood import field_names, resolve_cited, resolve_neighbourhood, write_marks
@@ -289,6 +290,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     spec = OmegaConf.to_container(OmegaConf.load(views))
     display = resolve_display(spec, record)  # refused by name before any view is written
     publication = resolve_publication(spec, record)
+    templates = resolve_templates(spec)  # the site's own, for pages mantle ships (site_templates.py)
     hovers = resolve_hover(spec, record, present)
     notes = resolve_notes(spec)  # which names and values offer what they mean (notes.py)
     relations = {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()}
@@ -321,7 +323,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication, "hover": hover, "notes": notes,
+                "publication": publication, "templates": templates, "hover": hover, "notes": notes,
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "labels": field_labels(record),

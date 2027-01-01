@@ -20,26 +20,6 @@ export function termLinks(field, value) {
 
 const kindOf = (manifest) => new Map(manifest.views.map((v) => [v.scheme, v.title]));
 
-/** The term indexes, for the Browse page: [] when the site has none. */
-export function termIndexesSection(manifest) {
-  if (!manifest.terms?.length) return [];
-  const table = el("table", { class: "views" });
-  table.append(el("thead"), el("tbody"));
-  const head = el("tr");
-  for (const h of ["Index", "Field", "Terms", "Documents"]) head.append(el("th", { scope: "col" }, h));
-  table.tHead.append(head);
-  for (const t of manifest.terms) {
-    const tr = el("tr", { "data-terms": t.field });
-    const name = el("td");
-    name.append(el("a", { href: termHref({ field: t.field }) }, t.title));
-    tr.append(name, el("td", { class: "code" }, t.field), el("td", { class: "n" }, t.values.filter((v) => v.n).length),
-      el("td", { class: "n" }, t.n));
-    table.tBodies[0].append(tr);
-  }
-  return [el("h2", {}, "Terms"),
-    el("p", {}, "A page per value of a field, listing every document that carries it, whatever its kind."), table];
-}
-
 export function renderTermIndex({ field }, manifest) {
   const index = termIndexNamed(manifest, field);
   const table = el("table", { class: "views" });

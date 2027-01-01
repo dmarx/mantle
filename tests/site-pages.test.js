@@ -1,11 +1,15 @@
-// tests/search-page.test.js
+// tests/site-pages.test.js
 // @vitest-environment jsdom
-// The search page (src/search-page.jsx): what it shows for an answer, and that it stays itself from one search
-// to the next, so a menu being ticked keeps its place.
+// The pages every site has, as mantle ships them (templates/, ADR-tmpu7xfp): what search shows for an answer, and that it
+// stays itself from one search to the next, so a menu being ticked keeps its place; and what Browse lists.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { node, leave, show } from "../src/search-page.jsx";
+import Browse from "../templates/browse.jsx";
+import Search from "../templates/search.jsx";
+import { sitePage } from "../src/site-page.jsx";
+import { browseOf } from "../src/core/browse.js";
 import { parseSearch } from "../src/core/search-route.js";
 
+const { node, leave, show } = sitePage("search", Search, { show: {} });
 const value = (v, label = v) => ({ value: v, label, n: 1200 });
 const FILTERS = [
   { field: "scheme", label: "Kind", values: [value("LIT", "Literature"), value("NOTE", "Notes"), value("ADR", "Decisions")] },
@@ -103,5 +107,39 @@ describe("the search page", () => {
     leave();
     open("#/search?q=ice");
     expect($("h1").textContent).toContain("ice");
+  });
+});
+
+describe("Browse", () => {
+  const MANIFEST = {
+    views: [{ name: "LIT", scheme: "LIT", title: "Literature", blurb: "Works", n: 3, filters: [] }, { name: "DOC", scheme: "DOC", title: "Docs", blurb: "", n: 1 }, { name: "ADR", scheme: "ADR", title: "Decisions", blurb: "", n: 0 }],
+    docs: { scheme: "DOC" },
+    graphs: [{ kind: "chain", name: "lineage", title: "Lines", scheme: "LIT" }],
+    publication: { pages: [{ name: "a b", title: "One", list: "lines" }, { name: "line", title: "Line", list: "inline", each: "lines", terms: [{ value: "x", label: "X" }, { value: "y", label: "Y" }] },
+      { name: "work", title: "Work", list: "lines", each: "works", terms: [{ value: "w", label: "W" }] }, { name: "hidden", title: "Hidden", list: "none" }] },
+    terms: [{ field: "tags", title: "Topics", n: 9, values: [{ n: 2 }, { n: 0 }] }],
+  };
+  const page = sitePage("browse", Browse, { show: {} });
+  afterEach(page.leave);
+  const text = (selector) => [...page.node.querySelectorAll(selector)].map((x) => x.textContent);
+
+  it("lists what the site has, each part linked", () => {
+    page.show(browseOf(MANIFEST, [{ work: "w", label: "Will", chapters: [{ words: 1000 }, { words: 234 }] }]));
+    expect(text("h1, h2")).toEqual(["Record", "Lines and outlines", "Pages", "Terms", "Manuscripts"]);
+    expect(text(".kinds .title")).toEqual(["Literature", "Decisions"]); // not the docs, which are beside the record
+    expect(page.node.querySelector("[data-view=ADR]").className).toBe("empty");
+    expect(text("ul.pages > li")).toEqual(["One", "Line: X, Y", "Work 1W"]);
+    expect([...page.node.querySelectorAll("ul.pages a")].map((a) => a.getAttribute("href"))).toEqual(["#/page/a%20b", "#/page/line/x", "#/page/line/y", "#/page/work/w"]);
+    expect(text("[data-terms=tags] td")).toEqual(["Topics", "tags", "1", "9"]);
+    expect(text("ul.manuscripts li")).toEqual(["Will 2 chapters, 1,234 words"]);
+  });
+
+  it("leaves out what the site has none of", () => {
+    page.show(browseOf({ views: [] }));
+    expect(text("h1, h2")).toEqual(["Browse"]);
+  });
+
+  it("refuses another page's hook by name", () => {
+    expect(() => sitePage("browse", Search, { show: {} }).show(browseOf({ views: [] }))).toThrow("useSearch() is for the search page's template");
   });
 });
