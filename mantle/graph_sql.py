@@ -76,13 +76,30 @@ def held_sql(meta: dict) -> str:
     return f"WITH {_pairs(meta)} {_HELD}"
 
 
-def _holds(alias: str, key: str, value: str) -> str:
+def _as_read(meta: dict, field: str) -> str:
+    """The rows of `vals` for one field as luria reads it: where a document writes no value, the default its
+    scheme declares (luria ADR-076, `facts.as_read`). `vals` itself stays what each document wrote. A field
+    no scheme gives a default is `vals` as it is."""
+    defaults = [(s, p, v) for s, spec in meta["schemes"].items()
+                for f, x in {**spec["fields"], **spec["plain"]}.items() if f == field and x["default"] is not None
+                for p, v in enumerate(x["default"] if isinstance(x["default"], list) else [x["default"]])]
+    written = f"SELECT code, field, position, value FROM vals WHERE field = {lit(field)}"
+    if not defaults:
+        return f"({written})"
+    values = ", ".join(f"({lit(s)}, {p}, {lit(v)})" for s, p, v in defaults)
+    return (f"({written} AND value <> '' UNION ALL "
+            f"SELECT n.code, {lit(field)}, d.position, d.value FROM nodes n "
+            f"JOIN (VALUES {values}) d(scheme, position, value) ON d.scheme = n.scheme "
+            f"WHERE n.code NOT IN (SELECT code FROM vals WHERE field = {lit(field)} AND value <> ''))")
+
+
+def _holds(meta: dict, alias: str, key: str, value: str) -> str:
     if key == "status":
         return f"{alias}.status = {lit(value)}"
-    return f"EXISTS (SELECT 1 FROM vals v WHERE v.code = {alias}.code AND v.field = {lit(key)} AND v.value = {lit(value)})"
+    return f"EXISTS (SELECT 1 FROM {_as_read(meta, key)} v WHERE v.code = {alias}.code AND v.value = {lit(value)})"
 
 
-def _path_sql(path: dict, stem: str, outer: dict[str, str], where: str) -> tuple[list[str], list[str], dict[str, str]]:
+def _path_sql(meta: dict, path: dict, stem: str, outer: dict[str, str], where: str) -> tuple[list[str], list[str], dict[str, str]]:
     """FROM items and conditions for one path. `outer` maps a variable bound outside this path to its alias."""
     froms, conds, bound = [], [], dict(outer)
     aliases = []
@@ -96,7 +113,7 @@ def _path_sql(path: dict, stem: str, outer: dict[str, str], where: str) -> tuple
                 conds.append(f"{alias}.scheme = {lit(node['label'])}")
             if node["var"]:
                 bound[node["var"]] = alias
-        conds += [_holds(alias, k, v) for k, v in node["props"]]
+        conds += [_holds(meta, alias, k, v) for k, v in node["props"]]
         aliases.append(alias)
     for i, hop in enumerate(path["hops"]):
         if (hop["low"], hop["high"]) != (1, 1):
@@ -112,14 +129,14 @@ def _path_sql(path: dict, stem: str, outer: dict[str, str], where: str) -> tuple
     return froms, conds, bound
 
 
-def match_sql(pattern: dict, name: str) -> tuple[str, list[str]]:
+def match_sql(meta: dict, pattern: dict, name: str) -> tuple[str, list[str]]:
     """Every match of a pattern, one row per distinct tuple of its named nodes, columns in pattern order.
     The SELECT reads `held`, so it runs inside a WITH that defines it (`held_cte`)."""
     if "refused" in pattern:
         raise Refused(f"pattern `{name}`: {pattern['refused']}")
-    froms, conds, bound = _path_sql(pattern["path"], "n", {}, f"pattern `{name}`")
+    froms, conds, bound = _path_sql(meta, pattern["path"], "n", {}, f"pattern `{name}`")
     for k, neg in enumerate(pattern["negations"]):
-        nf, nc, _ = _path_sql(neg, f"x{k}_", bound, f"pattern `{name}`")
+        nf, nc, _ = _path_sql(meta, neg, f"x{k}_", bound, f"pattern `{name}`")
         inner = f"SELECT 1{' FROM ' + ', '.join(nf) if nf else ''}{' WHERE ' + ' AND '.join(nc) if nc else ''}"
         conds.append(f"NOT EXISTS ({inner})")
     named = list(dict.fromkeys(n["var"] for n in pattern["path"]["nodes"] if n["var"]))
@@ -129,24 +146,13 @@ def match_sql(pattern: dict, name: str) -> tuple[str, list[str]]:
 
 
 def facet_cte(meta: dict, fields: list[str], name: str = "facet") -> str:
-    """`name(code, text)`: each document's values along `fields`, in order, joined by ", " — a field's
-    declared default where the document writes none, and status from the document's own status."""
-    keys = ", ".join(f"({lit(f)}, {i})" for i, f in enumerate(fields)) or "(NULL, NULL)"
-    defaults = [(s, f, p, v) for s, spec in meta["schemes"].items()
-                for f, x in {**spec["fields"], **spec["plain"]}.items() if f in fields and x["default"] is not None
-                for p, v in enumerate(x["default"] if isinstance(x["default"], list) else [x["default"]])]
-    drows = ", ".join(f"({lit(s)}, {lit(f)}, {p}, {lit(v)})" for s, f, p, v in defaults) or "(NULL, NULL, NULL, NULL)"
-    return f"""{name}_keys(field, i) AS (VALUES {keys}),
-{name}_defaults(scheme, field, position, value) AS (VALUES {drows}),
-{name}_vals AS (
-  SELECT n.code, k.i, 0 AS position, n.status AS value FROM nodes n JOIN {name}_keys k ON k.field = 'status'
-   WHERE n.status <> ''
-  UNION ALL
-  SELECT v.code, k.i, v.position, v.value FROM vals v JOIN {name}_keys k ON k.field = v.field WHERE v.field <> 'status'
-  UNION ALL
-  SELECT n.code, k.i, d.position, d.value FROM nodes n JOIN {name}_defaults d ON d.scheme = n.scheme
-   JOIN {name}_keys k ON k.field = d.field
-   WHERE d.field <> 'status' AND NOT EXISTS (SELECT 1 FROM vals v WHERE v.code = n.code AND v.field = d.field)),
+    """`name(code, text)`: each document's values along `fields`, in order, joined by ", " — each field as luria
+    reads it (`_as_read`), and status from the document's own status."""
+    rows = [f"SELECT code, {i} AS i, 0 AS position, status AS value FROM nodes WHERE status <> ''" if f == "status"
+            else f"SELECT code, {i} AS i, position, value FROM {_as_read(meta, f)}" for i, f in enumerate(fields)]
+    union = "\n  UNION ALL ".join(rows) or "SELECT NULL AS code, 0 AS i, 0 AS position, NULL AS value WHERE false"
+    return f"""{name}_vals AS (
+  {union}),
 {name}(code, text) AS (SELECT code, string_agg(value, ', ' ORDER BY i, position) FROM {name}_vals GROUP BY code)"""
 
 
@@ -154,7 +160,7 @@ def _edge_rows(meta: dict, scheme: str, name: str) -> tuple[str, str]:
     """A relation a chain walks, as `(code, parent, via)` SELECTs within `scheme`: a field, or a pattern by
     its two ends with its named inner nodes (`via`, one row per node)."""
     if name in meta["patterns"]:
-        sql, named = match_sql(meta["patterns"][name], name)
+        sql, named = match_sql(meta, meta["patterns"][name], name)
         first, last, inner = named[0], named[-1], named[1:-1]
         ends = (f"SELECT m.{first} AS code, m.{last} AS parent FROM ({sql}) m "
                 f"JOIN nodes a ON a.code = m.{first} JOIN nodes b ON b.code = m.{last} "
@@ -189,7 +195,7 @@ def chain_sql(meta: dict, name: str) -> str:
     through = " UNION ALL ".join(vias) if vias else "SELECT NULL AS code, NULL AS parent, NULL AS via WHERE false"
     invariant = chain["invariant"]
     common = (f"""common AS (
-  SELECT c.line, v.value FROM comp c JOIN vals v ON v.code = c.code AND v.field = {lit(invariant)}
+  SELECT c.line, v.value FROM comp c JOIN {_as_read(meta, invariant)} v ON v.code = c.code
   GROUP BY c.line, v.value
   HAVING count(DISTINCT c.code) = (SELECT count(*) FROM comp c2 WHERE c2.line = c.line)),
 commons AS (SELECT line, list(value ORDER BY value) AS common FROM common GROUP BY line),"""
@@ -248,7 +254,7 @@ def outline_sql(meta: dict, names: list[str]) -> tuple[str, list[str]]:
     facet_by = next((meta["patterns"][n]["facet_by"] for n in names), ["status"])
     matches, prefixes, counts = [], [], []
     for k, name in enumerate(names):
-        sql, named = match_sql(meta["patterns"][name], name)
+        sql, named = match_sql(meta, meta["patterns"][name], name)
         matches.append(f"m{k} AS ({sql})")
         prefixes += [f"SELECT [{', '.join(named[:j])}] AS key FROM m{k}" for j in range(1, len(named) + 1)]
         counts.append(f"WITH RECURSIVE {held_cte(meta)}, m AS ({sql}) SELECT count(*) AS n FROM m")
