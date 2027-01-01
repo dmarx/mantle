@@ -41,7 +41,7 @@ where the record declares chains or patterns, and search by meaning
   "Cited in" ([ADR-023](record/decisions.d/ADR-023.md)), and which markdown files mantle writes into the
   record, with the queries their passages name ([ADR-025](record/decisions.d/ADR-025.md)),
   and what the graphs on a document's page, a chapter or a composition show ([ADR-029](record/decisions.d/ADR-029.md)),
-  and whether a reader can talk to the record ([ADR-tmpntd23](record/decisions.d/ADR-tmpntd23.md)).
+  and whether a reader can talk to the record ([ADR-037](record/decisions.d/ADR-037.md)).
 - `experiments/`: what each spike measured, and the harnesses that measured
   it. Features are built in the tree above, not here ([ADR-012](record/decisions.d/ADR-012.md)).
 
