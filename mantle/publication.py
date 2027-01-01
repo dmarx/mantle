@@ -28,6 +28,11 @@
         layout: value-page     # one file per value of a field (value-page.js)
         each: ADR.tags         # SCHEME.field
         output: docs/decisions/tags/{term}.md
+      lines:
+        layout: template       # an .mdx or .jsx file of the repository (scripts/templates.mjs, ADR-tmptpl01)
+        template: templates/line.mdx
+        each: lines            # optional: a file per term of a vocabulary
+        output: docs/lines/{term}.md
       docs-index:
         layout: docs-index     # a list of the pages the other bindings write (docs-index.js)
         output: docs/README.md
@@ -43,6 +48,9 @@
         group: in_force        # optional: a group of the scheme's `status`
       generated-files:
         select: generated      # the files luria writes (record-meta's `generated`)
+      open-questions:
+        select: sql            # with a `layout`, what a passage shows; with none, a template's rows
+        sql: SELECT code, title FROM docs WHERE scheme = 'QUESTION'
 
 Resolved here, from views.yaml and record-meta.json, into the manifest's
 `publication`, which `scripts/publish.mjs` writes the files from. A key, a
@@ -56,7 +64,7 @@ import re
 
 from mantle.graph_sql import held_sql
 
-LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "value-page": {"output", "layout", "each"},
+LAYOUT_KEYS = {"composition": {"output", "layout", "root", "each"}, "template": {"output", "layout", "template", "each"}, "value-page": {"output", "layout", "each"},
                "scheme-index": {"output", "layout", "scheme"}, "scheme-document": {"output", "layout", "scheme"},
                "record-description": {"output", "layout"}, "configuration-reference": {"output", "layout"},
                "chain": {"output", "layout", "chain"}, "outline": {"output", "layout", "patterns"},
@@ -68,7 +76,7 @@ QUERY_KEYS = {"documents": {"select", "scheme", "group"}, "generated": {"select"
 SQL_LAYOUTS = {"table": ({"layout", "columns", "empty"}, "columns"), "list": ({"layout", "item", "empty"}, "item"), "lines": ({"layout", "item", "empty"}, "item"),
                "sections": ({"layout", "by", "heading", "level", "intro", "then", "empty", "members"}, "by"),
                "tree": ({"layout", "item", "again", "heading", "level", "empty"}, "item")}
-PAGE_KEYS = {"root", "each", "title", "list", "graph"}  # `graph` is neighbourhood.py's
+PAGE_KEYS = {"root", "template", "each", "title", "list", "graph"}  # `graph` is neighbourhood.py's
 PAGE_LISTS = ("lines", "inline", "none")  # how Browse lists the pages of a page per term
 
 
@@ -106,7 +114,7 @@ def _file(name: str, spec: dict, record: dict) -> dict:
         if stub.startswith("/") or ".." in stub.split("/"):
             raise ValueError(f"files.{name}: `stub` must be a path relative to the record's root, not `{stub}`")
         return {"name": name, "output": output, "layout": "docs-index", "stub": stub, "entries": []}
-    return {"name": name, "output": output, "layout": "composition", **_composed(f"files.{name}", spec, output, record)}
+    return {"name": name, "output": output, "layout": layout, **_composed(f"files.{name}", spec, output, record)}
 
 
 def _documents(name: str, spec: dict, record: dict) -> dict:
@@ -124,16 +132,23 @@ def _documents(name: str, spec: dict, record: dict) -> dict:
 
 
 def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
-    """A composition's root and, with `each: VOCABULARY`, the terms it is laid out once for (ADR-026). `root:
+    """A composition's root, or a template's file (ADR-tmptpl01), and, with `each: VOCABULARY`, the terms it is laid out once for (ADR-026). `root:
     term` lays each term out from its own document, for a vocabulary read off a scheme's documents."""
-    if not spec.get("root"):
+    if spec.get("template"):
+        if spec.get("root"):
+            raise ValueError(f"{where}: names both a `root` passage and a `template`; a page is laid out from one")
+        out = {"template": _template(where, str(spec["template"]))}
+    elif spec.get("layout") == "template":
+        raise ValueError(f"{where}: a template layout names no `template`, a file of the repository")
+    elif not spec.get("root"):
         raise ValueError(f"{where}: a composition names no `root` passage")
-    out = {"root": str(spec["root"])}
+    else:
+        out = {"root": str(spec["root"])}
     each = spec.get("each")
     if output is not None and "{term}" in output and not each:
         raise ValueError(f"{where}: `{{term}}` in its `output` but no `each`: the vocabulary it is written once per term of")
     if not each:
-        if out["root"] == "term":
+        if out.get("root") == "term":
             raise ValueError(f"{where}: `root: term` names the root of each term's page, so it needs an `each`")
         return out
     vocabularies = record.get("vocabularies", {})
@@ -142,9 +157,15 @@ def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
     if output is not None and "{term}" not in output.rpartition("/")[2]:
         raise ValueError(f"{where}: a composition per term writes one file per term, so its file name names `{{term}}`")
     terms = [{**t, "vocabulary": each} for t in vocabularies[each]]
-    if out["root"] == "term" and not all(t.get("code") for t in terms):
+    if out.get("root") == "term" and not all(t.get("code") for t in terms):
         raise ValueError(f"{where}: `root: term` needs a vocabulary read off a scheme's documents; `{each}` is not")
     return {**out, "each": each, "terms": terms}
+
+
+def _template(where: str, path: str) -> str:
+    if path.startswith("/") or ".." in path.split("/") or not path.endswith((".mdx", ".jsx")):
+        raise ValueError(f"{where}: `template` is an .mdx or .jsx file of the repository, by its path from the root, not `{path}`")
+    return path
 
 
 def _page(name: str, spec: dict, record: dict) -> dict:
@@ -161,9 +182,9 @@ def _page(name: str, spec: dict, record: dict) -> dict:
 
 def page_sources(publication: dict, paths: dict[str, str]) -> None:
     """Say on each of `pages` which file its source link opens: the document defining its term, since what a reader
-    would mend there is about the term, else the root passage it is laid out from."""
+    would mend there is about the term, else the template or the root passage it is laid out from."""
     for page in publication.get("pages", []):
-        page["source"] = paths.get(page["root"], "")
+        page["source"] = page.get("template") or paths.get(page["root"], "")
         for term in page.get("terms", []):
             term["source"] = paths.get(term.get("code") or "", "") or page["source"]
 
@@ -312,7 +333,8 @@ def _query(name: str, spec: dict, record: dict) -> dict:
     if select == "sql":
         if not spec.get("sql"):
             raise ValueError(f"queries.{name}: a `sql` query names no `sql`")
-        layout = _sql_layout(f"queries.{name}", {k: v for k, v in spec.items() if k not in ("select", "sql")})
+        given = {k: v for k, v in spec.items() if k not in ("select", "sql")}
+        layout = _sql_layout(f"queries.{name}", given) if given else {}  # without one, the rows are a template's
         return {"select": "sql", "sql": _groups(name, str(spec["sql"]), record), **layout}
     scheme = spec.get("scheme")
     if scheme not in record["schemes"]:
@@ -425,7 +447,7 @@ def _docs_entry(f: dict, record: dict) -> dict | None:
     page (its index links it), a `documents` binding (each document names its own file), a composition per
     term, and a docs index itself."""
     layout = f["layout"]
-    if layout in ("value-page", "documents", "docs-index") or (layout == "composition" and f.get("each")):
+    if layout in ("value-page", "documents", "docs-index") or (layout in ("composition", "template") and f.get("each")):
         return None
     if layout in ("scheme-index", "scheme-document"):
         scheme = record["schemes"][f["scheme"]["prefix"]]

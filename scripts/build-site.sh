@@ -16,7 +16,8 @@
 #      read, for the views in VIEWS, stamped with the commit RECORD_ROOT is
 #      at (what an answer read from the site is "as of")
 #   3a. publish.mjs --pages: views.yaml's `pages`, compositions laid out
-#      into site/data/pages for the page to fetch (ADR-026)
+#      into site/data/pages for the page to fetch (ADR-026), and what each
+#      page that is a template reads (ADR-tmptpl01)
 #   3b. mantle.manuscripts: the works VIEWS's `manuscripts` names, their
 #      chapters, and where each document is cited in them (ADR-023)
 #   4. mantle.search.index, then build-bm25.mjs: the Blink8M and BM25
@@ -32,10 +33,10 @@ mkdir -p build
 python -m mantle.record_meta --root "$ROOT" --out build/record-meta.json
 python -m mantle.make_data --db build/record.sqlite --meta build/record-meta.json --views "$VIEWS" --out site/data --root "$ROOT"
 rm -rf site/data/pages
-node scripts/publish.mjs --data site/data --pages site/data/pages
+node scripts/publish.mjs --data site/data --pages site/data/pages --root "$ROOT"
 python -m mantle.manuscripts --root "$ROOT" --views "$VIEWS" --meta build/record-meta.json \
   --db build/record.sqlite --out site
 python -m mantle.search.index --db build/record.sqlite --out site/search --corpus build/corpus.json \
   --views "$VIEWS" --meta build/record-meta.json
 node scripts/build-bm25.mjs --corpus build/corpus.json --out site/search
-node scripts/build.mjs
+node scripts/build.mjs --root "$ROOT"

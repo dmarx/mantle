@@ -17,7 +17,7 @@ import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
-import { showMarkdown } from "./safe-html.js";
+import { followAnchors, shower, showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
 import { pageRecord } from "./page-record.js";
 import { renderTalk } from "./talk-page.js";
@@ -42,6 +42,8 @@ const mark = (name) => { timings[name] ??= Math.round(performance.now()); };
 function fail(why) {
   main.dataset.renderState = "error";
   main.dataset.reason = String(why?.message ?? why);
+  leaving?.();
+  leaving = null;
   content.replaceChildren(); // what the route before showed is not this one's answer
   const box = document.querySelector("#status");
   box.setAttribute("role", "alert");
@@ -54,6 +56,8 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
+const templates = once(() => import(new URL(__TEMPLATES__, location.href).href)); // template-page.jsx, a file of its own
+let leaving = null; // takes down what the page shown is running, where it is a template
 const works = manuscripts(dataURL, () => engine());
 
 // A field's values as the pills the site configured (ADR-016), or null when the field
@@ -115,18 +119,28 @@ async function hubStrip(route, manifest) {
 // A composition the site shows (ADR-026): laid out when the site was built, by the code that writes the
 // record's markdown files, and rendered by the page's one markdown pipeline, which routes its codes.
 async function renderPage({ name, term, path }, manifest) {
-  const r = await fetch(new URL(`pages/${path}`, dataURL));
-  if (!r.ok) throw new Error(`pages/${path}: HTTP ${r.status}`);
-  const md = await r.text();
-  // Its passages' links and images were written from the repository's root (scripts/publish.mjs).
-  const article = showMarkdown(el("article", { class: "body page" }), md, manifest, dataURL, "");
   const page = manifest.publication.pages.find((p) => p.name === name);
+  const article = el("article", { class: "body page" });
+  const file = page.template ? path.replace(/\.md$/, ".json") : path;
+  const r = await fetch(new URL(`pages/${file}`, dataURL));
+  if (!r.ok) throw new Error(`pages/${file}: HTTP ${r.status}`);
+  let leave = null;
+  if (page.template) {
+    // A template (ADR-tmptpl01): React, over the rows and passages the build found it reads.
+    const [data, { mount }] = await Promise.all([r.json(), templates()]);
+    const base = new URL("images/", dataURL);
+    leave = await mount(article, { template: page.template, data, base, show: shower(page.template, manifest, base) });
+    followAnchors(article);
+  } else {
+    // Its passages' links and images were written from the repository's root (scripts/publish.mjs).
+    showMarkdown(article, await r.text(), manifest, dataURL, "");
+  }
   const source = sourceLink(term !== null ? page.terms.find((t) => t.value === term).source : page.source, manifest);
   // The composition's root title is the page's h1; one with no heading may write its own, or have none.
   const heading = article.querySelector("h1")?.textContent.trim() || page.title || name;
   // On the front page the link to its file is a footnote, after the page, not the first thing read.
   const shown = besideCited(engine, article, manifest.docGraph?.pages?.[name], manifest);
-  return { title: heading, nodes: atFront(location.hash) ? [shown, ...source] : [...source, shown] };
+  return { title: heading, nodes: atFront(location.hash) ? [shown, ...source] : [...source, shown], leave };
 }
 
 // The front page when it is a file of the repository, its README unless views.yaml's `home` says
@@ -589,7 +603,7 @@ async function render() {
     if (["doc", "term", "page", "manuscript"].includes(route.kind)) page.nodes.unshift(...await hubStrip(route, manifest));
   }
   const site = await manifestOf().catch(() => null); // a search page renders without it
-  if (mine !== generation) return; // a later route took over
+  if (mine !== generation) { page.leave?.(); return; } // a later route took over
   const route = window.__mantle.route;
   nearHere.hidden = route.kind !== "doc";
   if (route.kind === "doc") {
@@ -609,6 +623,8 @@ async function render() {
   if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
   // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
   document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
+  leaving?.();
+  leaving = page.leave ?? null;
   content.replaceChildren(...page.nodes);
   restoreFilter();
   hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));

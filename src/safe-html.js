@@ -4,7 +4,7 @@
 // other tag; DOMPurify is what makes the result safe, dropping what runs, restyles or asks for
 // input. Links and images are then read from where the text is in the repository.
 import DOMPurify from "dompurify";
-import { atSource, renderMarkdown } from "./core/markdown.js";
+import { atSource, renderField, renderMarkdown } from "./core/markdown.js";
 
 const EXTERNAL = /^(?:https?:|mailto:)/i;
 // A name or an id would answer to the page's own scripts; a form would ask a reader for something.
@@ -15,6 +15,15 @@ const RULES = { USE_PROFILES: { html: true }, ADD_ATTR: ["target"], RETURN_DOM_F
 /** A heading's anchor as GitHub spells it, for a README's links to its own sections. */
 export const slugOf = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
 
+/** The attributes of a link to `href`, written in the file `at` ({path, url}, null when its repository shows none). */
+export function linkAttributes(href, at) {
+  if (href.startsWith("#/")) return { href }; // one of the site's routes
+  // A section of the same text (followAnchors): the address stays the page's.
+  if (href.startsWith("#")) return { href: window.location.hash || "#/", "data-anchor": decodeURIComponent(href.slice(1)) };
+  const to = EXTERNAL.test(href) ? href : at && atSource(href, at);
+  return to ? { href: to, rel: "noopener", target: "_blank" } : {};
+}
+
 /**
  * `text`, kept at `path` in the repository, as a fragment. `source` is where the repository shows a file
  * (views.yaml `repository`; null when it has nowhere), and `images` the ones published, under `base`.
@@ -24,18 +33,9 @@ export function safeFragment(text, schemes, { path, source, images = [], base })
   const fragment = DOMPurify.sanitize(renderMarkdown(text, schemes, at, { html: true }), RULES);
   const doc = fragment.ownerDocument;
   for (const a of fragment.querySelectorAll("a[href]")) {
-    const href = a.getAttribute("href");
-    if (href.startsWith("#/")) continue; // one of the site's routes
-    if (href.startsWith("#")) {
-      a.dataset.anchor = decodeURIComponent(href.slice(1));
-      a.setAttribute("href", window.location.hash || "#/"); // the address stays the page's
-      continue;
-    }
-    const to = EXTERNAL.test(href) ? href : at && atSource(href, at);
-    if (!to) { a.removeAttribute("href"); continue; }
-    a.setAttribute("href", to);
-    a.setAttribute("rel", "noopener");
-    a.setAttribute("target", "_blank");
+    const to = linkAttributes(a.getAttribute("href"), at);
+    a.removeAttribute("href");
+    for (const [name, value] of Object.entries(to)) a.setAttribute(name, value);
   }
   for (const img of fragment.querySelectorAll("img")) {
     const src = img.getAttribute("src") ?? "";
@@ -61,6 +61,24 @@ export function showMarkdown(article, text, manifest, dataURL, path, source = ma
   article.append(safeFragment(text, manifest.schemes, { path, source, images: manifest.images, base: new URL("images/", dataURL) }));
   followAnchors(article);
   return article;
+}
+
+/**
+ * This pipeline for a template kept at `path` (template-page.jsx): a `phrase` and a `text` as HTML, and the
+ * attributes of a `link` the template writes. A text's own links are already from the repository's root.
+ */
+export function shower(path, manifest, base) {
+  const { schemes, images } = manifest;
+  const source = manifest.repository?.source ?? null;
+  return {
+    phrase: (text) => renderField(text, schemes),
+    text(text) {
+      const div = document.createElement("div");
+      div.append(safeFragment(text, schemes, { path: "", source, images, base }));
+      return div.innerHTML;
+    },
+    link: (href) => linkAttributes(href, source ? { path, url: source } : null),
+  };
 }
 
 /** Make the links to `article`'s own sections go to them; the address stays the page's. */
