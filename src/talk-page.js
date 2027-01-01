@@ -5,6 +5,7 @@
 // was reached. Nothing is asked of the model's host until the reader sends
 // a message, beside which the page says what that downloads and from where.
 import { codeTitle, docLink, el } from "./dom.js";
+import { following } from "./talk/download.js";
 import { HOST, NAME, weightsFor } from "./talk/model.js";
 import { loaded, writer } from "./talk/writer.js";
 import { Stopped, answerFrom, turn } from "./talk/turn.js";
@@ -19,7 +20,6 @@ let history = [];
 let running = null; // {stop} while an answer is being made
 let shown = null; // the form on the page now, to tell it a turn has ended
 
-const gb = (b) => (b / 1e9).toFixed(2);
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** An answer's text, its paragraphs, and its citations as links. */
@@ -84,9 +84,10 @@ async function run(item, status, dtype, work) {
   const finish = (state, text) => { item.dataset.state = state; say(text); };
   let halted = false;
   let doing = "";
-  const model = writer({ dtype, onProgress: ({ loaded: got, total }) => say(got < total ? `Loading the model: ${gb(got)} of ${gb(total)} GB` : "Starting the model…") });
+  const download = following(say);
+  const model = writer({ dtype, onProgress: download.progress });
   item.dataset.state = "working";
-  running = { stop: () => { halted = true; say("Stopping…"); model.stop(); } };
+  running = { stop: () => { halted = true; download.end(); say("Stopping…"); model.stop(); } };
   shown?.();
   try {
     await work({
@@ -98,6 +99,7 @@ async function run(item, status, dtype, work) {
     if (error instanceof Stopped || halted) finish("stopped", "Stopped.");
     else finish("error", `No answer: ${error?.message ?? error}`);
   } finally {
+    download.end();
     running = null;
     shown?.();
   }
