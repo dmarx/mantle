@@ -81,10 +81,11 @@ export function viewNamed(manifest, name) {
  */
 /**
  * Which part of the site a route is in: "docs" for a document of the docs scheme (views.yaml `docs`),
- * "record" for any other page of the record, and null for a search, which reads both, and the front page.
+ * "talk" for a conversation with the record, "record" for any other page of the record, and null for a search, which reads both, and the front page.
  */
 export function partOf(route, manifest) {
   if (route.kind === "search" || route.kind === "home") return null;
+  if (route.kind === "talk") return "talk";
   const scheme = manifest.docs?.scheme;
   return scheme && route.kind === "doc" && route.code.startsWith(`${scheme}-`) ? "docs" : "record";
 }

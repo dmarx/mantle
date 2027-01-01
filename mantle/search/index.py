@@ -31,7 +31,7 @@ from omegaconf import OmegaConf
 
 from mantle.search.corpus import Doc, chunks, edges_of, load
 from mantle.search.filters import write_filters
-from mantle.search_fields import DEFAULT, FILTERS, resolve_filters, resolve_search, resolve_synthesis
+from mantle.search_fields import DEFAULT, FILTERS, resolve_filters, resolve_search, resolve_talk
 from mantle.search.encoder import StaticEncoder
 from mantle.search.ivf import build
 from mantle.search.layout import write
@@ -70,7 +70,7 @@ def search_fields(db: Path, views: str | None, meta: str | None) -> tuple[list[s
     carried = {f for (f,) in con.execute("SELECT DISTINCT field FROM s.fields").fetchall()}
     config = OmegaConf.to_container(OmegaConf.load(views)) or {}
     record = json.loads(Path(meta).read_text(encoding="utf-8"))
-    return resolve_search(config, record, carried), resolve_filters(config, record, carried), resolve_synthesis(config, record, carried), record
+    return resolve_search(config, record, carried), resolve_filters(config, record, carried), resolve_talk(config, record, carried), record
 
 
 def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", models: str = str(MODELS_DIR),
@@ -82,7 +82,7 @@ def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", m
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
-    fields, filters, synthesis, record = search_fields(Path(db), views, meta)
+    fields, filters, talk, record = search_fields(Path(db), views, meta)
     logger.info(f"search reads title, {', '.join(fields) + ', ' if fields else ''}body")
     docs = load(Path(db), fields)
     write_corpus(docs, Path(corpus))  # for scripts/build-bm25.mjs, run after this
@@ -104,8 +104,8 @@ def main(db: str, out: str = "site/search", corpus: str = "build/corpus.json", m
                           "prefix": model["continuing_subword_prefix"], "maxChars": model["max_input_chars_per_word"]}}
     manifest = write(target, index, enc.table, [(d.code, d.title) for d in docs], info)
     manifest["filters"] = write_filters(target, Path(db), [(d.code, d.scheme) for d in docs], filters, record)
-    if synthesis:
-        manifest["synthesis"] = synthesis
+    if talk:
+        manifest["talk"] = talk
     write_graph(target, Path(db), docs, manifest)
     (target / "vocab.json").write_text(json.dumps(vocab, ensure_ascii=False))
     sizes = {p.name: p.stat().st_size for p in target.iterdir() if p.is_file()}

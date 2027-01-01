@@ -10,6 +10,7 @@
 //   for nothing it has seen;
 // - `file`, a local path to a data file, fetched whole the first time, for
 //   DuckDB to read (src/mcp/engine.js);
+// - `searcher()` and `engine()`, which open the search and DuckDB over those;
 // - `asOf`, what an answer from this build is "as of".
 // A new build gets a new directory, and builds older than the last two are
 // removed. Nothing is ever served from a build other than the one the
@@ -19,6 +20,8 @@ import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utime
 import { readFile, open as openFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { connect as connectSearch } from "../search.js";
+import { connect as connectEngine } from "./engine.js";
 
 export const DATA_MANIFEST = "data/manifest.json";
 export const SEARCH_MANIFEST = "search/manifest.json";
@@ -53,6 +56,11 @@ function pathOf(url) {
 }
 
 const respond = (bytes, status) => new Response(bytes, { status });
+
+/** A snapshot with what src/mcp/record.js opens over its files. */
+const opening = (snap) => ({ ...snap,
+  searcher: () => connectSearch("search/", { fetch: snap.fetch }),
+  engine: () => connectEngine((file) => snap.file(`data/${file}`)) });
 
 function writeAtomic(file, bytes) {
   mkdirSync(join(file, ".."), { recursive: true });
@@ -102,7 +110,7 @@ function dirSource(dir) {
     const searchBytes = existsSync(local(SEARCH_MANIFEST)) ? await readFile(local(SEARCH_MANIFEST)) : null;
     const data = JSON.parse(dataBytes);
     const served = statSync(local(DATA_MANIFEST)).mtime.toISOString();
-    return {
+    return opening({
       id: buildId(dataBytes, searchBytes), data, search: searchBytes ? JSON.parse(searchBytes) : null,
       asOf: asOfFrom(data, dir, served), site: null,
       async fetch(url, init) {
@@ -124,7 +132,7 @@ function dirSource(dir) {
         if (!existsSync(file)) throw new Error(`${path}: not in the build directory ${dir}`);
         return file;
       },
-    };
+    });
   }
   return { kind: "directory", where: dir, snapshot };
 }
@@ -164,7 +172,7 @@ function siteSource(site, { cache, fetch, keep }) {
         return { status: 200, file };
       });
     }
-    return {
+    return opening({
       id, data, search: searchBytes ? JSON.parse(searchBytes) : null,
       asOf: asOfFrom(data, site, dataRes.headers.get("last-modified") ? new Date(dataRes.headers.get("last-modified")).toISOString() : null),
       site, cacheDir: dir,
@@ -195,7 +203,7 @@ function siteSource(site, { cache, fetch, keep }) {
         if (!got.file) throw new Error(`${site}${path}: HTTP ${got.status}`);
         return got.file;
       },
-    };
+    });
   }
   return { kind: "site", where: site, snapshot };
 }

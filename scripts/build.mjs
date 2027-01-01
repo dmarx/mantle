@@ -13,8 +13,8 @@ process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
-// The site's own word on whether its search offers summaries (views.yaml `search.synthesis`, ADR-tmpntd23).
-const synthesis = searchIndex && Boolean(JSON.parse(readFileSync("site/search/manifest.json", "utf8")).synthesis);
+// What a conversation with the record reads, where the site offers one (views.yaml `search.talk`, ADR-tmpntd23).
+const talk = searchIndex ? JSON.parse(readFileSync("site/search/manifest.json", "utf8")).talk ?? null : null;
 mkdirSync("site", { recursive: true });
 // A browser keeps a file for as long as its host says, ten minutes on GitHub
 // Pages, and each on its own clock. So a page's scripts are asked for by what
@@ -23,15 +23,15 @@ const versioned = (name, path) => `${name}?v=${createHash("sha256").update(readF
 const viewer = "src/vendor/strata-g-graph.js";
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
-  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
+  outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },
 });
 for (const f of ["duckdb-mvp.wasm", "duckdb-eh.wasm", "duckdb-browser-mvp.worker.js", "duckdb-browser-eh.worker.js"]) {
   copyFileSync(`${dist}/${f}`, `site/${f}`);
 }
 // The worker that runs the language model, and the runtime it loads, served from this site: left to itself
-// the library asks a CDN for the runtime. A site without summaries carries none of it (25 MB).
-if (synthesis) {
-  await build({ entryPoints: { "synthesis-worker": "src/synthesis-worker.js" }, bundle: true, format: "esm", minify: true, outdir: "site", logLevel: "error" });
+// the library asks a CDN for the runtime. A site without `talk` carries none of it (25 MB).
+if (talk) {
+  await build({ entryPoints: { "talk-worker": "src/talk-worker.js" }, bundle: true, format: "esm", minify: true, outdir: "site", logLevel: "error" });
   for (const f of ["ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"]) {
     copyFileSync(`node_modules/onnxruntime-web/dist/${f}`, `site/${f}`);
   }
@@ -42,7 +42,7 @@ const scripted = page.replace('"./app.js"', () => `"./${versioned("app.js", "sit
 // The site's own name and links, where its data has been written (DP-007: without it, say so).
 const facts = "site/data/manifest.json";
 if (!existsSync(facts)) console.warn(`no ${facts}: the page is named mantle until its data is built (mantle.make_data)`);
-writeFileSync("site/index.html", existsSync(facts) ? shell(scripted, JSON.parse(readFileSync(facts, "utf8"))) : scripted);
+writeFileSync("site/index.html", existsSync(facts) ? shell(scripted, JSON.parse(readFileSync(facts, "utf8")), { talk: Boolean(talk) }) : scripted);
 copyFileSync(viewer, "site/strata-g-graph.js");
 
 if (!searchIndex) console.warn("no site/search index: building without search (mantle.search.index, then scripts/build-bm25.mjs)");

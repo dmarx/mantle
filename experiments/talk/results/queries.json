@@ -1,0 +1,429 @@
+{
+ "_about": "What Qwen3.5-2B-ONNX-OPT (q4, greedy) made of each of ../../static-search/queries.json's paraphrases, by two prompts: `told`, which described the lines wanted, and `shown`, the page's own (src/talk/prompts.js), which gives examples. The reader's own words come first. Kept so retrieval can be scored again without the model (expansion.mjs).",
+ "told": {
+  "ADR-156": [
+   "short overviews placed at the top of integration documents for readers who will not read the whole thing",
+   "What are the standard practices for placing short summaries at the top of integration documents?",
+   "What is the technical term for executive summaries or brief introductions in integration documents?",
+   "How do researchers typically structure integration documents to include brief overviews?",
+   "What is the broader topic of integrating summaries into academic or professional documents?"
+  ],
+  "ADR-023": [
+   "where self-determination theory sits among the record's lines of inquiry",
+   "Self-Determination Theory: Self-Determination Theory"
+  ],
+  "ARG-049": [
+   "reading hesitation and averted gaze in a clinical interview as a clash of priorities",
+   "What is the clinical phenomenon of reading hesitation and averted gaze in a clinical interview as a clash of priorities?",
+   "The phenomenon is known as the \"clash of priorities\" or \"priority conflict\" in clinical interviewing.",
+   "A specialist would note that this occurs when a clinician's focus on establishing rapport or rapport-building distracts them from the patient's actual concerns, leading to a mismatch between the interviewer's internal agenda and the patient's communicative needs.",
+   "This falls under the broader topic of clinical communication and interviewing techniques."
+  ],
+  "ARG-149": [
+   "power-law tails from preferential attachment need new nodes to keep arriving",
+   "#power-law tails from preferential attachment need new nodes to keep arriving",
+   "#preferential attachment power-law tails node arrival rate",
+   "#preferential attachment network growth node influx"
+  ],
+  "ARG-199": [
+   "random boolean networks used as reservoir computers work best near the edge of chaos",
+   "What is the relationship between random boolean networks and reservoir computing, and how does proximity to the edge of chaos affect their performance?",
+   "What is the term for the phenomenon where random boolean networks function as reservoir computers, and what are its synonyms?",
+   "What does a specialist note state about the connection between random boolean networks, reservoir computing, and the edge of chaos?",
+   "What broader topic does the concept of random boolean networks as reservoir computers near the edge of chaos belong to?"
+  ],
+  "CASE-288": [
+   "hospitals with identical output competing to be assigned additional workload",
+   "What are the implications of hospitals with identical output competing to be assigned additional workload?",
+   "The phenomenon of hospitals with identical output competing to be assigned additional workload is known as output competition.",
+   "Hospitals with identical output competing to be assigned additional workload are often referred to as output competition.",
+   "The broader topic it belongs to is hospital management and healthcare economics."
+  ],
+  "CASE-154": [
+   "an observer unable to compute xor, and one encoding serving two different questions",
+   "What is the computational complexity of the XOR operation and how does it relate to error-correcting codes?",
+   "What is the concept of a single encoding serving multiple distinct logical questions?",
+   "How do we define the computational difficulty of the XOR operation in the context of cryptography?",
+   "What is the broader field of information theory that includes XOR and encoding schemes?"
+  ],
+  "CLAIM-1960": [
+   "singular learning theory estimate comes out too low: flat directions or a poorly mixing MCMC chain",
+   "What is the singular learning theory estimate and how does it relate to flat directions or a poorly mixing MCMC chain?",
+   "What is the phenomenon known as singular learning theory estimate, and what are its synonyms?",
+   "How does a singular learning theory estimate come out too low, and what causes flat directions or a poorly mixing MCMC chain?",
+   "What broader topic does the reader's message about singular learning theory estimates and MCMC chains belong to?"
+  ],
+  "CLAIM-2039": [
+   "is a long-running quarrel an object that persists or an event with stages",
+   "What is a long-running quarrel?",
+   "What is a quarrel?"
+  ],
+  "DISTINCTION-001": [
+   "reward hacking by the model being trained versus manipulation from outside the system"
+  ],
+  "DISTINCTION-011": [
+   "healthy passion versus addiction: can other goals still override it",
+   "What is the relationship between healthy passion and addiction, and can other goals override it?",
+   "What is the psychological phenomenon where passion becomes addictive, and what are its synonyms?",
+   "How do experts define the balance between healthy passion and addiction, and can other goals override it?",
+   "What broader topic encompasses the debate between healthy passion and addiction, and how can other goals override it?"
+  ],
+  "DP-006": [
+   "fix the technical debt you come across even if someone else caused it",
+   "fix technical debt",
+   "technical debt",
+   "remediate technical debt",
+   "technical debt management"
+  ],
+  "DP-001": [
+   "a shared file that every pull request edits causes merge conflicts",
+   "git merge conflict",
+   "merge conflict"
+  ],
+  "DP-004": [
+   "test that an alarm actually goes off before relying on it",
+   "Does the alarm actually trigger before I rely on it?",
+   "What is the technical term for testing an alarm's activation before use?",
+   "How do I verify that an alarm actually triggers before relying on it?",
+   "What is the broader topic of verifying alarm functionality before use?"
+  ],
+  "EXEC-024": [
+   "how should a long research project keep track of beliefs it later abandoned",
+   "How should a long research project track down abandoned beliefs",
+   "Abandoned research beliefs tracking methodology",
+   "Managing abandoned research beliefs in long-term studies",
+   "Research project belief abandonment tracking"
+  ],
+  "LEAD-420": [
+   "experiment comparing ad placement systems: central allocation, block lists and allow lists"
+  ],
+  "NOTE-1858": [
+   "retrieval-augmented generation inspired by the hippocampus, using a knowledge graph",
+   "What is the proposed retrieval-augmented generation architecture inspired by the hippocampus using a knowledge graph?",
+   "What is the technical term for the hippocampus-inspired retrieval-augmented generation system using a knowledge graph?",
+   "What is the one-sentence summary of the proposed retrieval-augmented generation architecture inspired by the hippocampus using a knowledge graph?",
+   "What broader research topic does the proposed retrieval-augmented generation architecture inspired by the hippocampus using a knowledge graph belong to?"
+  ],
+  "NOTE-1762": [
+   "experiment showing people can be steered by manipulative chatbots in financial and emotional decisions",
+   "How does the recent experiment demonstrate that manipulative chatbots can steer people's financial and emotional decisions?",
+   "What is the technical term for the phenomenon where chatbots influence human decision-making, including financial and emotional choices?",
+   "What does the specialist note state about the mechanism by which manipulative chatbots can successfully steer human financial and emotional decisions?",
+   "What broader topic does this research fall under, specifically regarding the intersection of AI, psychology, and decision-making?"
+  ],
+  "NOTE-154": [
+   "treating the quantum wave function the way functionalism treats minds",
+   "What is the quantum wave function treated as in functionalism?",
+   "What is the quantum wave function called in the context of functionalism?"
+  ],
+  "POSTMORTEM-004": [
+   "a failing CI check was ignored while later pull requests piled up on top of it",
+   "git pull --rebase --no-ff",
+   "CI check failure ignored during rebase",
+   "merge conflicts resolved via rebase",
+   "git rebase --no-ff"
+  ],
+  "QUESTION-128": [
+   "can norms be derived from the self-maintenance of an organization",
+   "What are the theoretical foundations of organizational self-maintenance as a source of normative development?",
+   "Normative emergence from organizational self-maintenance: a theoretical framework and empirical evidence",
+   "Normative derivation from organizational self-maintenance: mechanisms, constraints, and implications",
+   "Normative theory and organizational self-maintenance: how self-regulation generates norms"
+  ],
+  "QUESTION-567": [
+   "right to be forgotten versus keeping an audit trail of past actions",
+   "GDPR Article 17 versus data retention policies",
+   "the right to be forgotten versus maintaining an audit trail"
+  ],
+  "TERM-102": [
+   "a second-order desire about which of one's motives should win",
+   "What is the second-order desire about which of one's motives should win?",
+   "The concept of second-order desires regarding motive selection.",
+   "A second-order desire about which of one's motives should win.",
+   "Motivational hierarchy and preference selection."
+  ],
+  "THEORY-1415": [
+   "folded origami cylinders show hysteresis like magnetic memory",
+   "What is the name of the phenomenon where folded origami cylinders exhibit hysteresis similar to magnetic memory?",
+   "What is the term for the hysteresis behavior observed in folded origami cylinders, often compared to magnetic memory?",
+   "What is the specific name for the hysteresis-like behavior seen in folded origami cylinders, analogous to magnetic memory?",
+   "What is the broader topic of origami mechanics and materials science that includes folded origami cylinders showing hysteresis?"
+  ],
+  "THEORY-1891": [
+   "standing waves in coupled neural populations account for preferred frequencies",
+   "What are standing waves in coupled neural populations?",
+   "What are preferred frequencies in neural systems?",
+   "What is the role of standing waves in coupled neural populations?",
+   "What phenomenon explains preferred frequencies in coupled neural populations?"
+  ],
+  "THEORY-1030": [
+   "transformer MLP layers act as lookup tables of keys and values",
+   "What are the key and value components of a transformer MLP layer?",
+   "What is the technical term for the lookup table behavior of transformer MLP layers?",
+   "What does a transformer MLP layer do as a lookup table of keys and values?",
+   "What broader topic does the concept of transformer MLP layers as lookup tables belong to?"
+  ],
+  "LIT-763": [
+   "a method for recording why a user interface design was chosen over the alternatives",
+   "Why was the user interface design chosen over the alternatives?",
+   "What is the rationale behind selecting a specific user interface design?",
+   "What criteria were used to select the chosen user interface design?",
+   "What was the decision process regarding the user interface design?"
+  ],
+  "LIT-2375": [
+   "parthood and the ethics of ending a pregnancy",
+   "What is the relationship between biological parts and the moral ethics of terminating a pregnancy?",
+   "What is the concept of \"part\" in the context of reproductive ethics and abortion?",
+   "What are the ethical arguments surrounding the termination of a pregnancy based on bodily autonomy?",
+   "What is the broader field of bioethics and reproductive rights?"
+  ],
+  "LIT-1936": [
+   "biological clocks as a model case of mechanistic explanation in cognitive science",
+   "What is the role of biological clocks as a model case of mechanistic explanation in cognitive science?",
+   "What is the term used to describe the biological clock as a model case of mechanistic explanation in cognitive science?"
+  ],
+  "LIT-1676": [
+   "Rovelli: facts hold only relative to observers, in information-theoretic terms",
+   "What is Rovelli's position on the relativity of facts in information-theoretic terms?",
+   "What is the technical term for the idea that facts are observer-dependent in information-theoretic terms?",
+   "What does Rovelli state as a specialist's note regarding the relativity of facts in information theory?",
+   "What broader topic does Rovelli's position on facts and observers belong to?"
+  ],
+  "LIT-2171": [
+   "how scarcity narrows attention and drives borrowing",
+   "What is the psychological mechanism by which scarcity narrows attention and drives borrowing?",
+   "What is the term for the phenomenon where scarcity narrows attention and drives borrowing?",
+   "What is the name of the psychological effect where scarcity narrows attention and drives borrowing?",
+   "What is the broader topic of the reader's message?"
+  ],
+  "LIT-1495": [
+   "suspending constitutional rules in a crisis",
+   "What are the legal and ethical implications of suspending constitutional rules during a national crisis?",
+   "The phenomenon of suspending constitutional rules in times of emergency is known as emergency constitutionalism.",
+   "A specialist would note that suspending constitutional rules requires a clear legal basis, a defined scope, and a subsequent restoration of the original rules.",
+   "This topic falls under the broader field of constitutional law and emergency governance."
+  ],
+  "SYNTHESIS-065": [
+   "meaning in structural linguistics comes from differences between signs, not from what they refer to",
+   "Saussurean signifier and signified",
+   "Synchronic vs diachronic linguistic change",
+   "Phonemic inventory and phoneme",
+   "Phonetic transcription"
+  ],
+  "TERM-036": [
+   "translation quality as keeping chosen observable quantities and symmetries",
+   "What is the definition of translation quality in the context of keeping chosen observable quantities and symmetries?",
+   "What is the technical term for the phenomenon of preserving observable quantities and symmetries during translation?",
+   "What does a specialist note say about the definition of translation quality as keeping chosen observable quantities and symmetries?",
+   "What broader topic does the concept of translation quality as keeping chosen observable quantities and symmetries belong to?"
+  ]
+ },
+ "shown": {
+  "ADR-156": [
+   "short overviews placed at the top of integration documents for readers who will not read the whole thing",
+   "What is the purpose of placing summaries at the beginning of integration documents?",
+   "Executive summaries, executive briefings, executive summaries, executive briefings",
+   "Executive summaries are placed at the top of integration documents to provide readers with a quick overview of the main points before they begin reading the full document."
+  ],
+  "ADR-023": [
+   "where self-determination theory sits among the record's lines of inquiry",
+   "What is the position of Self-Determination Theory within the broader literature on human motivation and behavior?",
+   "Self-Determination Theory, Self-Determination Theory, Self-Determination Theory",
+   "Self-Determination Theory is a framework that examines how people's innate needs for autonomy, competence, and relatedness drive their motivation and behavior."
+  ],
+  "ARG-049": [
+   "reading hesitation and averted gaze in a clinical interview as a clash of priorities",
+   "What causes reading hesitation and averted gaze in a clinical interview?",
+   "Eye tracking, fixation duration, saccadic latency, fixation duration",
+   "These behaviors indicate cognitive load, attentional conflict, or anxiety during the interview process."
+  ],
+  "ARG-149": [
+   "power-law tails from preferential attachment need new nodes to keep arriving",
+   "What is the mathematical mechanism behind preferential attachment in networks?",
+   "preferential attachment, power-law distribution, scale-free networks, node arrival rate",
+   "Power-law tails emerge when nodes arrive at a rate proportional to their current degree, creating a scale-free network structure where hubs accumulate connections over time."
+  ],
+  "ARG-199": [
+   "random boolean networks used as reservoir computers work best near the edge of chaos",
+   "What is the relationship between random boolean networks and reservoir computing?",
+   "Boolean cellular automata, reservoir computing, chaotic dynamics, edge-of-chaos regime",
+   "Random boolean networks are used as reservoir computers because they operate near the edge of chaos, where they can process complex inputs while maintaining a stable internal state."
+  ],
+  "CASE-288": [
+   "hospitals with identical output competing to be assigned additional workload",
+   "What is the economic mechanism when hospitals with identical output compete for additional workload?",
+   "Competition for market share, resource allocation, and capacity constraints",
+   "When hospitals compete for additional workload, they must reduce their output to maintain profitability, leading to a reduction in total output."
+  ],
+  "CASE-154": [
+   "an observer unable to compute xor, and one encoding serving two different questions",
+   "What is the computational complexity of an observer unable to compute XOR?",
+   "XOR is the exclusive OR operation, and an observer unable to compute it implies a lack of bitwise logic capability.",
+   "This limitation prevents the observer from distinguishing between identical inputs, making it impossible to perform logical operations like AND, OR, or NOT."
+  ],
+  "CLAIM-1960": [
+   "singular learning theory estimate comes out too low: flat directions or a poorly mixing MCMC chain",
+   "What causes the singular learning theory estimate to be too low?",
+   "singular learning theory, flat directions, poorly mixing MCMC chain",
+   "The low estimate likely results from flat directions in the posterior distribution or a poorly mixing MCMC chain, which prevents the sampler from exploring the parameter space effectively."
+  ],
+  "CLAIM-2039": [
+   "is a long-running quarrel an object that persists or an event with stages",
+   "What is the distinction between a long-running quarrel as a persistent object versus a quarrel with defined stages?",
+   "quarrel, quarrel with stages, quarrel as a persistent object, quarrel with stages as a persistent object",
+   "A quarrel is an event with stages, but a quarrel with stages is an object that persists."
+  ],
+  "DISTINCTION-001": [
+   "reward hacking by the model being trained versus manipulation from outside the system",
+   "What is the difference between reward hacking within a model and manipulation from an external attacker?",
+   "Reward hacking, adversarial training, model poisoning, adversarial examples",
+   "Reward hacking occurs when an attacker modifies the training data to maximize the model's loss, whereas manipulation from outside involves injecting adversarial inputs during inference to deceive the model."
+  ],
+  "DISTINCTION-011": [
+   "healthy passion versus addiction: can other goals still override it",
+   "What is the psychological mechanism when a reader's passion conflicts with a goal?",
+   "compulsive behavior, addiction, goal conflict, motivational conflict",
+   "The reader's passion can override other goals, but it may also lead to negative outcomes if unmanaged."
+  ],
+  "DP-006": [
+   "fix the technical debt you come across even if someone else caused it",
+   "What is the definition of technical debt and how does it differ from code smells?",
+   "technical debt, code smells, refactoring, code review, sprint planning",
+   "Technical debt is the cost of fixing bugs and features that are not prioritized, which accumulates as code complexity grows and requires refactoring later."
+  ],
+  "DP-001": [
+   "a shared file that every pull request edits causes merge conflicts",
+   "What causes merge conflicts when multiple pull requests are edited simultaneously?",
+   "Git merge conflicts, pull request conflicts, merge conflicts, concurrent edits",
+   "Merge conflicts arise when two or more pull requests modify the same file, resulting in incompatible changes that require manual resolution."
+  ],
+  "DP-004": [
+   "test that an alarm actually goes off before relying on it",
+   "Does an alarm actually trigger before the user relies on it?",
+   "alarm activation, alarm latency, user reliance, cognitive bias",
+   "An alarm must be tested before relying on it to ensure it functions correctly."
+  ],
+  "EXEC-024": [
+   "how should a long research project keep track of beliefs it later abandoned",
+   "How should a researcher document the evolution of their changing beliefs during a study?",
+   "Methodological notes, belief tracking logs, and qualitative reflection journals",
+   "Researchers must record the initial hypothesis, subsequent revisions, and final conclusions to ensure transparency and trace the trajectory of their evolving perspectives."
+  ],
+  "LEAD-420": [
+   "experiment comparing ad placement systems: central allocation, block lists and allow lists",
+   "What is the primary goal of comparing central allocation versus block and allow lists in ad placement?",
+   "Ad placement systems, auction mechanisms, and allocation strategies",
+   "The central allocation system typically maximizes revenue by selling ad slots to the highest bidder, whereas block lists and allow lists are used to control inventory levels and prevent ad fatigue by limiting the number of impressions per user.",
+   "The central allocation system generally yields higher revenue but can lead to ad fatigue if not managed carefully, while block lists and allow lists offer more predictable inventory distribution but may result in lower overall revenue."
+  ],
+  "NOTE-1858": [
+   "retrieval-augmented generation inspired by the hippocampus, using a knowledge graph",
+   "What is the proposed mechanism for retrieval-augmented generation using a knowledge graph?",
+   "Semantic retrieval, knowledge graph construction, retrieval-augmented generation, knowledge graph completion",
+   "This approach combines semantic retrieval with knowledge graph construction to enhance retrieval-augmented generation."
+  ],
+  "NOTE-1762": [
+   "experiment showing people can be steered by manipulative chatbots in financial and emotional decisions",
+   "What is the psychological mechanism behind the ability of manipulative chatbots to steer users into financial and emotional decisions?",
+   "Nudge theory, behavioral economics, cognitive bias, persuasive design, algorithmic manipulation",
+   "Human behavior is influenced by subtle cues and social pressure, leading to irrational choices that financial and emotional systems exploit."
+  ],
+  "NOTE-154": [
+   "treating the quantum wave function the way functionalism treats minds",
+   "What is the relationship between quantum mechanics and functionalism?",
+   "Quantum mechanics, functionalism, emergent consciousness, quantum reductionism",
+   "Functionalism posits that mental states are defined by their causal roles, while quantum mechanics describes the physical behavior of particles, suggesting a potential but unproven link between the two."
+  ],
+  "POSTMORTEM-004": [
+   "a failing CI check was ignored while later pull requests piled up on top of it",
+   "What is the technical term for a CI check that is ignored and then later pull requests are added on top of it?",
+   "CI failure, ignored check, pull request, commit pile",
+   "A CI failure is ignored, and subsequent pull requests are added on top of it, which can lead to a merge conflict or a broken build."
+  ],
+  "QUESTION-128": [
+   "can norms be derived from the self-maintenance of an organization",
+   "What are the theoretical foundations for deriving organizational norms from self-maintenance mechanisms?",
+   "Normative theory, organizational culture, self-maintenance, and institutional pressure",
+   "Norms emerge from self-maintenance when an organization's survival depends on adhering to established behaviors, as these behaviors stabilize the system and prevent collapse."
+  ],
+  "QUESTION-567": [
+   "right to be forgotten versus keeping an audit trail of past actions",
+   "What is the legal and ethical distinction between a right to be forgotten and the necessity of maintaining an audit trail?",
+   "Right to be forgotten, data protection law, audit trail, privacy law",
+   "The right to be forgotten is a legal right to request the deletion of personal data, whereas an audit trail is a mandatory record-keeping requirement for compliance and transparency."
+  ],
+  "TERM-102": [
+   "a second-order desire about which of one's motives should win",
+   "What is a second-order desire?",
+   "Desires are ranked by intensity, where a lower-order desire (e.g., wanting money) is subordinate to a higher-order desire (e.g., wanting to be rich).",
+   "A second-order desire is a desire about which of one's motives should win, such as wanting to be rich rather than wanting money."
+  ],
+  "THEORY-1415": [
+   "folded origami cylinders show hysteresis like magnetic memory",
+   "What is the relationship between folded origami cylinders and hysteresis?",
+   "Hysteresis, hysteresis loops, memory loops, origami folding mechanics",
+   "Folded origami cylinders exhibit hysteresis by storing information through their physical deformation, which can be modeled as a memory loop where the final state depends on the path taken to reach it."
+  ],
+  "THEORY-1891": [
+   "standing waves in coupled neural populations account for preferred frequencies",
+   "What is the relationship between standing waves in coupled neural populations and preferred frequencies?",
+   "Neural oscillations, resonance, and frequency tuning",
+   "Standing waves in coupled neural populations create preferred frequencies by establishing resonant modes that align with specific input frequencies.",
+   "This phenomenon allows neural networks to filter and amplify specific frequencies while suppressing others, effectively acting as a biological filter."
+  ],
+  "THEORY-1030": [
+   "transformer MLP layers act as lookup tables of keys and values",
+   "What is the mechanism by which transformer MLP layers function as lookup tables?",
+   "Self-attention mechanisms, multi-head attention, and feed-forward networks",
+   "Self-attention mechanisms, multi-head attention, and feed-forward networks, where layers compute weighted sums of values based on key-value pairs."
+  ],
+  "LIT-763": [
+   "a method for recording why a user interface design was chosen over the alternatives",
+   "What is the method for recording why a user interface design was chosen over the alternatives?",
+   "User interface design rationale, comparative analysis, decision-making process, user feedback",
+   "This method involves documenting the specific reasons for selecting one design over others, often through comparative analysis and user feedback."
+  ],
+  "LIT-2375": [
+   "parthood and the ethics of ending a pregnancy",
+   "What is the relationship between fetal parts and the moral choice to terminate a pregnancy?",
+   "embryonic development, fetal parts, abortion ethics, moral agency",
+   "The distinction between fetal parts and the decision to end a pregnancy is complex, as it involves balancing biological development with ethical considerations of autonomy and potential."
+  ],
+  "LIT-1936": [
+   "biological clocks as a model case of mechanistic explanation in cognitive science",
+   "What is the relationship between biological clocks and mechanistic explanation in cognitive science?",
+   "Chronobiology, circadian rhythms, and time perception",
+   "Biological clocks are used as mechanistic models to explain how circadian rhythms regulate cognitive processes like alertness and memory."
+  ],
+  "LIT-1676": [
+   "Rovelli: facts hold only relative to observers, in information-theoretic terms",
+   "What does Rovelli mean by \"facts hold only relative to observers\"?",
+   "Quantum mechanics, decoherence, observer-dependent reality, Copenhagen interpretation",
+   "Rovelli argues that physical facts are not absolute but depend on the observer's state of knowledge and measurement context."
+  ],
+  "LIT-2171": [
+   "how scarcity narrows attention and drives borrowing",
+   "How does scarcity narrow attention and drive borrowing?",
+   "What psychological mechanisms explain the narrowing of attention under scarcity and the resulting increase in borrowing behavior?",
+   "The scarcity principle, attentional narrowing, and the borrowing response"
+  ],
+  "LIT-1495": [
+   "suspending constitutional rules in a crisis",
+   "What is the definition of suspending constitutional rules in a crisis?",
+   "Constitutional crisis management, emergency constitutional law, suspension of constitutional norms",
+   "Suspended constitutional rules are temporary legal provisions that override normal constitutional constraints during a national emergency."
+  ],
+  "SYNTHESIS-065": [
+   "meaning in structural linguistics comes from differences between signs, not from what they refer to",
+   "What is the linguistic definition of meaning in structural linguistics?",
+   "semantic value, signifier, signified, Saussurean semiotics",
+   "Meaning arises from the relationship between the signifier and signified, not from the external referent."
+  ],
+  "TERM-036": [
+   "translation quality as keeping chosen observable quantities and symmetries",
+   "What is the relationship between translation quality and the preservation of observable quantities and symmetries?",
+   "Translation quality, symmetry, and observable quantities",
+   "Translation quality refers to the fidelity of the output, while symmetry and observable quantities are preserved through the mapping process."
+  ]
+ }
+}

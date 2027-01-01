@@ -31,6 +31,9 @@ export function parseSearch(hash) {
     near: p.get("near") || null, hops: Number(rawHops), page: Number(rawPage), filters };
 }
 
+/** The address of a conversation with the record, opening with `q` in its box. */
+export const talkHref = (q = "") => `#/talk${q ? `?${new URLSearchParams({ q })}` : ""}`;
+
 export function searchHref(state, patch = {}) {
   const next = { ...state, ...patch };
   const p = new URLSearchParams();

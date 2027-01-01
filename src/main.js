@@ -12,13 +12,15 @@
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "./search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
-import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
+import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions, talkHref } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
 import { showMarkdown } from "./safe-html.js";
 import { filterMenus, restoreFilter } from "./search-filters.js";
+import { pageRecord } from "./page-record.js";
+import { renderTalk } from "./talk-page.js";
 import { once } from "./core/once.js";
 import { besideCited, documentGraph } from "./document-graph.js";
 import { nameNote, valueNotes } from "./field-note.js";
@@ -29,7 +31,7 @@ import { termHref } from "./core/terms.js";
 import { definedTerms, renderTerm, renderTermIndex, termLinks } from "./terms-page.js";
 import { groupLinks } from "./core/links.js";
 import { withoutTitle } from "./core/compose.js";
-import { atFront, cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, viewNamed } from "./core/view.js";
+import { atFront, cellValues, docLayout, docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, pageTitle, parseRoute, partOf, pillsOf, siteTitle, viewNamed } from "./core/view.js";
 
 const main = document.querySelector("main");
 const content = document.querySelector("#content");
@@ -393,6 +395,8 @@ async function renderDoc(db, { code }, manifest) {
 // and the search route says why, rather than failing on a missing file.
 const SEARCH_INDEX = typeof __SEARCH_INDEX__ === "undefined" || __SEARCH_INDEX__;
 const bar = document.querySelector("#search");
+// What a conversation with the record reads, or null where the site offers none (views.yaml `search.talk`).
+const TALK = typeof __TALK__ === "undefined" ? null : __TALK__;
 if (!SEARCH_INDEX) bar.hidden = true;
 const barInput = bar.querySelector("input[name=q]");
 const barEngine = bar.querySelector("select[name=engine]");
@@ -514,9 +518,11 @@ async function renderSearch(state) {
   if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
   const whyText = emptyReason(state, r);
   const why = whyText ? [el("p", {}, whyText)] : [];
+  const talk = TALK && state.q ? [el("p", {}, "")] : [];
+  talk[0]?.append(el("a", { href: talkHref(state.q) }, "Ask the record this"), ", for an answer written from its documents");
   const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
   window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, nav, ...why, list, nav.cloneNode(true), cost] };
+  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, ...talk, nav, ...why, list, nav.cloneNode(true), cost] };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -530,6 +536,16 @@ const engine = once(async () => {
   mark("engine");
   return { db, manifest };
 });
+
+// A conversation calls the record's tools as an agent does (page-record.js), over this page's search and engine.
+const talkPage = async () => {
+  if (!TALK) throw new Error("this site can't be talked to: its views.yaml has no `search.talk`");
+  startIndex().catch((error) => console.warn(`the search index did not download ahead of a message: ${error?.message ?? error}`));
+  return renderTalk({ record: record(), embed: async () => (await searcher()).embed, fields: TALK.fields,
+    title: siteTitle(await manifestOf()), ask: new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "" });
+};
+let opened = null;
+const record = () => (opened ??= pageRecord({ searcher, engine, manifest: manifestOf }));
 
 let generation = 0;
 async function render() {
@@ -549,6 +565,9 @@ async function render() {
     showBusy();
     setTimeout(showBusy, 260);
     page = await renderSearch(state);
+  } else if (/^#\/talk(\?|$)/.test(location.hash)) {
+    window.__mantle.route = { kind: "talk" };
+    page = await talkPage();
   } else {
     const manifest = await manifestOf();
     const route = parseRoute(location.hash, manifest);
@@ -581,7 +600,7 @@ async function render() {
   const part = site ? partOf(route, site) : null;
   const docsLink = document.querySelector("#bar nav a[data-part=docs]");
   const recordLink = document.querySelector("#bar nav a[data-part=record]");
-  for (const a of [docsLink, recordLink]) {
+  for (const a of [docsLink, recordLink, document.querySelector("#bar nav a[data-part=talk]")]) {
     if (a.dataset.part === part) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }

@@ -84,6 +84,8 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
     const size = n * (dims + 4);
     return { buf: all ? (await whole()).slice(offset, offset + size) : await get(`clusters.bin?c=${c}`, [offset, offset + size - 1]), n };
   });
+  // Every token's row at once, for embedding whole passages: a query's few are fetched one by one.
+  const table = once(async () => rows(await get("tokens.bin"), dims));
   const docShard = (k) => memo(`d${k}`, () => json(`docs/${k}.json`));
   const codes = once(() => json("codes.json"));
   const lookup = once(async () => new Map((await codes()).codes.map((c, i) => [c, i])));
@@ -200,6 +202,12 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
       bytes: fetched.bytes - before.bytes, requests: fetched.requests - before.requests };
   }
 
+  /** Texts as the index's model embeds them: unit vectors, null for a text with no known token. */
+  async function embed(texts) {
+    const [tokenize, all] = await Promise.all([tokenizer(), table()]);
+    return texts.map((text) => queryVector(tokenize(text).filter((i) => i !== tk.unkId).map((i) => all[i]), dims));
+  }
+
   /** A document's title, by code. */
   async function title(code) {
     const d = await docOf(code);
@@ -211,5 +219,5 @@ export async function connect(base, { fetch = (...args) => globalThis.fetch(...a
     if (onProgress) listeners.add(onProgress);
     await Promise.all([tokenizer(), centroids(), codes(), ...(exhaustive(manifest.nprobe) ? [whole()] : [])]);
   }
-  return { manifest, search, title, preload, fetched, indexBytes };
+  return { manifest, search, embed, title, preload, fetched, indexBytes };
 }
