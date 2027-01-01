@@ -1,7 +1,7 @@
 // scripts/templates.mjs
 // The pages and files that are templates (ADR-tmpy9oim): `.mdx` or `.jsx` files of the record's repository,
 // compiled with esbuild and MDX's own plugin. Once for the build, which renders each to find what it reads
-// and to write it as markdown, and once for the browser (buildTemplates). A template is code, and the build
+// and to write it as markdown, and once for the browser (buildReactPages, with mantle's own). A template is code, and the build
 // runs it: build only a repository you would run a script of.
 import { build } from "esbuild";
 import mdx from "@mdx-js/esbuild";
@@ -42,12 +42,15 @@ function options(templates, root, how) {
   };
 }
 
-/** The templates for the browser, into `outdir`: templates.js, and a file for each. */
-export async function buildTemplates(templates, root, outdir) {
+/**
+ * The pages made with React for the browser, into `outdir`, sharing one copy of it: search.js where the site
+ * has a search, and templates.js, with a file for each of `templates`, where it has any.
+ */
+export async function buildReactPages({ search = false, templates = [], root = null }, outdir) {
   rmSync(outdir, { recursive: true, force: true });
   await build({
     ...options(templates, root, (all) => `export const templates = {${all.map(([t, path]) => `${JSON.stringify(t)}: () => import(${JSON.stringify(path)})`).join(", ")}};`),
-    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true,
+    entryPoints: { ...(search && { search: join(MANTLE, "src/search-page.jsx") }), ...(templates.length && { templates: join(MANTLE, "src/template-page.jsx") }) }, outdir, splitting: true, minify: true,
     define: { "process.env.NODE_ENV": '"production"' },
   });
 }

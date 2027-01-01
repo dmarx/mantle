@@ -9,7 +9,7 @@
 // Every option is the site's, read and refused by the site's own parsers
 // (core/search-route.js, core/view.js), so nothing here can rank, filter
 // or refuse differently from the page. Every answer carries `asOf`.
-import { ENGINES } from "../search.js";
+import { ENGINES } from "../core/engines.js";
 import { emptyReason, parseSearch, searchHref, searchOptions } from "../core/search-route.js";
 import { docQuery, graphNamed, graphQueries, linksQuery, listHref, listQuery, parseRoute, viewNamed } from "../core/view.js";
 import { termHref, termIndexNamed, termQuery } from "../core/terms.js";

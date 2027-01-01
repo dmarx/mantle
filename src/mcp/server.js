@@ -13,7 +13,7 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { ENGINES } from "../search.js";
+import { ENGINES } from "../core/engines.js";
 import { serve } from "./protocol.js";
 import { MAX_SIZE, SEARCH_PAGE, openRecord } from "./record.js";
 import { defaultCache, openSource } from "./source.js";

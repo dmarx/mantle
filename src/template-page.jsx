@@ -3,9 +3,8 @@
 // reads (scripts/templates.mjs, which also names the templates). Loaded with the first page that is one,
 // so a site's other pages carry no React.
 import { useMemo } from "react";
-import { createRoot } from "react-dom/client";
-import { flushSync } from "react-dom";
 import { Image, Link, Surface } from "./components/index.jsx";
+import { reactRoot } from "./react-root.jsx";
 import { templates } from "mantle:templates";
 
 const found = (held, name, what) => {
@@ -41,11 +40,7 @@ export function browserSurface(data, { base, show }) {
 export async function mount(node, { template, data, base, show }) {
   const { default: Template } = await found(templates, template, "template")();
   const surface = browserSurface(data, { base, show });
-  let first = true;
-  let failed = null;
-  const root = createRoot(node, { onUncaughtError: (error) => { if (first) failed = { error }; else reportError(error); } });
-  flushSync(() => root.render(<Surface value={surface}><Template components={{ a: Link, img: Image }} /></Surface>));
-  first = false;
-  if (failed) { root.unmount(); throw failed.error; }
-  return () => root.unmount();
+  const root = reactRoot(node);
+  root.show(<Surface value={surface}><Template components={{ a: Link, img: Image }} /></Surface>);
+  return root.leave;
 }

@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { buildSurface, buildTemplates, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
+import { buildReactPages, buildSurface, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
 import { outputs, pages } from "../scripts/publish.mjs";
 import { JSDOM } from "jsdom";
 
@@ -129,7 +129,7 @@ describe("a template in the browser", () => {
     vi.stubGlobal("window", window);
     ({ shower } = await import("../src/safe-html.js"));
     const out = join(root, "site");
-    await buildTemplates(["templates/page.mdx", "templates/broken.mdx"], root, out);
+    await buildReactPages({ templates: ["templates/page.mdx", "templates/broken.mdx"], root }, out);
     ({ mount } = await import(/* @vite-ignore */ pathToFileURL(join(out, "templates.js")).href));
     [{ read }] = pages(con(), await publication({ pages: [{ name: "map", template: "templates/page.mdx", terms: [TERM] }] }));
   });

@@ -12,13 +12,12 @@
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "./search.js";
 import { renderField, renderMarkdown } from "./core/markdown.js";
-import { ENGINES, emptyReason, parseSearch, searchHref, searchOptions, talkHref } from "./core/search-route.js";
+import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
 import { renderViews } from "./browse-page.js";
 import { followAnchors, shower, showMarkdown } from "./safe-html.js";
-import { filterMenus, restoreFilter } from "./search-filters.js";
 import { pageRecord } from "./page-record.js";
 import { renderTalk } from "./talk-page.js";
 import { once } from "./core/once.js";
@@ -56,8 +55,10 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
-const templates = once(() => import(new URL(__TEMPLATES__, location.href).href)); // template-page.jsx, a file of its own
-let leaving = null; // takes down what the page shown is running, where it is a template
+// The pages made with React, in files of their own that share one copy of it: template-page.jsx and search-page.jsx.
+const templates = once(() => import(new URL(__TEMPLATES__, location.href).href));
+const searchPage = once(() => import(new URL(__SEARCH_PAGE__, location.href).href));
+let leaving = null; // takes down what the page shown is running, where it is one of those
 const works = manuscripts(dataURL, () => engine());
 
 // A field's values as the pills the site configured (ADR-016), or null when the field
@@ -453,7 +454,11 @@ const preloadIndex = () => startIndex().catch((error) => {
   showBusy();
   console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
 });
-barInput.addEventListener("focus", () => { if (barEngine.value !== "bm25") preloadIndex(); showBusy(); });
+barInput.addEventListener("focus", () => {
+  searchPage().catch((error) => console.warn(`the search page did not download ahead of a search: ${error?.message ?? error}`));
+  if (barEngine.value !== "bm25") preloadIndex();
+  showBusy();
+});
 barEngine.addEventListener("change", () => {
   const here = window.__mantle.route;
   if (here?.kind === "search" && (here.state.q || here.state.near)) {
@@ -470,73 +475,21 @@ bar.addEventListener("submit", (e) => {
     near: near ?? (here?.kind === "search" ? here.state.near : null) });
 });
 
-const option = (value, text, selected) => {
-  const o = el("option", { value }, text);
-  if (selected) o.selected = true;
-  return o;
-};
-
 async function renderSearch(state) {
   if (!SEARCH_INDEX) {
     return { title: "Search", nodes: [el("h1", {}, "Search"),
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
-  const keyword = state.engine === "bm25";
-  const hybrid = state.engine === "hybrid" && !state.like;
-  if (!keyword || state.like) preloadIndex();
-  const s = await searcher();
+  if (state.engine !== "bm25" || state.like) preloadIndex();
+  const [s, page] = await Promise.all([searcher(), searchPage()]);
   barInput.value = state.q;
   showEngine(state.like ? "blink8m" : state.engine);
-  const go = (patch) => { location.hash = searchHref(state, { ...patch, page: 1 }); };
-
-  const options = el("div", { class: "options" });
-  options.append(...filterMenus(s.manifest.filters ?? [], state.filters, (filters) => go({ filters })));
-  const lift = el("input", { type: "checkbox" });
-  lift.checked = state.boost;
-  lift.addEventListener("change", () => go({ boost: lift.checked }));
-  const liftLabel = el("label", { title: "A document gains 0.3 × the score of its best-scoring linked document" });
-  liftLabel.append(lift, " Lift by links");
-  if (state.engine === "blink8m") options.append(liftLabel);
-  if (state.near) {
-    const hops = el("select", { "aria-label": "Links away" });
-    hops.append(option("1", "1 link", state.hops === 1), option("2", "2 links", state.hops === 2));
-    hops.addEventListener("change", () => go({ hops: Number(hops.value) }));
-    const chip = el("span", { class: "chip" }, "Within ");
-    chip.append(hops, " of ", docLink(state.near), " ");
-    chip.append(el("a", { href: searchHref(state, { near: null, page: 1 }), "aria-label": "Remove" }, "×"));
-    options.append(chip);
-  }
-
-  if (!state.q && !state.like) {
-    const prompt = state.near ? `Type a query above to search within ${state.hops} link${state.hops > 1 ? "s" : ""} of ${state.near}.`
-      : keyword ? "Type a query above: BM25 ranks the documents that contain its words (stemmed, so attach finds attached)."
-        : state.engine === "hybrid" ? "Type a query above: documents are ranked by meaning (Blink8M) and by keyword (BM25), and the two rankings merged."
-        : "Type a query above: Blink8M matches it by meaning against every section of the record.";
-    return { title: "Search", nodes: [el("h1", {}, "Search"), options, el("p", {}, prompt)] };
-  }
-  const r = await s.search(searchOptions(state));
-  const heading = el("h1", {}, state.like ? "Similar to " : `Results for “${state.q}”`);
-  if (state.like) heading.append(...codeTitle(state.like, await s.title(state.like)));
-  const list = el("ol", { class: "results", start: String((state.page - 1) * 10 + 1) });
-  for (const [code, title, score] of r.results) {
-    const li = el("li");
-    const link = docLink(code);
-    link.classList.add("code");
-    li.append(link, el("span", { class: "doc-title" }, title), " ", el("span", { class: "score", title: hybrid ? "sum of inverse ranks in the two searches" : "similarity score" }, score.toFixed(hybrid ? 4 : 3)), " ",
-      el("a", { class: "more", href: searchHref(parseSearch("#/search"), { like: code }) }, "similar"));
-    list.append(li);
-  }
-  const nav = el("nav", { class: "pages", "aria-label": "Pages" });
-  if (state.page > 1) nav.append(el("a", { href: searchHref(state, { page: state.page - 1 }), rel: "prev" }, "Previous"));
-  nav.append(el("span", { role: "status" }, r.total ? ` Page ${state.page} of ${r.pages} · ${r.total} documents ` : " No documents "));
-  if (state.page < r.pages) nav.append(el("a", { href: searchHref(state, { page: state.page + 1 }), rel: "next" }, "Next"));
-  const whyText = emptyReason(state, r);
-  const why = whyText ? [el("p", {}, whyText)] : [];
-  const talk = TALK && state.q ? [el("p", {}, "")] : [];
-  talk[0]?.append(el("a", { href: talkHref(state.q) }, "Ask the record this"), ", for an answer written from its documents");
-  const cost = el("p", { class: "cost" }, `${r.ms.toFixed(0)} ms; ${(r.bytes / 1e3).toFixed(1)} KB fetched for this page`);
-  window.__mantle.last = { ms: r.ms, bytes: r.bytes, requests: r.requests, stages: r.stages };
-  return { title: `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}`, nodes: [heading, options, ...talk, nav, ...why, list, nav.cloneNode(true), cost] };
+  const answer = state.q || state.like ? await s.search(searchOptions(state)) : null;
+  const title = state.like ? await s.title(state.like) : null;
+  if (answer) window.__mantle.last = { ms: answer.ms, bytes: answer.bytes, requests: answer.requests, stages: answer.stages };
+  return { title: answer ? `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}` : "Search",
+    nodes: [page.node], leave: page.leave,
+    show: () => page.show({ state, filters: s.manifest.filters ?? [], answer, title, talk: Boolean(TALK) }) };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first
@@ -603,7 +556,10 @@ async function render() {
     if (["doc", "term", "page", "manuscript"].includes(route.kind)) page.nodes.unshift(...await hubStrip(route, manifest));
   }
   const site = await manifestOf().catch(() => null); // a search page renders without it
-  if (mine !== generation) { page.leave?.(); return; } // a later route took over
+  if (mine !== generation) { // a later route took over, and the page it shows may be this same one
+    if (page.leave !== leaving) page.leave?.();
+    return;
+  }
   const route = window.__mantle.route;
   nearHere.hidden = route.kind !== "doc";
   if (route.kind === "doc") {
@@ -623,10 +579,11 @@ async function render() {
   if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
   // The front page is titled by the site alone, whatever it opens on: "Nucleation", not "Nucleation · Nucleation".
   document.title = pageTitle(route.kind !== "search" && atFront(location.hash) ? "" : page.title, site);
-  leaving?.();
+  if (page.leave !== leaving) leaving?.();
   leaving = page.leave ?? null;
-  content.replaceChildren(...page.nodes);
-  restoreFilter();
+  page.show?.();
+  // A search after a search is the same page: moving it would close its menus and lose the reader's place in them.
+  if (page.nodes.some((n, i) => n !== content.childNodes[i]) || page.nodes.length !== content.childNodes.length) content.replaceChildren(...page.nodes);
   hovers(site, mine).catch((error) => console.warn(`hover text not loaded: ${error?.message ?? error}`));
   status.textContent = "";
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
