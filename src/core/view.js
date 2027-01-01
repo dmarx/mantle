@@ -197,17 +197,26 @@ export function linksQuery(code, manifest) {
   };
 }
 
+/**
+ * The colour `how`'s palette gives `value`: the one the build assigned it, as it does each value the record
+ * declares (mantle/palettes.py), else one picked by the value alone. Undefined with no palette.
+ */
+export function paletteColor(how, value) {
+  const v = String(value);
+  if (how.assigned && Object.hasOwn(how.assigned, v)) return how.assigned[v];
+  return how.palette?.length ? how.palette[fnv1a(v) % how.palette.length] : undefined;
+}
+
 // How a field's values look, as the site's views.yaml configures it (ADR-016): null
 // unless the field displays as pills, else the word to show and its colour. A value no
-// rule coloured takes a palette colour picked by the value alone, so a value added later
-// needs no configuration and never moves another's colour. mantle gives none a meaning.
+// rule coloured takes a palette's (paletteColor), so a value added later needs no configuration. mantle gives none a meaning.
 // `value` is kept when a label replaces it.
 export function pillOf(view, field, value) {
   const how = view?.display?.[field];
   if (how?.as !== "pill" || value === null || value === undefined || value === "") return null;
   const v = String(value);
   const style = how.values?.[v] ?? {};
-  const color = style.color ?? (how.palette?.length ? how.palette[fnv1a(v) % how.palette.length] : undefined);
+  const color = style.color ?? paletteColor(how, v);
   return { text: style.label ?? v, ...(color ? { color } : {}), ...(style.label && style.label !== v ? { value: v } : {}) };
 }
 

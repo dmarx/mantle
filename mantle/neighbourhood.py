@@ -14,7 +14,8 @@ it is linked to (ADR-029).
                                 # "{title} ({status})", which is written as `hover`'s is (hover.py). `null` shows nothing
       color_by: null            # a field; `scheme` is a document's kind
       colors: {}                # a value's colour, as {CLAIM: "#4e79a7"}
-      palette: null             # colours for the other values (a list, or a name in `palettes`); two may share one
+      palette: null             # colours for the other values, each its own: a name, as `tab10` or `distinct`, one in
+                                # `palettes`, or a list (palettes.py)
       size_by: null             # a field holding a number, or `links`, how many documents it is linked to
       sizes: [5, 11]            # smallest and largest node, in pixels
       shape_by: []              # fields a reader can pick from under "Shape by" in the Options menu, as [tags, line]:
@@ -71,8 +72,8 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .display import palette_of
 from .hover import FIELD, hover_text
+from .palettes import assign, palette_of, palettes_of
 from .views import DOCUMENT_COLUMNS
 
 DEFAULTS = {"max_nodes": 14, "min_nodes": 2, "height": 300, "wheel": "zoom", "hide_relations": [], "label_by": "code", "label_length": 24,
@@ -251,7 +252,7 @@ def _reader(config: dict, record: dict, present: dict[str, set[str]], display: d
     known = DOCUMENT_COLUMNS | {"scheme"} | {f for s, spec in schemes.items()
                                              for f in (*spec["fields"], *spec["plain"], *present.get(s, ()))}
     relations = set(linked) | {r for spec in schemes.values() for r in spec.get("references") or {}}
-    palettes = config.get("palettes") or {}
+    palettes = palettes_of(config)
 
     def settings(where: str, value, base: dict | None) -> dict | None:
         own = _own(where, value)
@@ -274,6 +275,18 @@ def _reader(config: dict, record: dict, present: dict[str, set[str]], display: d
     return settings
 
 
+def _coloured(graph: dict | None, record: dict, display: dict) -> dict | None:
+    """`graph` with the colours its palette gives. Last, since a graph that starts from another may change what they avoid."""
+    if not graph or not graph["palette"]:
+        return graph
+    field, schemes = graph["color_by"], record["schemes"]
+    members = list(schemes) if field == "scheme" else [
+        v["value"] for s in schemes.values() for v in (s["fields"].get(field) or {}).get("values", ())]
+    pills = {v: style["color"] for how in display.values() for v, style in (how.get(field) or {}).get("values", {}).items()
+             if "color" in style}
+    return {**graph, **assign(graph["palette"], members, {**pills, **graph["colors"]}, "views.yaml: graph")}
+
+
 def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str]], display: dict,
                           linked: set[str] = frozenset()) -> dict[str, dict]:
     """scheme -> the settings its documents' graphs are drawn with; a scheme with no graph is left out.
@@ -286,7 +299,7 @@ def resolve_neighbourhood(config: dict, record: dict, present: dict[str, set[str
         graph = (settings(f"views.yaml: schemes.{scheme}.graph", entry["graph"], site)
                  if isinstance(entry, dict) and "graph" in entry else site)
         if graph:
-            out[scheme] = graph
+            out[scheme] = _coloured(graph, record, display)
     return out
 
 
@@ -299,8 +312,9 @@ def resolve_cited(config: dict, record: dict, present: dict[str, set[str]], disp
     asked = lambda spec: spec.get("graph", False) if isinstance(spec, dict) else False
     pages = {name: settings(f"views.yaml: pages.{name}.graph", asked(spec), site)
              for name, spec in (config.get("pages") or {}).items()}
-    return {"manuscripts": settings("views.yaml: manuscripts.graph", asked(config.get("manuscripts")), site),
-            "pages": {name: graph for name, graph in pages.items() if graph}}
+    chapters = settings("views.yaml: manuscripts.graph", asked(config.get("manuscripts")), site)
+    return {"manuscripts": _coloured(chapters, record, display),
+            "pages": {name: _coloured(graph, record, display) for name, graph in pages.items() if graph}}
 
 
 def field_names(record: dict, graphs: dict[str, dict]) -> dict[str, dict]:
