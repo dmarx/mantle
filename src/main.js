@@ -16,7 +16,7 @@ import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-r
 import { chainMarkdown, outlineMarkdown } from "./core/graph-layout.js";
 import { plainRow } from "./core/plain.js";
 import { codeTitle, docLink, el, named, sourceLink } from "./dom.js";
-import { renderViews } from "./browse-page.js";
+import { browseOf } from "./core/browse.js";
 import { followAnchors, shower, showMarkdown } from "./safe-html.js";
 import { pageRecord } from "./page-record.js";
 import { renderTalk } from "./talk-page.js";
@@ -55,9 +55,13 @@ window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 const dir = new URLSearchParams(location.search).get("data") ?? "data";
 if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not one this page reads`);
 const dataURL = new URL(`${dir}/`, location.href);
-// The pages made with React, in files of their own that share one copy of it: template-page.jsx and search-page.jsx.
-const templates = once(() => import(new URL(__TEMPLATES__, location.href).href));
-const searchPage = once(() => import(new URL(__SEARCH_PAGE__, location.href).href));
+const templates = once(() => import(new URL(__TEMPLATES__, location.href).href)); // template-page.jsx, a file of its own, with React
+// The pages every site has that are templates, each opened once and shown as often as it is asked for.
+const sitePage = Object.fromEntries(["search", "browse"].map((name) => [name, once(async () => {
+  const [{ open }, manifest] = await Promise.all([templates(), manifestOf()]);
+  const base = new URL("images/", dataURL);
+  return open(name, { base, show: shower(manifest.templates?.[name] ?? "", manifest, base) });
+})]));
 let leaving = null; // takes down what the page shown is running, where it is one of those
 const works = manuscripts(dataURL, () => engine());
 
@@ -455,7 +459,7 @@ const preloadIndex = () => startIndex().catch((error) => {
   console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
 });
 barInput.addEventListener("focus", () => {
-  searchPage().catch((error) => console.warn(`the search page did not download ahead of a search: ${error?.message ?? error}`));
+  sitePage.search().catch((error) => console.warn(`the search page did not download ahead of a search: ${error?.message ?? error}`));
   if (barEngine.value !== "bm25") preloadIndex();
   showBusy();
 });
@@ -481,7 +485,7 @@ async function renderSearch(state) {
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
   if (state.engine !== "bm25" || state.like) preloadIndex();
-  const [s, page] = await Promise.all([searcher(), searchPage()]);
+  const [s, page] = await Promise.all([searcher(), sitePage.search()]);
   barInput.value = state.q;
   showEngine(state.like ? "blink8m" : state.engine);
   const answer = state.q || state.like ? await s.search(searchOptions(state)) : null;
@@ -541,8 +545,8 @@ async function render() {
     window.__mantle.route = route;
     if (route.kind === "home") page = await renderHome(route, manifest);
     else if (route.kind === "views") {
-      page = renderViews(manifest);
-      page.nodes.push(...await works.browse());
+      const [browse, { works: written }] = await Promise.all([sitePage.browse(), works.index()]);
+      page = { title: "Browse", nodes: [browse.node], leave: browse.leave, show: () => browse.show(browseOf(manifest, written)) };
     } else if (route.kind === "terms") page = renderTermIndex(route, manifest);
     else if (route.kind === "page") page = await renderPage(route, manifest);
     else if (route.kind === "manuscript") page = await works.render(route, manifest);

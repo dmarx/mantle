@@ -21,6 +21,19 @@ export const useRows = (query) => useSurface().rows(query);
 /** The vocabulary term a page per term is laid out for: {value, label, blurb, vocabulary, code}; null on any other page. */
 export const useTerm = () => useSurface().term;
 
+// What a page every site has is given to show (src/site-page.jsx); templates/ says what each gives.
+function usePage(name, hook) {
+  const { page } = useSurface();
+  if (page?.name !== name) throw new Error(`${hook}() is for the ${name} page's template`);
+  return page.given;
+}
+
+/** The search shown, and how to ask another: templates/search.jsx lists it all. */
+export const useSearch = () => usePage("search", "useSearch");
+
+/** Everything the site lists: templates/browse.jsx lists it all. */
+export const useBrowse = () => usePage("browse", "useBrowse");
+
 const written = (children) => [children].flat(Infinity).filter((c) => c !== null && c !== undefined && typeof c !== "boolean").join("");
 
 /** Text in markdown, through the page's own pipeline: `inline` for a title or a phrase. Bare codes become links. */
@@ -30,10 +43,10 @@ export function Markdown({ children, inline = false }) {
 }
 
 /** A link to a document, by its code; `children` say something other than the code. */
-export function Doc({ code, children }) {
+export function Doc({ code, children, ...rest }) {
   const href = useSurface().doc(code);
   if (!href) return children ?? code; // the build's page text leaves a code bare, for its reader to link
-  return <a href={href} data-doc={code}>{children ?? code}</a>;
+  return <a href={href} data-doc={code} {...rest}>{children ?? code}</a>;
 }
 
 /** A document's own text, below its title; with `level`, its title first, as a heading of that level. */

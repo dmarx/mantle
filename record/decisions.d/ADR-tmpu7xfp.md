@@ -1,0 +1,86 @@
+---
+status: Proposed
+title: "mantle's own pages are templates it ships, and a site changes one by copying it"
+version: 1
+tags:
+- architecture
+- product
+date: '2027-01-01'
+summary: >-
+  Each page every site has is a template in mantle's `templates/`, written
+  against the same `"mantle"` module a site's own templates use. A site
+  changes one by copying the file into its repository and naming the copy in
+  `views.yaml` (`templates: {search: PATH}`). What a page shows comes from one
+  hook named after it, and that hook is the contract. Search and Browse are
+  the first two. Rejected: an override interface beside built-in pages, slots
+  and options, replacing by file name alone, and copying every template into
+  every site.
+influenced_by:
+- ADR-tmpy9oim
+- ADR-017
+- DP-007
+---
+
+# ADR-tmpu7xfp: mantle's own pages are templates it ships, and a site changes one by copying it
+
+## Context
+
+ADR-tmpy9oim let a site lay out its own pages and files from templates, and left
+mantle's pages, search, Browse, a document and the rest, as code in `src/`.
+The plan was to add a way to override them. The owner asked for templates all
+the way down instead: a built-in page should be a template mantle ships, that
+a site can modify directly.
+
+That is a better test of the templates as well. While mantle's pages have
+their own way to be made, nothing says whether a template can do what they do.
+
+## Decision
+
+1. **Each page every site has is one file in `templates/`**, named for the
+   page. Nothing in it is special: it imports from `"mantle"` and React, and
+   from nothing else, so a copy of it works in any repository as it is.
+2. **A site changes a page by copying its file and naming the copy** in
+   `views.yaml`: `templates: {search: templates/search.jsx}`. A page it
+   doesn't name stays mantle's. A name mantle ships no template for is refused.
+3. **What a page shows comes from one hook named after it**: `useSearch()`,
+   `useBrowse()`. The comment at the top of the shipped file lists what it
+   gives. Addresses come with it as `href`, so a template spells no route.
+   mantle finds the data; the template decides what is shown and how.
+4. **The hook is the contract.** Adding to what one gives is free. Taking away
+   or renaming breaks sites' copies, so it is a breaking change, and the
+   changelog says so. What is inside mantle's own template is not promised.
+5. **These pages are made in the browser only**, from what the visitor asks
+   for. `useRows` and `Passage`, whose answers are found at build time, are
+   refused by name in them for now.
+
+## What was checked
+
+On nucleation's record in Chromium, three sites were compared: the pages as
+they were before React, the shipped templates, and a site that names unchanged
+copies of both from another directory. 26 search addresses and Browse gave the
+same content in all three.
+
+## Alternatives considered
+
+- **Built-in pages with an override interface.** Two ways to make a page, and
+  the one sites get is the one mantle doesn't use, so its gaps are found by
+  sites.
+- **Slots and options** (a header here, a column there). Each is a guess at
+  what a site will want. ADR-017's choices, which field goes where, are of
+  this kind and stay, because they need no code.
+- **Replacing by file name alone**: a `templates/search.jsx` in the record
+  replaces search. Less to write, but a file named for another purpose would
+  replace a page without saying so. nucleation already has a `templates/`.
+- **Copying every template into every site.** Then no site gets a later
+  improvement to a page it never meant to change.
+
+## Consequences
+
+- A site's copy is its own. Later changes to mantle's template don't reach
+  it; the way back is to compare the two files, or stop naming it.
+- Search and Browse load React, about 70 KB gzipped once a visit. Browse
+  loaded none before.
+- Still in `src/`: a document, a list, a term index and a term, a graph, a
+  manuscript, the conversation, and the frame around them all (the header and
+  its search box). They move one at a time. A document comes next and is the
+  largest contract.

@@ -137,7 +137,7 @@ def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
     if spec.get("template"):
         if spec.get("root"):
             raise ValueError(f"{where}: names both a `root` passage and a `template`; a page is laid out from one")
-        out = {"template": _template(where, str(spec["template"]))}
+        out = {"template": template_path(where, str(spec["template"]))}
     elif spec.get("layout") == "template":
         raise ValueError(f"{where}: a template layout names no `template`, a file of the repository")
     elif not spec.get("root"):
@@ -162,9 +162,9 @@ def _composed(where: str, spec: dict, output: str | None, record: dict) -> dict:
     return {**out, "each": each, "terms": terms}
 
 
-def _template(where: str, path: str) -> str:
+def template_path(where: str, path: str) -> str:
     if path.startswith("/") or ".." in path.split("/") or not path.endswith((".mdx", ".jsx")):
-        raise ValueError(f"{where}: `template` is an .mdx or .jsx file of the repository, by its path from the root, not `{path}`")
+        raise ValueError(f"{where}: a template is an .mdx or .jsx file of the repository, by its path from the root, not `{path}`")
     return path
 
 
