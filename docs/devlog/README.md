@@ -6,14 +6,15 @@ Notes taken during the work, including the ones for the next retrospective (RETR
 
 ## Currently — [January 2027](2027-01.md)
 
+- [1 Jan 19:40 — views.yaml joins a role, and had a stale code in it](2027-01.md#viewsyaml-joins-a-role-and-had-a-stale-code-in-it)
 - [1 Jan 19:00 — A pattern missed the documents that rely on a default, in mantle's SQL as in luria's facts](2027-01.md#a-pattern-missed-the-documents-that-rely-on-a-default-in-mantles-sql-as-in-lurias-facts)
 
 ## All books
 
-56 entries across 3 books, newest first.
+57 entries across 3 books, newest first.
 
 | Book | Entries | First | Last |
 |---|--:|---|---|
-| [2027-01](2027-01.md) | 1 | 2027-01-01 | 2027-01-01 |
+| [2027-01](2027-01.md) | 2 | 2027-01-01 | 2027-01-01 |
 | [2026-12](2026-12.md) | 52 | 2026-12-20 | 2026-12-31 |
 | [2026-11](2026-11.md) | 3 | 2026-11-26 | 2026-11-26 |
