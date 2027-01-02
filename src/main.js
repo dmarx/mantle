@@ -11,11 +11,12 @@
 // <main data-render-state>, and every failure is written into the page.
 import { connect } from "./engine.js";
 import { connect as connectSearch } from "./search.js";
-import { ENGINES, parseSearch, searchHref, searchOptions } from "./core/search-route.js";
+import { ENGINES, parseSearch, searchOptions } from "./core/search-route.js";
 import { el, sourceLink } from "./dom.js";
 import { browseOf } from "./core/browse.js";
 import { documentPage } from "./document-page.js";
 import { followAnchors, shower, showMarkdown } from "./safe-html.js";
+import { headerState } from "./header.js";
 import { pageRecord } from "./page-record.js";
 import { conversation } from "./talk/conversation.js";
 import { once } from "./core/once.js";
@@ -124,85 +125,34 @@ function renderDoc(db, { code }, manifest) {
   return shown(part, documentPage({ db, code, manifest, works, dataURL, part, search: SEARCH_INDEX }), (g) => (part === "docs" ? g.title : `${g.code} ${g.title}`));
 }
 
-// The search bar (on every page) and the index's download, with a spinner.
-// build.mjs says whether it shipped an index; without one the bar is hidden
+// build.mjs says whether it shipped a search index; without one the header has no box,
 // and the search route says why, rather than failing on a missing file.
 const SEARCH_INDEX = typeof __SEARCH_INDEX__ === "undefined" || __SEARCH_INDEX__;
-const bar = document.querySelector("#search");
 // What a conversation with the record reads, or null where the site offers none (views.yaml `search.talk`).
 const TALK = typeof __TALK__ === "undefined" ? null : __TALK__;
-if (!SEARCH_INDEX) bar.hidden = true;
-const barInput = bar.querySelector("input[name=q]");
-const barEngine = bar.querySelector("select[name=engine]");
-const PLACEHOLDER = { blink8m: "Search the record", bm25: "Search the record", hybrid: "Search the record" }; // the menu beside it says how
-const showEngine = (engine) => { barEngine.value = engine; barInput.placeholder = PLACEHOLDER[engine]; };
-const nearHere = bar.querySelector("#near-here");
-const busy = document.querySelector("#busy");
 const searcher = once(() => connectSearch(new URL("search/", location.href).href));
 window.__mantle.search = async (options) => (await searcher()).search(options);
-const index = { started: false, done: false, text: "Loading the search index, once per visit…", progress: "loading index…" };
-const mb = (b) => (b / 1e6).toFixed(1);
-// The indicator sits inside the search box, so showing it moves nothing.
-// While the index downloads it shows the progress; a search that is still
-// running after 250 ms shows a bare spinner (paging, which re-ranks kept
-// scores, is done well before that).
-let searchStarted = 0;
-function showBusy() {
-  const searching = window.__mantle.route?.kind === "search" && main.dataset.renderState === "loading";
-  const downloading = index.started && !index.done && (searching || document.activeElement === barInput);
-  const slow = searching && performance.now() - searchStarted >= 250;
-  busy.hidden = !(downloading || slow);
-  bar.classList.toggle("busy", downloading);
-  busy.querySelector(".text").textContent = downloading ? index.progress : "";
-  busy.title = downloading ? `${index.text}${searching ? " Your search runs when it arrives." : ""}` : "Searching…";
-  busy.setAttribute("aria-label", busy.title);
-}
-const startIndex = once(() => {
-  index.started = true;
-  showBusy();
-  return searcher().then((s) => s.preload((got, total) => {
-    index.text = `Loading the search index: ${mb(got)} of ${mb(total)} MB, once per visit…`;
-    index.progress = `index ${mb(got)} / ${mb(total)} MB`;
-    showBusy();
-  })).then(() => { index.done = true; showBusy(); });
-});
-// Downloading the index ahead of a search is a head start, not the page: if it fails, the page
-// shown stays, and the next search or focus downloads it again (once forgets a failure).
-const preloadIndex = () => startIndex().catch((error) => {
-  index.started = false;
-  showBusy();
-  console.warn(`the search index did not download ahead of a search: ${error?.message ?? error}`);
-});
-barInput.addEventListener("focus", () => {
-  sitePage.search().catch((error) => console.warn(`the search page did not download ahead of a search: ${error?.message ?? error}`));
-  if (barEngine.value !== "bm25") preloadIndex();
-  showBusy();
-});
-barEngine.addEventListener("change", () => {
-  const here = window.__mantle.route;
-  if (here?.kind === "search" && (here.state.q || here.state.near)) {
-    location.hash = searchHref(here.state, { engine: barEngine.value, like: null, boost: false, page: 1 });
-  } else showEngine(barEngine.value);
-});
-barInput.addEventListener("blur", showBusy);
-bar.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const here = window.__mantle.route;
-  const base = here?.kind === "search" ? { ...here.state, like: null, near: null, page: 1 } : parseSearch("#/search");
-  const near = nearHere.querySelector("input").checked ? nearHere.dataset.code : null;
-  location.hash = searchHref(base, { engine: barEngine.value, q: barInput.value.trim(),
-    near: near ?? (here?.kind === "search" ? here.state.near : null) });
-});
+
+// The header is there from the first paint, written by the build; React takes it over when it arrives.
+// A search asked for before then waits for it.
+const bar = document.querySelector("#bar");
+const header = headerState({ searcher, route: () => window.__mantle.route,
+  soon: () => sitePage.search().catch((error) => console.warn(`the search page did not download ahead of a search: ${error?.message ?? error}`)) });
+let pressed = false;
+const press = (e) => { e.preventDefault(); pressed = true; };
+bar.addEventListener("submit", press);
+templates().then((t) => t.header(bar, { site: JSON.parse(document.querySelector("#site").textContent), store: header, pressed: () => pressed }))
+  .then(() => bar.removeEventListener("submit", press))
+  .catch((error) => console.warn(`the header's links work, and its search does not: ${error?.message ?? error}`));
 
 async function renderSearch(state) {
   if (!SEARCH_INDEX) {
     return { title: "Search", nodes: [el("h1", {}, "Search"),
       el("p", {}, "This site was built without a search index, so it has no search. Browse lists every document.")] };
   }
-  if (state.engine !== "bm25" || state.like) preloadIndex();
+  if (state.engine !== "bm25" || state.like) header.preload();
   const [s, page] = await Promise.all([searcher(), sitePage.search()]);
-  barInput.value = state.q;
-  showEngine(state.like ? "blink8m" : state.engine);
+  header.change({ q: state.q, engine: state.like ? "blink8m" : state.engine });
   const answer = state.q || state.like ? await s.search(searchOptions(state)) : null;
   const title = state.like ? await s.title(state.like) : null;
   if (answer) window.__mantle.last = { ms: answer.ms, bytes: answer.bytes, requests: answer.requests, stages: answer.stages };
@@ -226,7 +176,7 @@ const engine = once(async () => {
 // A conversation calls the record's tools as an agent does (page-record.js), over this page's search and engine.
 const talkPage = async () => {
   if (!TALK) throw new Error("this site can't be talked to: its views.yaml has no `search.talk`");
-  startIndex().catch((error) => console.warn(`the search index did not download ahead of a message: ${error?.message ?? error}`));
+  header.preload("a message");
   talking ??= conversation({ record: record(), embed: async () => (await searcher()).embed, fields: TALK.fields });
   talking.open();
   return shown("talk", { conversation: talking, title: siteTitle(await manifestOf()), ask: new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "" }, () => "Talk");
@@ -249,9 +199,7 @@ async function render() {
     const state = parseSearch(location.hash);
     window.__mantle.route = { kind: "search", state };
     status.textContent = "";
-    searchStarted = performance.now();
-    showBusy();
-    setTimeout(showBusy, 260);
+    header.searching(true);
     page = await renderSearch(state);
   } else if (/^#\/talk(\?|$)/.test(location.hash)) {
     window.__mantle.route = { kind: "talk" };
@@ -284,19 +232,9 @@ async function render() {
     return;
   }
   const route = window.__mantle.route;
-  nearHere.hidden = route.kind !== "doc";
-  if (route.kind === "doc") {
-    nearHere.dataset.code = route.code;
-    nearHere.querySelector("span").textContent = route.code;
-  } else nearHere.querySelector("input").checked = false;
   // Which part the reader is in, where the site keeps its docs apart from its record (views.yaml `docs`).
   const part = site ? partOf(route, site) : null;
-  const docsLink = document.querySelector("#bar nav a[data-part=docs]");
-  const recordLink = document.querySelector("#bar nav a[data-part=record]");
-  for (const a of [docsLink, recordLink, document.querySelector("#bar nav a[data-part=talk]")]) {
-    if (a.dataset.part === part) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  }
+  header.at(part, route);
   main.dataset.part = part ?? "";
   // The front page has no side panel, so its column is centred in the page rather than held to the left.
   if (route.kind !== "search" && atFront(location.hash)) main.dataset.front = ""; else delete main.dataset.front;
@@ -312,7 +250,7 @@ async function render() {
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
   mark("firstRender");
   main.dataset.renderState = "rendered";
-  showBusy();
+  header.searching(false);
   scrollTo(0, 0);
 }
 

@@ -8,8 +8,9 @@
 import { build } from "esbuild";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
-import { buildTemplates, templatesOf } from "./templates.mjs";
+import { buildTemplates, headerHtml, templatesOf } from "./templates.mjs";
 import { createHash } from "node:crypto";
+import { headerOf } from "../src/core/header.js";
 import { shell } from "../src/core/shell.js";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -53,7 +54,8 @@ if (!page.includes('"./app.js"')) throw new Error("index.html has no script ./ap
 const scripted = page.replace('"./app.js"', () => `"./${versioned("app.js", "site/app.js")}"`);
 // The site's own name and links, where its data has been written (DP-007: without it, say so).
 if (!existsSync(facts)) console.warn(`no ${facts}: the page is named mantle until its data is built (mantle.make_data)`);
-writeFileSync("site/index.html", existsSync(facts) ? shell(scripted, JSON.parse(readFileSync(facts, "utf8")), { talk: Boolean(talk) }) : scripted);
+const site = headerOf(manifest, { search: searchIndex, talk: Boolean(talk) });
+writeFileSync("site/index.html", shell(scripted, site, await headerHtml(site, own.header, root)));
 copyFileSync(viewer, "site/strata-g-graph.js");
 
 if (!searchIndex) console.warn("no site/search index: building without search (mantle.search.index, then scripts/build-bm25.mjs)");

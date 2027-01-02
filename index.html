@@ -217,23 +217,7 @@
   </style>
 </head>
 <body>
-  <header id="bar">
-    <a class="brand" href="#/">mantle</a>
-    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a><a href="#/talk" data-part="talk" hidden>Talk</a><a data-part="repository" hidden></a></nav>
-    <form id="search" role="search">
-      <span class="field">
-        <input name="q" type="search" placeholder="Search the record" aria-label="Search the record">
-        <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
-      </span>
-      <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword; hybrid merges the two rankings">
-        <option value="blink8m">by meaning</option>
-        <option value="bm25">by keyword</option>
-        <option value="hybrid">hybrid</option>
-      </select>
-      <label id="near-here" hidden><input type="checkbox"> within 2 links of <span></span></label>
-      <button>Search</button>
-    </form>
-  </header>
+  <header id="bar"></header>
   <main data-render-state="loading">
     <p id="status"></p>
     <div id="content"></div>

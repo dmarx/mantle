@@ -5,6 +5,7 @@
 import { Image, Link, Surface } from "./components/index.jsx";
 import { browserSurface, found } from "./browser-surface.jsx";
 import { reactRoot } from "./react-root.jsx";
+import { takeOver } from "./header-page.jsx";
 import { sitePage } from "./site-page.jsx";
 import { site, templates } from "mantle:templates";
 
@@ -25,4 +26,10 @@ export async function mount(node, { template, data, base, show }) {
 export async function open(name, options) {
   const { default: Template } = await found(site, name, "template")();
   return sitePage(name, Template, options);
+}
+
+/** The header the build wrote in `node`, from here on React's (header-page.jsx). */
+export async function header(node, options) {
+  const { default: Template } = await found(site, "header", "template")();
+  takeOver(node, { ...options, Template });
 }
