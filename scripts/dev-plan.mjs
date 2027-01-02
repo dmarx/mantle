@@ -24,7 +24,8 @@ export function plan(paths, { uses = {}, failed = false } = {}) {
 export function reason(output) {
   // An error nothing caught is the last thing said, after where it was thrown. What mantle says itself has no such line.
   const thrown = [...output.matchAll(/^\w*(?:Error|Exception): /gm)].at(-1);
-  const lines = (thrown ? output.slice(thrown.index + thrown[0].length) : output).split("\n")
+  // Node prints an error's cause after it, which says the same again.
+  const lines = (thrown ? output.slice(thrown.index + thrown[0].length).split(/(?: \{)?\n\s+\[cause\]: /)[0] : output).split("\n")
     .filter((l) => !/^\s+at |^Node\.js v|\| (?:INFO|WARNING|SUCCESS) /.test(l));
   return lines.join("\n").replace(/\n{2,}/g, "\n").trim().slice(-3000) || "the build failed, and said nothing";
 }
