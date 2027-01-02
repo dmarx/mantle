@@ -19,6 +19,7 @@ A code — `ADR-012` — resolves to a document, and every reference to it in th
 | `ADR-001` | `record/decisions.d/` | `docs/decisions/README.md` (an index mantle writes) |
 | `DP-001` | `record/principles.d/` | `docs/design-principles.md` (one page, read as a whole) |
 | `SOP-001` | `record/procedures.d/` | `docs/procedures/README.md` (an index mantle writes) |
+| `DOC-001` | `record/docs.d/` | — |
 | `TAG-001` | `record/tags.d/` | `docs/tags/README.md` (an index mantle writes) |
 | `RETRO-001` | `record/retrospectives.d/` | `docs/retrospectives/README.md` (an index mantle writes) |
 | `POSTMORTEM-001` | `record/postmortems.d/` | `docs/postmortems/README.md` (an index mantle writes) |
@@ -38,6 +39,10 @@ A standing value that decisions cite by number, stated as a claim someone could 
 **`SOP`** — Standard operating procedures
 
 Step-by-step instructions for a process that is run more than once: when to run it, what must be true before starting, the numbered steps each with how to tell it worked, when it is done, and the traps. A decision (ADR) holds why and the invariants; an SOP holds how, and names the decisions it carries out in `implements`. It is revised in place, with its version bumped and a history entry, whenever a run shows a step is wrong or missing; it is superseded only when the process itself is replaced.
+
+**`DOC`** — Documentation
+
+A page of mantle's documentation: the map of it, or a guide. mantle writes each to the file its `path` names and shows it in the Docs part of its site; this is its source (the decision making documentation part of the record).
 
 **`TAG`** — Tags
 
@@ -83,6 +88,11 @@ Every entry carries `title` and `date`. Everything else is listed below rather t
 - `when` — required (luria.yaml: schemes.SOP.fields.when) — *the occasion that calls for this procedure, in one sentence*
 - `undecided` — any of `Deferred`, `Proposed` (luria.yaml: schemes.SOP.fields.status.groups.undecided) — *not yet decided — what the pending report selects*
 - `citable` — any of `Active` (luria.yaml: schemes.SOP.fields.status.groups.citable) — *the statuses a citation may lean on — what the built-in citation check read from `active` and `also_citable`*
+
+**`DOC`**
+
+- `status` — optional, one of `Active`, `Proposed`, `Deferred`, `Superseded`, `Rejected` (luria.yaml: schemes.DOC.fields.status; vocabulary 'statuses': values)
+- `path` — required (luria.yaml: schemes.DOC.fields.path) — *the file mantle writes this page to, from the repository's root (views.yaml `files.docs`)*
 
 **`TAG`**
 
@@ -151,6 +161,7 @@ Every kind this project scaffolds, straight from the dispatch table `luria new` 
 | `luria new --kind adr --title "…"` | a document in the `ADR` scheme, numbered for you |
 | `luria new --kind changelog --title "…"` | a fragment in `record/changelog.d/` |
 | `luria new --kind devlog --title "…"` — or just `luria new --title "…"`, the default kind | a dated entry in the `devlog` journal |
+| `luria new --kind doc --title "…"` | a document in the `DOC` scheme, numbered for you |
 | `luria new --kind dp --title "…"` | a document in the `DP` scheme, numbered for you |
 | `luria new --kind migration --title "…"` | a migration spec |
 | `luria new --kind postmortem --title "…"` | a document in the `POSTMORTEM` scheme, numbered for you |
