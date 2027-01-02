@@ -11,8 +11,8 @@ import { reactRoot } from "./react-root.jsx";
 
 const PER_PAGE = 10;
 
-/** useSearch's value, over what main.js found: {state, filters, answer (search.js's, or null), title, talk}. */
-function Search({ value: { state, filters, answer, title, talk }, children }) {
+/** useSearch's value, over what main.js found: {state, filters, answer (search.js's, or null), likeTitle, talk}. */
+function Search({ value: { state, filters, answer, likeTitle, talk }, children }) {
   // A second tick adds to the first, however long that one's search takes: to what was asked, not what is shown.
   const [asked, setAsked] = useState(state);
   const [from, setFrom] = useState(state);
@@ -24,7 +24,7 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
   };
   /** @type {import("./components/types.ts").SearchPage} */
   const given = {
-    state, asked, title, go,
+    state, asked, likeTitle, go,
     filters: filters.filter((f) => f.values.length).map((f) => ({ ...f, picked: asked.filters[f.field] ?? [] })),
     answer: answer && { total: answer.total, page: state.page, pages: answer.pages,
       previous: state.page > 1 ? searchHref(state, { page: state.page - 1 }) : null, next: state.page < answer.pages ? searchHref(state, { page: state.page + 1 }) : null,

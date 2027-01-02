@@ -5,9 +5,9 @@
 // What goes around it is the same everywhere: `as` names the element, and other attributes are that element's.
 import { createContext, createElement, Fragment, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
-import { Doc, Markdown } from "./text.tsx";
+import { EntryLink, Markdown } from "./text.tsx";
 import { useSurface } from "./page.ts";
-import type { BacklinksProps, CodesProps, DocumentEntry, Draw, EntriesProps, EntryLink, EntryProps, FieldProps, FieldsProps, Given, LabelProps, PartProps, RelationsProps, Row, ValueProps } from "./types.ts";
+import type { BacklinksProps, EntryLinksProps, DocumentEntry, Draw, EntriesProps, EntryProps, FieldProps, FieldsProps, Given, LabelProps, LinkedEntry, PartProps, RelationsProps, Row, ValueProps } from "./types.ts";
 
 const Around = createContext<Row | null>(null);
 
@@ -54,7 +54,7 @@ export function Entry({ of, children }: EntryProps) {
 }
 function Named() {
   const { code, title, status } = useShown();
-  return <><Doc code={code} />{title && <> — <Markdown inline>{title}</Markdown></>}{status && <> <em>({status})</em></>}</>;
+  return <><EntryLink code={code} />{title && <> — <Markdown inline>{title}</Markdown></>}{status && <> <em>({status})</em></>}</>;
 }
 
 // How a component shows each of its items: as the template says, where it says.
@@ -70,7 +70,7 @@ export function Entries({ of, empty = "None.", children, as: As = "ul", ...rest 
 }
 
 /** Entries named in a sentence, by their codes: `CLAIM-1, CLAIM-2`. */
-export const Codes = ({ of }: CodesProps) => <>{of.map(rowOf).map(({ code }, i) => <Fragment key={code}>{i > 0 && ", "}<Doc code={code} /></Fragment>)}</>;
+export const EntryLinks = ({ of }: EntryLinksProps) => <>{of.map(rowOf).map(({ code }, i) => <Fragment key={code}>{i > 0 && ", "}<EntryLink code={code} /></Fragment>)}</>;
 
 // What mantle's own code draws, once it is placed; what is inside is not React's.
 function Drawn({ as: As = "span", what, of, ...rest }: PartProps & { what: keyof Draw; of?: unknown }) {
@@ -152,7 +152,7 @@ export function Fields({ in: place = "facts", children, ...props }: FieldsProps)
   return <As className={place} {...rest}>{fields.map((f) => <Fragment key={f.name}><Label of={f} as="dt" /><Value of={f} as="dd" /></Fragment>)}</As>;
 }
 
-const Linked = ({ code, title }: EntryLink) => <><Doc code={code} />{title && <> <span className="doc-title">{title}</span></>}</>;
+const Linked = ({ code, title }: LinkedEntry) => <><EntryLink code={code} />{title && <> <span className="doc-title">{title}</span></>}</>;
 
 /**
  * What it is linked to by the record's relations, each as it reads from here ("Extends", "Extended by"): `only` or `except` names some.

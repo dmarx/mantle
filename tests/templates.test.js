@@ -10,7 +10,7 @@ import { SHIPPED, buildTemplates, buildSurface, loadTemplates, templatesOf, toMa
 import { outputs, pages } from "../scripts/publish.mjs";
 import { JSDOM } from "jsdom";
 
-const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows, useTerm } from "mantle"
+const PAGE = `import { EntryLink, Image, Markdown, Passage, Table, useRows, useTerm } from "mantle"
 import { Beat } from "./beat.jsx"
 
 <Beat />
@@ -23,11 +23,11 @@ A *term*: {useTerm().label}. [The notes](../notes/a.md), [works](#/page/works).
 
 <Table rows={useRows("counts")} columns={[
   { header: "scheme", value: "scheme" },
-  { header: "entry", value: (r) => <><Doc code={r.code} />: <Markdown inline>{r.title}</Markdown></> },
+  { header: "entry", value: (r) => <><EntryLink code={r.code} />: <Markdown inline>{r.title}</Markdown></> },
   false && { header: "never", value: "nothing" },
 ]} />
 
-<ul>{useRows("counts").map((r) => <li key={r.code}><Doc code={r.code} /> — <Markdown inline>{r.title}</Markdown> <em>({r.scheme})</em></li>)}</ul>
+<ul>{useRows("counts").map((r) => <li key={r.code}><EntryLink code={r.code} /> — <Markdown inline>{r.title}</Markdown> <em>({r.scheme})</em></li>)}</ul>
 `;
 const BEAT = `import { useEffect, useState } from "react"
 export function Beat() {
@@ -178,6 +178,22 @@ describe("a template in the browser", () => {
     globalThis.late = true;
     await expect(shown("templates/broken.mdx")).rejects.toThrow("the query `late`, which it did not ask for");
   });
+});
+
+describe("a template built on one of mantle's", () => {
+  const built = async (source) => { writeFileSync(join(root, "templates/on.jsx"), source); await buildTemplates({ site: { document: "templates/on.jsx" }, root }, join(root, "out")); return readdirSync(join(root, "out")).map((f) => readFileSync(join(root, "out", f), "utf8")).join("\n"); };
+
+  it("shows it with things around it, or takes its sections", async () => {
+    const out = await built('import Document, { Header, Links } from "mantle/pages/document";\nexport default () => <><p>before</p><Document /><Header /><Links /></>;');
+    expect([out.includes("before"), out.includes("No typed relations")]).toEqual([true, true]);
+  });
+
+  it("is refused by name for a page there isn't, or a section it hasn't", async () => {
+    await expect(built('import X from "mantle/pages/footer";\nexport default X;')).rejects.toThrow("mantle has no page footer; it has browse, chapter, docs");
+    await expect(built('import { Foot } from "mantle/pages/document";\nexport default Foot;')).rejects.toThrow('No matching export in "templates/document.jsx" for import "Foot"');
+  });
+
+  it("finds every page", () => built(`${Object.keys(SHIPPED).map((n, i) => `import P${i} from "mantle/pages/${n}";`).join("\n")}\nexport default () => <>{[${Object.keys(SHIPPED).map((_, i) => `P${i}`).join(", ")}].length}</>;`).then(() => {}));
 });
 
 describe("the templates mantle ships (ADR-tmpu7xfp)", () => {

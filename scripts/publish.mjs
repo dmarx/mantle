@@ -444,7 +444,8 @@ async function main() {
   // Before any of them runs: a name it lacks is said with its line, where React would say it with a stack.
   const checked = (shown) => checkTemplates(templatesOf(shown), values.root).catch((error) => { console.error(error.message); process.exit(1); });
   if (values.pages) {
-    if (values.only || values.out) throw new Error("--only and --out select among views.yaml's `files`; --pages writes the site's pages, all of them");
+    if (values.out) throw new Error("--out is for views.yaml's `files`; --pages names where its pages go");
+    if (values.only) publication.pages = publication.pages.filter((p) => values.only.split(",").includes(p.name)); // what dev.mjs makes again
     // The site's pages (ADR-026): each composition laid out here, at build time, and fetched by the page.
     const con = await open(values.data, publication.vocabularies, publication.tables);
     if (templatesOf({ pages: publication.pages }).length && !values.root) throw new Error("--root names the record's repository, which its pages' templates are read from");

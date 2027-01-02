@@ -5,8 +5,8 @@
 // runs it: build only a repository you would run a script of.
 import { build } from "esbuild";
 import mdx from "@mdx-js/esbuild";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { basename, extname, join, posix, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, extname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import rehypeParse from "rehype-parse";
@@ -39,6 +39,12 @@ const named = (templates, root, how) => ({
   },
 });
 
+// `mantle/pages/NAME`: the template mantle ships for a page, for one of a site's own to show, or to take a part of.
+const pagesOf = { name: "mantle-pages", setup(b) { b.onResolve({ filter: /^mantle\/pages\// }, ({ path }) => {
+  const name = path.slice("mantle/pages/".length);
+  return SHIPPED[name] ? { path: SHIPPED[name] } : { errors: [{ text: `mantle has no page ${name}; it has ${Object.keys(SHIPPED).join(", ")}` }] };
+}); } };
+
 function options(templates, root, how) {
   for (const t of templates) if (!existsSync(join(root, t))) throw new Error(`views.yaml names the template ${t}, which is no file of the repository`);
   return {
@@ -48,8 +54,14 @@ function options(templates, root, how) {
     alias: { mantle: join(MANTLE, "src/components/index.tsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
     nodePaths: [join(MANTLE, "node_modules")],
     loader: { ".css": "text" }, // a style sheet a component imports is its text, to put in a <style>
-    plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
+    plugins: [pagesOf, named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
   };
+}
+
+/** The repository's own files that the template at `path` is made of, by their paths from `root`. */
+export async function filesOf(path, root) {
+  const { metafile } = await build({ ...options([], root, () => ""), external: ["react", "react/*", "react-dom"], entryPoints: [resolve(root, path)], write: false, metafile: true, outdir: "build" });
+  return new Set(Object.keys(metafile.inputs).map((f) => relative(root, resolve(MANTLE, f))).filter((f) => !f.startsWith("..")));
 }
 
 /** Which of `names`, exports of `"mantle"`, the template at `path` uses, itself or in what it uses of the files it imports. */
@@ -71,15 +83,18 @@ export async function usedOf(path, root, names) {
  * and the rest are mantle's, less those `without` names.
  */
 export async function buildTemplates({ templates = [], site = {}, without = [], root = null }, outdir) {
-  rmSync(outdir, { recursive: true, force: true });
   const later = (named) => named.map(([name, path]) => `${JSON.stringify(name)}: () => import(${JSON.stringify(path)})`).join(", ");
   const pages = Object.entries(SHIPPED).filter(([name]) => !without.includes(name)).map(([name, path]) => [name, site[name] ? resolve(root, site[name]) : path]);
-  await build({
+  const { outputFiles } = await build({
     ...options([...templates, ...Object.values(site)], root, () => `export const templates = {${later(templates.map((t) => [t, resolve(root, t)]))}};
 export const site = {${later(pages)}};`),
-    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true,
+    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true, write: false,
     define: { "process.env.NODE_ENV": '"production"' },
   });
+  // Only once there are new ones, so that a template that doesn't compile leaves the site as it was.
+  rmSync(outdir, { recursive: true, force: true });
+  mkdirSync(outdir, { recursive: true });
+  for (const { path, contents } of outputFiles) writeFileSync(join(outdir, basename(path)), contents);
 }
 
 /** `templates` compiled for the build, with what makes HTML of them (src/template-html.jsx). */

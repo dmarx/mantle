@@ -1,22 +1,24 @@
 // src/components/types.ts
 // What each hook of "mantle" gives a template, by name (ADR-tmpda44v): the contract with every site's copies. The build checks
 // templates against it (scripts/check-templates.mjs), and mantle's tests check what the pages are given against it.
+// What a record calls its fields and relations is its own, so those names are record.ts's.
 // A name is added here freely. Renaming or removing one breaks copies, so the changelog says so.
+import type { FieldValues, RecordName } from "mantle/record";
 import type { AllHTMLAttributes, ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 
 /** `as` is the element around what a component shows, and the rest are attributes of it, whichever it is. */
 export interface PartProps extends Omit<AllHTMLAttributes<any>, "children" | "as"> { as?: ElementType }
-export interface FieldProps extends PartProps { name: string }
+export interface FieldProps extends PartProps { name: RecordName }
 export interface LabelProps extends PartProps { of: EntryField | Relation | ListColumn }
 export interface ValueProps extends PartProps { of: EntryField }
 export interface FieldsProps extends PartProps { in?: "header" | "facts"; children?: (field: EntryField) => ReactNode }
-export interface RelationsProps extends PartProps { only?: string | string[]; except?: string | string[]; children?: (relation: Relation) => ReactNode }
+export interface RelationsProps extends PartProps { only?: RecordName | RecordName[]; except?: RecordName | RecordName[]; children?: (relation: Relation) => ReactNode }
 export interface BacklinksProps extends PartProps { children?: (link: Backlink) => ReactNode }
 export interface EntryProps { of?: Row | string; children?: ReactNode }
 export interface EntriesProps extends PartProps { of: (Row | string)[]; empty?: ReactNode; children?: (row: any) => ReactNode }
-export interface CodesProps { of: (Row | string)[] }
+export interface EntryLinksProps { of: (Row | string)[] }
 export interface PagerProps extends Omit<PartProps, "as"> { of?: Paging }
-export interface DocProps extends Omit<ComponentPropsWithoutRef<"a">, "href"> { code: string }
+export interface EntryLinkProps extends Omit<ComponentPropsWithoutRef<"a">, "href"> { code: string }
 export interface MarkdownProps { inline?: boolean; children?: ReactNode }
 export interface PassageProps { code: string; level?: number }
 export interface TableProps { rows: Row[]; columns: (TableColumn | false | null | undefined)[] }
@@ -30,15 +32,16 @@ export interface SourceFile { href: string; label: string; path: string }
 
 // useEntry()
 export interface EntryField { name: string; label: string; value: any }
-export interface EntryLink { code: string; title: string }
-export interface Relation { reading: string; label: string; links: EntryLink[] }
+export interface LinkedEntry { code: string; title: string }
+export interface Relation { reading: string; label: string; links: LinkedEntry[] }
 export interface Backlink { relation: string; code: string; title: string }
 export interface DefinedTerm { value: string; label: string; index: string; href: string }
 export interface Citation { label: string; title: string; mentions: number; href: string }
 export interface DocumentEntry {
   code: string; title: string; scheme: string;
   kind: PageLink | null; source: SourceFile | null;
-  fields: EntryField[]; header: EntryField[]; facts: EntryField[];
+  /** Each field's value by its name, and `fields` the same with their labels, in order. */
+  values: FieldValues; fields: EntryField[]; header: EntryField[]; facts: EntryField[];
   relations: Relation[]; linkedFrom: Backlink[]; defines: DefinedTerm[];
   citations: Citation[] | null; citationsFailed: boolean;
   similar: { all: string; linked: string } | null;
@@ -61,7 +64,7 @@ export interface Paging { total: number; page: number; pages: number; previous: 
 export interface FilterValue { value: string; label: string; blurb: string; n: number; href: string; picked: boolean }
 export interface ListFilter { field: string; label: string; values: FilterValue[] }
 export interface ListColumn { name: string; label: string; sort: string | null; sorted: "asc" | "desc" | null }
-export interface ListRow { code: string; title: string; scheme: string; kind: string; fields: EntryField[] }
+export interface ListRow { code: string; title: string; scheme: string; kind: string; values: FieldValues; fields: EntryField[] }
 export interface ListPage extends Paging {
   title: string; scheme: string | null; blurb: string;
   all: { n: number; href: string; picked: boolean } | null;
@@ -87,7 +90,7 @@ export interface SearchFilter { field: string; label: string; values: SearchValu
 export interface SearchResult { code: string; title: string; score: number }
 export interface SearchAnswer extends Paging { first: number; why: string; ms: number; bytes: number; results: SearchResult[] }
 export interface SearchPage {
-  state: SearchState; asked: SearchState; filters: SearchFilter[]; answer: SearchAnswer | null; title: string | null; talk: string | null;
+  state: SearchState; asked: SearchState; filters: SearchFilter[]; answer: SearchAnswer | null; likeTitle: string | null; talk: string | null;
   go(patch: Partial<SearchState>): void; pick(field: string, values: string[]): void;
   href(patch: Partial<SearchState>): string; similar(code: string): string;
 }
@@ -107,9 +110,9 @@ export interface TalkModel { name: string; host: string; available: boolean; gb:
 export interface TalkSource { code: string; title: string; passages: { heading: string; text: string }[] }
 export interface TalkTurn {
   id: number; question: string; state: "working" | "done" | "stopped" | "error"; status: string;
-  searches: string[] | null; found: EntryLink[] | null; linked: (EntryLink & { via: { code: string; reading: string }[] })[] | null;
+  searches: string[] | null; found: LinkedEntry[] | null; linked: (LinkedEntry & { via: { code: string; reading: string }[] })[] | null;
   read: number | null; sources: TalkSource[] | null; answer: Said[][] | null;
-  closest: EntryLink[] | null; unwritten: boolean; written: Said[][] | null;
+  closest: LinkedEntry[] | null; unwritten: boolean; written: Said[][] | null;
 }
 export interface TalkPage {
   title: string; ask: string; model: TalkModel | null; running: boolean; turns: TalkTurn[];
@@ -120,7 +123,7 @@ export interface TalkPage {
 export interface HeaderLink { part: string; label: string; href: string; title?: string; current: boolean }
 export interface HeaderSearch {
   q: string; write(q: string): void; engine: string; pick(engine: string): void;
-  near: { code: string; on: boolean } | null; within(on: boolean): void;
+  nearby: { code: string; on: boolean } | null; within(on: boolean): void;
   busy: { progress: string; title: string } | null;
   submit(): void; focus(): void; blur(): void;
 }

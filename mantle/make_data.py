@@ -340,6 +340,8 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "labels": field_labels(record),
+                # Every field and relation, by name, which the build checks a site's templates against (check-templates.mjs).
+                "names": sorted({"code", "title", "scheme", "number"}.union(*field_labels(record).values(), *present.values())),
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
                 "home": home, "images": images, **({"repository": repository} if repository else {}),
                 "docGraph": {"schemes": drawn, **cited, "marks": marks, "names": field_names(record, graphs)}, **({"docs": docs} if docs else {})}

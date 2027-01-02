@@ -1,20 +1,20 @@
 // templates/search.jsx
 // The search page (#/search…). To change it, copy this file into your repository and name the copy in
 // views.yaml, `templates: {search: PATH}`. It imports only "mantle" and React, so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/search" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useSearch() gives:
 //   state    the search shown: {q, engine, like, near, hops, boost, filters, page}
 //   asked    the same, as last asked for: ahead of `state` while the next results are being found
 //   filters  the menus views.yaml's `search.filters` names: [{field, label, values: [{value, label, n}], picked}]
 //   answer   {results: [{code, title, score}], first, why, ms, bytes}, with its `total` and its pages, for <Pager of>; null before anything is asked
-//   title    the title of the document `state.like` names
+//   likeTitle the title of the document `state.like` names
 //   talk     the address that asks the record this in conversation, where the site offers that
 //   go(patch), pick(field, values)    search again, from the first page
 //   href(patch), similar(code)        the addresses of other searches
 // The page stays up from one search to the next, so a menu being ticked stays open.
 import { useEffect, useRef, useState } from "react";
-import { Doc, Pager, useSearch } from "mantle";
+import { EntryLink, Pager, useSearch } from "mantle";
 
 const FIND_FROM = 12; // a menu longer than this has a box to narrow it by
 
@@ -71,7 +71,7 @@ function Options() {
           Within <select aria-label="Links away" value={asked.hops} onChange={(e) => go({ hops: Number(e.target.value) })}>
             <option value="1">1 link</option>
             <option value="2">2 links</option>
-          </select> of <Doc code={state.near} /> <a href={href({ near: null, page: 1 })} aria-label="Remove">×</a>
+          </select> of <EntryLink code={state.near} /> <a href={href({ near: null, page: 1 })} aria-label="Remove">×</a>
         </span>
       )}
     </div>
@@ -95,7 +95,7 @@ function Results() {
       <ol className="results" start={answer.first}>
         {answer.results.map(({ code, title, score }) => (
           <li key={code}>
-            <Doc code={code} className="code" /><span className="doc-title">{title}</span>{" "}
+            <EntryLink code={code} className="code" /><span className="doc-title">{title}</span>{" "}
             <span className="score" title={fused ? "sum of inverse ranks in the two searches" : "similarity score"}>{score.toFixed(fused ? 4 : 3)}</span>{" "}
             <a className="more" href={similar(code)}>similar</a>
           </li>
@@ -108,11 +108,11 @@ function Results() {
 }
 
 export default function Search() {
-  const { state, answer, title } = useSearch();
+  const { state, answer, likeTitle } = useSearch();
   return (
     <>
       <h1>{!answer ? "Search" : !state.like ? `Results for “${state.q}”`
-        : <>Similar to <Doc code={state.like} />{title && <> <span className="doc-title">{title}</span></>}</>}</h1>
+        : <>Similar to <EntryLink code={state.like} />{likeTitle && <> <span className="doc-title">{likeTitle}</span></>}</>}</h1>
       <Options />
       {answer ? <Results /> : <p>{prompt(state)}</p>}
     </>

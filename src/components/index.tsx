@@ -9,8 +9,8 @@ import { usePage, useSurface } from "./page.ts";
 import type { BrowsePage, GraphView, HeaderPage, ListPage, ManuscriptPage, PagerProps, Paging, PassageProps, Row, SearchPage, TableColumn, TableProps, TalkPage, Term, TermIndex } from "./types.ts";
 
 export type * from "./types.ts";
-export { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Graph, Label, Relations, Source, Title, Value, useEntry, useRow } from "./entry.tsx";
-export { Doc, Markdown } from "./text.tsx";
+export { Backlinks, Body, Entries, Entry, EntryLinks, Field, Fields, Graph, Label, Relations, Source, Title, Value, useEntry, useRow } from "./entry.tsx";
+export { EntryLink, Markdown } from "./text.tsx";
 
 /** The rows of a query views.yaml names, run when the site was built. */
 export const useRows = (query: string): Row[] => useSurface().rows(query);

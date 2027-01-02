@@ -38,6 +38,12 @@ const at = (selector, name = "href") => [...page.node.querySelectorAll(selector)
 const list = async (hash, rows = ROWS, manifest = MANIFEST) => show("list", List, await listPage(db(() => rows), parseRoute(hash, manifest), manifest));
 
 describe("a scheme's list", () => {
+  it("gives a row's values by their fields' names", async () => {
+    const { rows } = await listPage(db(() => ROWS), parseRoute("#/list/LIT", MANIFEST), MANIFEST);
+    expect(rows[0].values).toEqual(Object.fromEntries(rows[0].fields.map((f) => [f.name, f.value])));
+    expect(rows[0].values.code).toBe(ROWS[0].code);
+  });
+
   it("shows its rows: codes as links, pills, values that lead somewhere, and text that is safe", async () => {
     await list("#/list/LIT");
     expect(text("h1")).toEqual(["Literature LIT"]);

@@ -20,4 +20,4 @@ export function headerOf(manifest, { search = false, talk = false } = {}) {
 }
 
 /** The header before anything is asked: what the build writes, and what the browser starts from. */
-export const START = { part: null, q: "", engine: "blink8m", near: null, busy: null };
+export const START = { part: null, q: "", engine: "blink8m", nearby: null, busy: null };

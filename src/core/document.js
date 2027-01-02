@@ -13,6 +13,9 @@ export function kindOf(scheme, manifest) {
   return view ? { title: view.title, href: listHref({ view: view.name, sort: "number", dir: "asc", page: 1, filter: null }) } : null;
 }
 
+/** Fields' values by their names, for a template that reads one rather than shows it. */
+export const valuesOf = (fields) => Object.fromEntries(fields.map((f) => [f.name, f.value]));
+
 const linked = ({ other, other_title }) => ({ code: other, title: other_title });
 
 /** `citations` is where manuscripts cite it, null where the site has none; `citationsFailed`, that it couldn't be fetched.
@@ -26,12 +29,13 @@ export function documentOf(doc, links, manifest, { citations = null, citationsFa
   // backwards, so it is listed as linking here.
   const { named, unnamed } = groupLinks(links);
   const to = (more) => searchHref(parseSearch("#/search"), { like: code, ...more });
+  // Every field it has, and the names its scheme declares, whatever views.yaml shows.
+  const fields = Object.entries({ scheme, ...JSON.parse(doc.frontmatter) }).filter(([, v]) => v !== null && v !== undefined && v !== "").map(field);
   return {
     code, title, scheme,
     kind: kindOf(scheme, manifest),
     source: sourceOf(path, manifest),
-    // Every field it has, and the names its scheme declares, whatever views.yaml shows.
-    fields: Object.entries({ scheme, ...JSON.parse(doc.frontmatter) }).filter(([, v]) => v !== null && v !== undefined && v !== "").map(field),
+    fields, values: valuesOf(fields),
     declares: Object.keys(manifest.labels?.[scheme] ?? {}),
     header: layout.header.map(field),
     facts: layout.facts.map(field),

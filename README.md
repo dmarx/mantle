@@ -30,7 +30,7 @@ where the record declares chains or patterns, and search by meaning
 - `action.yml`: the GitHub Action that builds a record's site, used by
   this repository's Pages workflow and by any record's.
 - `scripts/`: `build-site.sh` builds a record's site (this one by
-  default), as the action does; `build.mjs` bundles the page; `serve.mjs` serves `site/`
+  default), as the action does; `build.mjs` bundles the page; `dev.mjs` shows a change as it is made; `serve.mjs` serves `site/`
   the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
   built site against Node and the Python reference; `publish.mjs` writes
   the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)); `templates.mjs`
@@ -69,10 +69,16 @@ scripts/build-site.sh
 node scripts/serve.mjs 8000 site
 ```
 
-After a change to the page or a template, this alone rebuilds them over the data already in `site/`, in a second or two:
+To see changes to a record or its templates as you save them, in place of the last two ([ADR-tmplhll7](record/decisions.d/ADR-tmplhll7.md)):
 
 ```bash
-node scripts/build.mjs --root PATH/TO/record
+npm run dev PATH/TO/RECORD
+```
+
+After a change to the page's own code, this alone rebuilds it over the data already in `site/`:
+
+```bash
+node scripts/build.mjs --root PATH/TO/RECORD
 ```
 
 ```bash

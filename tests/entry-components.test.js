@@ -5,7 +5,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Label, Relations, Markdown, Source, Title, Value, useEntry, useRow } from "../src/components/index.tsx";
+import { Backlinks, Body, EntryLinks, Entries, Entry, Field, Fields, Label, Relations, Markdown, Source, Title, Value, useEntry, useRow } from "../src/components/index.tsx";
 import { Surface } from "../src/components/page.ts";
 import { documentOf } from "../src/core/document.js";
 import { sitePage } from "../src/site-page.jsx";
@@ -29,7 +29,7 @@ describe("an entry in a row", () => {
   it("is listed, or named in a sentence, and a list of none says so", () => {
     expect(row(h(Entries, { of: ["CLAIM-1"] }))).toBe(`<ul><li>${ICE}</li></ul>`);
     expect([row(h(Entries, { of: [] })), row(h(Entries, { of: [], empty: "None yet." }))]).toEqual(["<ul><li>None.</li></ul>", "<ul><li>None yet.</li></ul>"]);
-    expect(row(h(Codes, { of: ["CLAIM-1", ROWS[1]] }))).toBe(`${ICE}, <a href="#/doc/CLAIM-2">CLAIM-2</a>`);
+    expect(row(h(EntryLinks, { of: ["CLAIM-1", ROWS[1]] }))).toBe(`${ICE}, <a href="#/doc/CLAIM-2">CLAIM-2</a>`);
   });
 
   it("refuses what it can't show, and says what it has", () => {
@@ -100,6 +100,10 @@ describe("the entry a page is about", () => {
     expect(show(() => h(Fields, { in: "header", className: "mine" }, (f) => f.name))).toBe('<div class="mine">status</div>');
     expect(show(() => h(Relations, { only: "venue", className: "mine" }))).toBe("");
     expect(show(() => h(Backlinks))).toBe('<ul><li><span class="rel">cites</span><a href="#/doc/ADR-1">ADR-1</a></li></ul>');
+  });
+
+  it("gives each value by its field's name, one views.yaml hides included", () => {
+    expect(show(() => { const { status, year, secret, venue } = useEntry().values; return [status, year, secret, venue === undefined].join(); })).toBe("Read,2001,1,true");
   });
 
   it("gives way to a row inside it", () => {

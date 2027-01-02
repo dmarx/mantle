@@ -44,7 +44,10 @@ only of imports.
    `.jsx`. It fails on a variable, an export, or a part of mantle's that isn't
    there, and on an attribute spelled as HTML spells it (`class`), which React
    drops. It names the line. A copy of one of mantle's pages that reads a query,
-   a passage or an image is refused too, since such a page can't. A file mantle writes is checked as it is
+   a passage or an image is refused too, since such a page can't. So is one that
+   names a field or a relation the record lacks: the types it is checked with are
+   made from the record (`names` in `data/manifest.json`). On a page of the record's own a
+   field is a query's column, which isn't known here. A file mantle writes is checked as it is
    published.
 4. **Nothing else it says counts.** nucleation's ice animation works, and the
    checker has seven complaints about it, all about types nobody wrote. An
@@ -82,7 +85,7 @@ a copy:
 - Not checked: an `.mdx` template, which MDX compiles, and what only it
   imports (nucleation's maps, for now); the columns of a query's row; a name
   passed through a component's own untyped props (so a part of a page is better
-  asking the hook itself); and the record's own field and relation names,
-  which still warn in the console. Types made from `luria.yaml` could check those.
+  asking the hook itself); and a field or relation named by a variable, which
+  still warns in the console.
 - A breaking change in mantle fails the build of a site whose templates it
   breaks, and the site published before stays up.
