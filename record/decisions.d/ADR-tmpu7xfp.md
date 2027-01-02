@@ -92,6 +92,12 @@ same content in all three.
   it; the way back is to compare the two files, or stop naming it.
 - Search and Browse load React, about 70 KB gzipped once a visit. Browse
   loaded none before.
+- Each template is a file, fetched when it is first shown, and a deploy that
+  changes one removes the old. So a page opened before a deploy may ask for a
+  file that has gone. It then finds that the site was published again and
+  loads it again, once (`src/redeployed.js`): a tab that did so never does
+  again until a page is shown, so no host can keep it loading. A reader in a
+  conversation is told instead.
 - Lists, term indexes, terms, graph views, manuscripts, their chapters, a
   front page that is a file and the conversation are templates too. So is the
   header. What stays in `src/` is what no page is made of: `index.html` and
