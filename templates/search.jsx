@@ -2,7 +2,7 @@
 // The search page (#/search…). To change it, copy this file into your repository and name the copy in
 // views.yaml, `templates: {search: PATH}`. It imports only "mantle" and React, so the copy works as it is.
 //
-// useSearch() gives:
+// It is given, as props:
 //   state    the search shown: {q, engine, like, near, hops, boost, filters, page}
 //   asked    the same, as last asked for: ahead of `state` while the next results are being found
 //   filters  the menus views.yaml's `search.filters` names: [{field, label, values: [{value, label, n}], picked}]
@@ -13,12 +13,11 @@
 //   href(patch), similar(code)        the addresses of other searches
 // The page stays up from one search to the next, so a menu being ticked stays open.
 import { useEffect, useRef, useState } from "react";
-import { Doc, useSearch } from "mantle";
+import { Doc } from "mantle";
 
 const FIND_FROM = 12; // a menu longer than this has a box to narrow it by
 
-function Filter({ field, label, values, picked }) {
-  const { pick } = useSearch();
+function Filter({ field, label, values, picked, pick }) {
   const menu = useRef(null);
   const [find, setFind] = useState("");
   // A click anywhere else closes a menu, as it does a select.
@@ -55,11 +54,10 @@ function Filter({ field, label, values, picked }) {
   );
 }
 
-function Options() {
-  const { state, asked, filters, go, href } = useSearch();
+function Options({ state, asked, filters, go, href, pick }) {
   return (
     <div className="options">
-      {filters.map((f) => <Filter key={f.field} {...f} />)}
+      {filters.map((f) => <Filter key={f.field} {...f} pick={pick} />)}
       {state.engine === "blink8m" && (
         <label title="A document gains 0.3 × the score of its best-scoring linked document">
           <input type="checkbox" checked={asked.boost} onChange={(e) => go({ boost: e.target.checked })} /> Lift by links
@@ -83,8 +81,7 @@ const prompt = ({ near, hops, engine }) =>
       : engine === "hybrid" ? "Type a query above: documents are ranked by meaning (Blink8M) and by keyword (BM25), and the two rankings merged."
         : "Type a query above: Blink8M matches it by meaning against every section of the record.";
 
-function Pages() {
-  const { state: { page }, answer: { total, pages }, href } = useSearch();
+function Pages({ state: { page }, answer: { total, pages }, href }) {
   return (
     <nav className="pages" aria-label="Pages">
       {page > 1 && <a href={href({ page: page - 1 })} rel="prev">Previous</a>}
@@ -94,13 +91,12 @@ function Pages() {
   );
 }
 
-function Results() {
-  const { state, answer, talk, similar } = useSearch();
+function Results({ state, answer, talk, similar, href }) {
   const fused = state.engine === "hybrid" && !state.like;
   return (
     <>
       {talk && <p><a href={talk}>Ask the record this</a>, for an answer written from its documents</p>}
-      <Pages />
+      <Pages {...{ state, answer, href }} />
       {answer.why && <p>{answer.why}</p>}
       <ol className="results" start={answer.first}>
         {answer.results.map(({ code, title, score }) => (
@@ -111,20 +107,20 @@ function Results() {
           </li>
         ))}
       </ol>
-      <Pages />
+      <Pages {...{ state, answer, href }} />
       <p className="cost">{answer.ms.toFixed(0)} ms; {(answer.bytes / 1e3).toFixed(1)} KB fetched for this page</p>
     </>
   );
 }
 
-export default function Search() {
-  const { state, answer, title } = useSearch();
+export default function Search(search) {
+  const { state, answer, title } = search;
   return (
     <>
       <h1>{!answer ? "Search" : !state.like ? `Results for “${state.q}”`
         : <>Similar to <Doc code={state.like} />{title && <> <span className="doc-title">{title}</span></>}</>}</h1>
-      <Options />
-      {answer ? <Results /> : <p>{prompt(state)}</p>}
+      <Options {...search} />
+      {answer ? <Results {...search} /> : <p>{prompt(state)}</p>}
     </>
   );
 }

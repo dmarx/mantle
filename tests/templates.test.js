@@ -7,17 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { SHIPPED, buildTemplates, buildSurface, loadTemplates, templatesOf, toMarkdown } from "../scripts/templates.mjs";
-import { outputs, pages } from "../scripts/publish.mjs";
+import { outputs, pages, templated } from "../scripts/publish.mjs";
 import { JSDOM } from "jsdom";
 
-const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows, useTerm } from "mantle"
+const PAGE = `import { Doc, Image, Markdown, Passage, Table, useRows } from "mantle"
 import { Beat } from "./beat.jsx"
 
 <Beat />
 
 <Passage code="SEC-001" level={1} />
 
-A *term*: {useTerm().label}. [The notes](../notes/a.md), [works](#/page/works).
+A *term*: {props.term.label}. [The notes](../notes/a.md), [works](#/page/works).
+As CLAIM-1 says, not ISO-8601.
 
 ![A crystal](../static/ice.png)
 
@@ -49,6 +50,8 @@ beforeAll(() => {
   writeFileSync(join(root, "templates/beat.jsx"), BEAT);
   writeFileSync(join(root, "templates/broken.mdx"), 'import { useRows } from "mantle"\n\n{useRows(globalThis.document && globalThis.late ? "late" : "counts").length}');
   writeFileSync(join(root, "templates/column.mdx"), 'import { Table, useRows } from "mantle"\n\n<Table rows={useRows("counts")} columns={[{ header: "x", value: "nope" }]} />');
+  writeFileSync(join(root, "templates/field.mdx"), "# {props.term.lable}");
+  writeFileSync(join(root, "templates/part.mdx"), "<Nowhere />");
   writeFileSync(join(root, "templates/asks.mdx"), 'import { useRows } from "mantle"\n\n{useRows("nowhere").length}');
   writeFileSync(join(root, "templates/lists.mdx"), 'import { useRows } from "mantle"\n\n{useRows("listed").length}');
 });
@@ -66,7 +69,7 @@ const con = (asked = []) => ({
 });
 const publication = async (bound) => {
   const p = { ...PUBLICATION, ...bound };
-  return { ...p, render: await loadTemplates(p, root) };
+  return { ...p, render: await loadTemplates(p, root, ["CLAIM", "SEC"]) };
 };
 
 describe("a template written as markdown", () => {
@@ -104,6 +107,14 @@ describe("what a template asks for and can't have is refused by name", () => {
   it("names a query views.yaml does not define", () => expect(laid("templates/asks.mdx")).rejects.toThrow("`nowhere`, which views.yaml does not define"));
   it("names a query that gives no rows", () => expect(laid("templates/lists.mdx")).rejects.toThrow("selects `documents`"));
   it("names a column the query lacks", () => expect(laid("templates/column.mdx")).rejects.toThrow("shows `nope`, which the query does not return; it returns scheme, code, title"));
+  it("names a field of the term that there isn't, and a component, with the file", async () => {
+    await expect(publication({ pages: [{ template: "templates/field.mdx" }] }).then((p) => templated(con(), p, { template: "templates/field.mdx", term: TERM }))).rejects.toThrow("templates/field.mdx: `term.lable` is no field of term, which has value, label");
+    await expect(laid("templates/part.mdx")).rejects.toThrow("templates/part.mdx: Expected component `Nowhere` to be defined");
+  });
+  it("links the bare codes of its own prose, and only the record's", async () => {
+    const { text } = templated(con(), await publication({ pages: [{ template: "templates/page.mdx" }] }), { template: "templates/page.mdx", output: "docs/x.md", term: TERM });
+    expect(text).toContain("As [CLAIM-1](../record/claims.d/CLAIM-1.md) says, not ISO-8601.");
+  });
   it("names a passage that is no document, and an image outside the repository", () => {
     const { surface } = buildSurface({ template: "templates/x.mdx", source: { passage: () => null, linked: (t) => t } });
     expect(() => surface.passage("SEC-9")).toThrow("SEC-9, which is no document");
@@ -129,7 +140,7 @@ describe("a template in the browser", () => {
     vi.stubGlobal("window", window);
     ({ shower } = await import("../src/safe-html.js"));
     const out = join(root, "site");
-    await buildTemplates({ templates: ["templates/page.mdx", "templates/broken.mdx"], root }, out);
+    await buildTemplates({ templates: ["templates/page.mdx", "templates/broken.mdx"], root, schemes: ["CLAIM", "SEC"] }, out);
     ({ mount } = await import(/* @vite-ignore */ pathToFileURL(join(out, "templates.js")).href));
     [{ read }] = pages(con(), await publication({ pages: [{ name: "map", template: "templates/page.mdx", terms: [TERM] }] }));
   });
@@ -166,7 +177,7 @@ describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
   const built = (out) => Object.fromEntries(readdirSync(out).map((f) => [f, readFileSync(join(out, f), "utf8")]));
 
   it("work from a site's own repository, copied as they are", async () => {
-    expect(Object.keys(SHIPPED)).toEqual(["browse", "search"]);
+    expect(Object.keys(SHIPPED)).toEqual(["browse", "docs", "document", "search"]);
     const out = join(root, "copied");
     const site = {};
     for (const [name, path] of Object.entries(SHIPPED)) {
@@ -179,7 +190,7 @@ describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
   });
 
   it("are each replaced alone, and refused by name when the site's file is missing", async () => {
-    writeFileSync(join(root, "templates/browse.mdx"), 'import { useBrowse } from "mantle"\n\n# Only {useBrowse().kinds.length} kinds');
+    writeFileSync(join(root, "templates/browse.mdx"), '# Only {props.kinds.length} kinds');
     const out = join(root, "own");
     await buildTemplates({ site: { browse: "templates/browse.mdx" }, root }, out);
     const all = Object.values(built(out)).join();

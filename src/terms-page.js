@@ -5,7 +5,7 @@
 import { docLink, el, named } from "./dom.js";
 import { renderField } from "./core/markdown.js";
 import { showMarkdown } from "./safe-html.js";
-import { definitionQuery, termHref, termIndexNamed, termQuery, termsDefinedBy, withoutTitle } from "./core/terms.js";
+import { definitionQuery, termHref, termIndexNamed, termQuery, withoutTitle } from "./core/terms.js";
 import { cellValues } from "./core/view.js";
 
 /** A document's values of a term-indexed field, each a link to its term's page. */
@@ -91,17 +91,4 @@ export async function renderTerm(db, state, manifest, dataURL) {
   } else if (term.blurb) meaning.push(el("p", { class: "blurb" }, term.blurb));
   const listed = el("h2", {}, `Filed under ${term.label}`);
   return { title: `${term.label} · ${index.title}`, nodes: [heading, up, ...meaning, listed, nav, table] };
-}
-
-/** On a document that defines terms (a sourced vocabulary's), links to their pages: [] for any other. */
-export function definedTerms(manifest, code) {
-  const terms = termsDefinedBy(manifest, code);
-  if (!terms.length) return [];
-  const p = el("p", { class: "defines" }, "Defines ");
-  terms.forEach((t, i) => {
-    if (i) p.append(", ");
-    p.append(el("a", { href: termHref(t), "data-term": t.value }, `${t.label}`), ` in ${t.title}`);
-  });
-  p.append(".");
-  return [p];
 }

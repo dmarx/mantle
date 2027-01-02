@@ -11,14 +11,17 @@ import { el } from "./dom.js";
 const viewer = once(() => import(new URL(__GRAPH_VIEWER__, location.href).href));
 const COLORS = ["paper", "ink", "muted", "rule", "accent", "link"];
 
-/** The section holding the graph of `doc`, or null when its scheme has none or too little is linked to it. */
-export function documentGraph(db, doc, links, manifest) {
+/** What `doc` is linked to, as its graph draws it: null when its scheme has none or too little is linked to it. */
+export function linkedTo(doc, links, manifest) {
   const graph = manifest.docGraph?.schemes[doc.scheme];
   if (!graph) return null;
   const titles = neighbours(doc.code, links, graph);
-  if (titles.size < graph.min_nodes) return null;
-  return graphOf(el("section", { class: "graph" }), db, { code: doc.code, title: doc.title, titles, graph, manifest });
+  return titles.size < graph.min_nodes ? null : { graph, titles };
 }
+
+/** Fills `section` with the graph of `doc` and what it is `linked` to; `gone` is called if it can't be drawn. */
+export const documentGraph = (section, db, doc, linked, manifest, gone) =>
+  graphOf(section, db, { code: doc.code, title: doc.title, ...linked, manifest, gone });
 
 /**
  * `article` beside the graph of the documents `article` links, or on its own where `graph` is none or it links too few.
@@ -48,7 +51,7 @@ export function besideCited(start, article, graph, manifest) {
 }
 
 /** Fills `section` with the graph of `titles`, around the document `code` when there is one; returns `section`. */
-function graphOf(section, db, { code, title, titles, graph, manifest }) {
+function graphOf(section, db, { code, title, titles, graph, manifest, gone = () => section.remove() }) {
   const own = code ? 1 : 0; // the document itself is drawn and not counted
   const kind = code ? "linked" : "cited";
   const drawing = el("strata-g-graph", {
@@ -118,7 +121,7 @@ function graphOf(section, db, { code, title, titles, graph, manifest }) {
   }).catch((error) => {
     // The lists beside it say what it would have shown, so the page goes on without it.
     console.warn(`the graph of ${code ?? "what this page cites"} was not drawn: ${error?.message ?? error}`);
-    section.remove();
+    gone();
   });
   return section;
 }

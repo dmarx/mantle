@@ -1,0 +1,41 @@
+// src/core/document.js
+// What a document's page is given to show (templates/document.jsx says what each part is), from its row, its
+// links and the site's manifest.
+import { groupLinks } from "./links.js";
+import { parseSearch, searchHref } from "./search-route.js";
+import { termHref, termsDefinedBy } from "./terms.js";
+import { docLayout, listHref, sourceHref } from "./view.js";
+
+/** The view listing a scheme's documents, and its address; null when the site lists none. */
+export function kindOf(scheme, manifest) {
+  const view = manifest.views.find((v) => v.scheme === scheme);
+  return view ? { title: view.title, href: listHref({ view: view.name, sort: "number", dir: "asc", page: 1, filter: null }) } : null;
+}
+
+const linked = ({ other, other_title }) => ({ code: other, title: other_title });
+
+/** `citations` is where manuscripts cite it, null where the site has none; `citationsFailed`, that it couldn't be fetched. */
+export function documentOf(doc, links, manifest, { citations = null, citationsFailed = false, search = false } = {}) {
+  const { code, title, scheme, path } = doc;
+  // Which fields go where is the site's views.yaml (ADR-017).
+  const layout = docLayout(manifest.views.find((v) => v.scheme === scheme), JSON.parse(doc.frontmatter), scheme);
+  const field = ([name, value]) => ({ name, value, label: manifest.labels?.[scheme]?.[name] ?? name.replaceAll("_", " ") });
+  // Each link under how it reads from here (links.js). One with no declared converse has no name read
+  // backwards, so it is listed as linking here.
+  const { named, unnamed } = groupLinks(links);
+  const to = (more) => searchHref(parseSearch("#/search"), { like: code, ...more });
+  const source = sourceHref(path, manifest);
+  return {
+    code, title, scheme,
+    kind: kindOf(scheme, manifest),
+    source: source && { href: source, label: manifest.repository.label, path },
+    header: layout.header.map(field),
+    facts: layout.facts.map(field),
+    relations: named.map(({ reading, label, links: group }) => ({ reading, label, links: group.map(linked) })),
+    linkedFrom: unnamed.map((l) => ({ relation: l.relation, ...linked(l) })),
+    defines: termsDefinedBy(manifest, code).map((t) => ({ value: t.value, label: t.label, index: t.title, href: termHref(t) })),
+    citations, citationsFailed,
+    similar: search ? { all: to(), linked: to({ near: code }) } : null,
+    docsHome: manifest.docs?.home === code,
+  };
+}

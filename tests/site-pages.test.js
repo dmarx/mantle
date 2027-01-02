@@ -1,12 +1,16 @@
 // tests/site-pages.test.js
 // @vitest-environment jsdom
 // The pages every site has, as mantle ships them (templates/, ADR-tmpu7xfp): what search shows for an answer, and that it
-// stays itself from one search to the next, so a menu being ticked keeps its place; and what Browse lists.
+// stays itself from one search to the next, so a menu being ticked keeps its place; what Browse lists; and
+// what a document's page says and places.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import Browse from "../templates/browse.jsx";
+import Docs from "../templates/docs.jsx";
+import Document from "../templates/document.jsx";
 import Search from "../templates/search.jsx";
 import { sitePage } from "../src/site-page.jsx";
 import { browseOf } from "../src/core/browse.js";
+import { documentOf } from "../src/core/document.js";
 import { parseSearch } from "../src/core/search-route.js";
 
 const { node, leave, show } = sitePage("search", Search, { show: {} });
@@ -138,8 +142,65 @@ describe("Browse", () => {
     page.show(browseOf({ views: [] }));
     expect(text("h1, h2")).toEqual(["Browse"]);
   });
+});
 
-  it("refuses another page's hook by name", () => {
-    expect(() => sitePage("browse", Search, { show: {} }).show(browseOf({ views: [] }))).toThrow("useSearch() is for the search page's template");
+describe("a document's page", () => {
+  const MANIFEST = {
+    views: [{ name: "LIT", scheme: "LIT", title: "Literature", document: { header: ["status"], hide: ["secret"] } }],
+    terms: [{ field: "tags", title: "Topics", values: [{ value: "ice", label: "Ice", code: "LIT-1" }] }],
+    labels: { LIT: { year: "Year" } }, docs: { scheme: "DOC", home: "DOC-1" },
+    repository: { label: "GitHub", source: "https://git.example/" },
+  };
+  const DOC = { code: "LIT-1", title: "Ice", scheme: "LIT", path: "a b.md", frontmatter: JSON.stringify({ title: "Ice", status: "Read", year: 2001, secret: 1, primary_topic: null }) };
+  const LINKS = [{ relation: "extends", reading: "extends", label: "Extends", other: "LIT-2", other_title: "Snow" },
+    { relation: "extends", reading: "extended_by", label: "Extended by", other: "LIT-3", other_title: "" }, { relation: "cites", reading: null, other: "ADR-1", other_title: "Rule" }];
+  const CITED = [{ label: "Will", title: "One", mentions: 2, href: "#/manuscript/w/one" }];
+  let gone;
+  // The parts mantle fills in, as what they were asked for.
+  const fill = { title: (n) => n.append("T"), body: (n) => n.append("B"), value: (n, f) => n.append(`${f.name}=${f.value}`),
+    name: (n, x) => n.append(x.label), graph: (n, fail) => { n.append("G"); gone = fail; } };
+  const given = (more = {}, doc = DOC) => ({ ...documentOf(doc, LINKS, MANIFEST, { citations: CITED, search: true, ...more }), graph: true, fill });
+  const page = sitePage("document", Document, { show: {} });
+  const docs = sitePage("docs", Docs, { show: {} });
+  afterEach(() => { page.leave(); docs.leave(); });
+  const text = (selector, { node } = page) => [...node.querySelectorAll(selector)].map((x) => x.textContent);
+
+  it("places its fields where the site's views put them, and its parts", () => {
+    page.show(given());
+    expect(text(".crumbs")).toEqual(["Literature / LIT-1status=ReadSource on GitHub"]);
+    expect(page.node.querySelector(".source-link").getAttribute("href")).toBe("https://git.example/a%20b.md");
+    expect([text("dt"), text("dd")]).toEqual([["scheme", "Year", "primary topic"], ["scheme=LIT", "year=2001", "primary_topic=null"]]);
+    expect([text("h1"), text(".body"), text(".graph")]).toEqual([["T"], ["B"], ["G"]]);
+    expect(text(".defines")).toEqual(["Defines Ice in Topics."]);
+  });
+
+  it("lists its links under how they read, and where it is cited", () => {
+    page.show(given());
+    expect(text("aside h2")).toEqual(["Relations (2)", "Linked from (1)", "Cited in (1)", "Explore"]);
+    expect(text("aside h3")).toEqual(["Extends", "Extended by"]);
+    expect(text("aside li")).toEqual(["LIT-2 Snow", "LIT-3", "citesADR-1 Rule", "WillOne ×2", "Similar documents", "Similar among its links"]);
+  });
+
+  it("says when its citations couldn't be fetched, and nothing of them where there are none", () => {
+    page.show(given({ citations: null, citationsFailed: true }));
+    expect(text("aside > p")).toEqual(["Where manuscripts cite it could not be fetched; reloading may help."]);
+    page.show(given({ citations: null, search: false }));
+    expect(text("aside > p, aside h2")).toEqual(["Relations (2)", "Linked from (1)"]);
+  });
+
+  it("drops a graph that can't be drawn, and makes its parts afresh for the next document", async () => {
+    page.show(given());
+    const was = page.node.querySelector(".body");
+    gone();
+    await expect.poll(() => text(".graph")).toEqual([]);
+    page.show(given());
+    expect([text(".graph"), text(".body"), page.node.querySelector(".body") === was]).toEqual([["G"], ["B"], false]);
+  });
+
+  it("is plainer in the docs, which their first page doesn't lead back to", () => {
+    docs.show(given());
+    expect([text(".crumbs", docs), text("h1", docs), text(".docs-page .body", docs)]).toEqual([["Docs / IceSource on GitHub"], ["Ice"], ["B"]]);
+    docs.show(given({}, { ...DOC, code: "DOC-1" }));
+    expect(text(".doc-head", docs)).toEqual(["Source on GitHubIce"]);
   });
 });

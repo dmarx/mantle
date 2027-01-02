@@ -5,34 +5,13 @@
 //
 // A surface is {term, rows(query), passage(code), href(target), doc(code), image(src), Text}:
 // src/template-page.jsx is the browser's, scripts/templates.mjs the build's.
-import { createContext, createElement, useContext } from "react";
+import { createElement } from "react";
+import { Surface, useSurface } from "./page.js";
 
-export const Surface = createContext(null);
-
-function useSurface() {
-  const surface = useContext(Surface);
-  if (!surface) throw new Error("a mantle component was rendered outside a page's template");
-  return surface;
-}
+export { Surface };
 
 /** The rows of a query views.yaml names, run when the site was built. */
 export const useRows = (query) => useSurface().rows(query);
-
-/** The vocabulary term a page per term is laid out for: {value, label, blurb, vocabulary, code}; null on any other page. */
-export const useTerm = () => useSurface().term;
-
-// What a page every site has is given to show (src/site-page.jsx); templates/ says what each gives.
-function usePage(name, hook) {
-  const { page } = useSurface();
-  if (page?.name !== name) throw new Error(`${hook}() is for the ${name} page's template`);
-  return page.given;
-}
-
-/** The search shown, and how to ask another: templates/search.jsx lists it all. */
-export const useSearch = () => usePage("search", "useSearch");
-
-/** Everything the site lists: templates/browse.jsx lists it all. */
-export const useBrowse = () => usePage("browse", "useBrowse");
 
 const written = (children) => [children].flat(Infinity).filter((c) => c !== null && c !== undefined && typeof c !== "boolean").join("");
 
@@ -85,3 +64,6 @@ export function Table({ rows, columns }) {
     </table>
   );
 }
+
+/** What MDX uses without an import: links, images and codes (MDX's `providerImportSource`). */
+export const useMDXComponents = () => ({ a: Link, img: Image, Doc });

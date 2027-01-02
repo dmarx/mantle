@@ -8,9 +8,9 @@ tags:
 date: '2027-01-01'
 summary: >-
   A page or a file can name a `template:`, an `.mdx` or `.jsx` file of the
-  record's repository, in place of a root passage. Its queries return rows,
-  its passages stay entries of the record, and the template says how they
-  look and can import its own components. The same template is the page in
+  record's repository, in place of a root passage. It is given its
+  data as props and its queries' rows, holds its own prose as markdown, and
+  can import its own components. The same template is the page in
   the browser and the markdown written into the record. React is mantle's
   component model from here, adopted page by page. Rejected: MDX for the
   record's own entries, Markdoc, a renderer of our own, Preact, a framework
@@ -33,8 +33,8 @@ sanitized, so a front page with an animated banner had no way in.
 
 [ADR-026](ADR-026.md) lists "Jinja, or any template language" among its alternatives, and
 cites [ADR-010](ADR-010.md) for it. What [ADR-010](ADR-010.md) rejected was keeping luria's Jinja views.
-Its complaint, that a template mixes the selection with the prose, is one
-this decision answers rather than overrides: see point 2. The owner asked
+Its complaint was that a template mixes the selection with the prose. Here the
+selection stays in `views.yaml`: see point 2. The owner asked
 for templates to be revisited, for page customization that serves more than
 nucleation, and against bespoke tooling.
 
@@ -44,14 +44,18 @@ nucleation, and against bespoke tooling.
    name a `root`. `each:` works as it does for a composition, and a file's
    layout is `template`. Compositions stay, and a site without templates
    downloads nothing new.
-2. **Three things, in three places.** Queries select: a `sql` query with no
-   `layout` returns rows. Passages hold the prose, as entries that can be
-   cited and superseded. The template arranges the two, and holds no prose
-   that matters beyond its page.
-3. **A template imports what it uses** from `"mantle"`: `useRows`, `useTerm`,
-   `Passage`, `Doc`, `Markdown`, `Table` and `Image`. Anything else it
-   imports from files beside it. Nothing is injected, so a misspelled name
-   stops the build.
+2. **Queries select; the page says the rest.** A `sql` query with no `layout`
+   returns rows. The page's headings and prose are markdown in the template,
+   where someone editing the page will look for them. Text that other entries
+   cite stays an entry, which `Passage` shows.
+3. **A template is ordinary MDX and React.** What its page is about arrives as
+   props (`{props.term.label}`). `"mantle"` exports only what those two can't
+   know: `useRows` for a query's rows, `Doc` for a link to an entry, `Markdown`
+   for text the record holds, `Passage`, `Table` and `Image`. A bare code in a
+   template's prose is a link, as it is in the record (a remark plugin), and
+   MDX's own `providerImportSource` says what a link and an image become.
+   A name added here has to do what a prop or plain MDX can't. A misspelled
+   component, query or field of the term stops the build and names the file.
 4. **The template is rendered once at build time, and what it asked for is
    what its page is sent.** Nothing is declared twice. A page that asks in
    the browser for what it did not ask for then is refused by name. A page's
@@ -89,6 +93,10 @@ script stays at 146 KB. The largest line map renders in about 0.3 s.
 
 ## Alternatives considered
 
+- **Hooks for a page's data, and prose kept in passages.** The first version.
+  The map of a line was an MDX file with no writing in it, its text in ten
+  entries, and an author had to learn mantle's names for what MDX already has.
+  MDX was chosen for its ergonomics, and that hid them.
 - **MDX for the record's entries.** In a sample of 2,950 of nucleation's,
   60% did not parse as MDX, mostly for HTML comments, and 9% still did not
   with those removed. Entries are also read on GitHub and by agents, as

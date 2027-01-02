@@ -2,14 +2,15 @@
 // The pages every site has, each a template in templates/ or a site's copy of one (ADR-tmpu7xfp). A template gets what
 // it shows from the hook named after its page; here is what stands behind each hook.
 import { useState } from "react";
-import { Image, Link, Surface } from "./components/index.jsx";
+import { Surface } from "./components/index.jsx";
 import { browserSurface } from "./browser-surface.jsx";
 import { emptyReason, parseSearch, searchHref, talkHref } from "./core/search-route.js";
+import { DocumentPage } from "./document-nodes.jsx";
 import { reactRoot } from "./react-root.jsx";
 
 const PER_PAGE = 10;
 
-/** useSearch's value, over what main.js found: {state, filters, answer (search.js's, or null), title, talk}. */
+/** The search page's props, from what main.js found: {state, filters, answer (search.js's, or null), title, talk}. */
 function Search({ value: { state, filters, answer, title, talk }, children }) {
   // A second tick adds to the first, however long that one's search takes: to what was asked, not what is shown.
   const [asked, setAsked] = useState(state);
@@ -37,21 +38,26 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
   });
 }
 
-const BEHIND = { search: Search, browse: ({ value, children }) => children(value) };
+const Given = ({ value, children }) => children(value);
+const BEHIND = { search: Search, browse: Given, document: DocumentPage, docs: DocumentPage };
 
-/** The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`. */
+/**
+ * The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`.
+ * One search after another is the same page, moved on; any other page is made afresh each time.
+ */
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
   const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
   const Behind = BEHIND[name];
   let root = null;
+  let shown = 0;
   return {
     node,
     show(value) {
       root ??= reactRoot(node);
       root.show(
-        <Behind value={value}>
-          {(given) => <Surface value={{ ...surface, page: { name, given } }}><Template components={{ a: Link, img: Image }} /></Surface>}
+        <Behind key={name === "search" ? name : (shown += 1)} value={value}>
+          {(given) => <Surface value={surface}><Template {...given} /></Surface>}
         </Behind>);
     },
     leave() { root?.leave(); root = null; },
