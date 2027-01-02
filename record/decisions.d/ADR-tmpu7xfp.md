@@ -10,8 +10,8 @@ summary: >-
   Each page every site has is a template in mantle's `templates/`, written
   against the same `"mantle"` module a site's own templates use. A site
   changes one by copying the file into its repository and naming the copy in
-  `views.yaml` (`templates: {search: PATH}`). What a page shows
-  is its template's props, and those are the contract. Search and Browse are
+  `views.yaml` (`templates: {search: PATH}`). What a page shows comes from one
+  hook named after it, and that hook is the contract. Search and Browse are
   the first two. Rejected: an override interface beside built-in pages, slots
   and options, replacing by file name alone, and copying every template into
   every site.
@@ -42,10 +42,11 @@ their own way to be made, nothing says whether a template can do what they do.
 2. **A site changes a page by copying its file and naming the copy** in
    `views.yaml`: `templates: {search: templates/search.jsx}`. A page it
    doesn't name stays mantle's. A name mantle ships no template for is refused.
-3. **What a page shows is its template's props.** The comment at the top of
-   the shipped file lists them. Addresses come with it as `href`, so a template spells no route.
+3. **What a page shows comes from one hook named after it**: `useSearch()`,
+   `useBrowse()`. The comment at the top of the shipped file lists what it
+   gives. Addresses come with it as `href`, so a template spells no route.
    mantle finds the data; the template decides what is shown and how.
-4. **The props are the contract.** Adding to them is free. Taking away
+4. **The hook is the contract.** Adding to what one gives is free. Taking away
    or renaming breaks sites' copies, so it is a breaking change, and the
    changelog says so. What is inside mantle's own template is not promised.
 5. **These pages are made in the browser only**, from what the visitor asks
