@@ -1,7 +1,8 @@
 // src/template-html.jsx
 // A template as HTML text, for the build (scripts/templates.mjs).
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { Image, Link, Surface } from "./components/index.jsx";
+import { Image, Link } from "./components/index.tsx";
+import { Surface } from "./components/page.ts";
 import { HeaderPage } from "./header-page.jsx";
 
 export const toHtml = (Template, surface) =>

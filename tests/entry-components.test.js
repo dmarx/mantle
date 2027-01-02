@@ -1,11 +1,12 @@
 // tests/entry-components.test.js
 // @vitest-environment jsdom
-// The components a template shows an entry of the record with (src/components/entry.jsx): on a document's page,
+// The components a template shows an entry of the record with (src/components/entry.tsx): on a document's page,
 // in a list, and in a file mantle writes.
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Label, Relations, Source, Surface, Title, useEntry } from "../src/components/index.jsx";
+import { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Label, Relations, Markdown, Source, Title, Value, useEntry, useRow } from "../src/components/index.tsx";
+import { Surface } from "../src/components/page.ts";
 import { documentOf } from "../src/core/document.js";
 import { sitePage } from "../src/site-page.jsx";
 
@@ -37,6 +38,24 @@ describe("an entry in a row", () => {
     expect(() => row(h(Entries, { of: ROWS }, h(Title)))).toThrow("<Entries> takes a function that shows one row, as {(row) => …}");
     expect(() => row(h(Title))).toThrow("there is no entry here");
     expect(() => row(h(Entry))).toThrow("<Entry /> needs `of`");
+    expect(() => row(h(Entry, { of: "CLAIM-1" }, h(Title)))).toThrow("<Title /> has no title to show: the entry around it has only code");
+    expect(() => row(h(Entry, { of: ROWS[0] }, h(Source)))).toThrow("there is no Source here");
+    for (const Part of [Value, Label]) expect(() => row(h(Entry, { of: ROWS[0] }, h(Part, { of: { name: "status", value: "x" } })))).toThrow("for a query's row, use <Field name");
+    expect(() => row(h(Markdown, null, "see ", h("b", null, "this")))).toThrow("<Markdown> takes text, and was given an element");
+  });
+
+  it("goes in the element the template names, with its attributes, and in none where it names none", () => {
+    expect(row(h(Entry, { of: ROWS[0] }, h(Title, { as: "h2", className: "big" }), h(Field, { name: "status", as: "td" }), h(Field, { name: "n", title: "how many" })))).toBe('<h2 class="big">Ice</h2><td>Proposed</td><span title="how many">3</span>');
+    expect(row(h(Entry, { of: { title: null } }, h(Title, { as: "h2" })))).toBe("");
+    expect(row(h(Entries, { of: ["CLAIM-1"], as: "ol", className: "mine" }))).toBe(`<ol class="mine"><li>${ICE}</li></ol>`);
+  });
+
+  it("is data inside it by useRow(), where useEntry() is the page's", () => {
+    const N = () => useRow().n;
+    const Code = () => useEntry().code;
+    expect(row(h(Entry, { of: ROWS[0] }, h(N)))).toBe("3");
+    expect(() => row(h(Entry, { of: ROWS[0] }, h(Code)))).toThrow("useRow() gives the row");
+    expect(() => row(h(N))).toThrow("useRow() is for a component inside <Entry of={row}>");
   });
 });
 
@@ -76,6 +95,10 @@ describe("the entry a page is about", () => {
     expect(show(() => h(Fields, { in: "header" }, (f) => h(Label, { of: f })))).toBe("<span>status</span>");
     expect(show(() => h(Relations, { only: "extended_by" }))).toBe('<h3 data-reading="extended_by">Extended by</h3><ul><li><a href="#/doc/LIT-3">LIT-3</a></li></ul>');
     expect(show(() => h(Relations, { except: "extended_by" }, (r) => `${r.label}: ${r.links.length}`))).toBe("Extends: 1");
+    expect(show(() => [h(Fields, { key: 1, className: "mine", id: "f" }), h(Relations, { key: 2, only: "extends", as: "nav", className: "mine" }, (r) => r.label), h(Backlinks, { key: 3, className: "mine" }, (l) => l.code)])
+      .replace(/<dt>.*<.dd>/, "")).toBe('<dl class="mine" id="f"></dl><nav class="mine">Extends</nav><ul class="mine"><li>ADR-1</li></ul>');
+    expect(show(() => h(Fields, { in: "header", className: "mine" }, (f) => f.name))).toBe('<div class="mine">status</div>');
+    expect(show(() => h(Relations, { only: "venue", className: "mine" }))).toBe("");
     expect(show(() => h(Backlinks))).toBe('<ul><li><span class="rel">cites</span><a href="#/doc/ADR-1">ADR-1</a></li></ul>');
   });
 

@@ -30,6 +30,8 @@ export function parseTermRoute(path, query, manifest) {
   return { kind: "term", field, value: decodeURIComponent(m[2]), page: Number(raw) };
 }
 
+/** The address of a field's index or, with a `value`, of that term's page.
+ * @param {{field: string, value?: string, page?: number}} at */
 export function termHref({ field, value, page = 1 }) {
   const base = `#/terms/${encodeURIComponent(field)}`;
   if (value === undefined || value === null) return base;

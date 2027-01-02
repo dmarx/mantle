@@ -5,10 +5,11 @@
 //
 // It is written into the page when the site is built, so a reader sees it before anything loads, and React takes it
 // over from there. So it must say the same in both places: what depends on the browser goes in an effect, and the
-// record's own text (Markdown, Passage, useRows) isn't there yet.
+// record's own text (Markdown, Passage, useRows) isn't there yet. What a reader types before React has it is read from
+// the first form's inputs, so keep their names, `q` and `engine`.
 //
 // useHeader() gives:
-//   title        the site's
+//   title, home  the site's name, and the address of its front page
 //   links        its parts: [{part, label, href, title, current}]; `current` is the one the reader is in
 //   repository   {label, href}; null when views.yaml names none
 //   search       null on a site without search; otherwise
@@ -43,10 +44,10 @@ function Search() {
 }
 
 export default function Header() {
-  const { title, links, repository, search } = useHeader();
+  const { title, home, links, repository, search } = useHeader();
   return (
     <>
-      <a className="brand" href="#/">{title}</a>
+      <a className="brand" href={home}>{title}</a>
       <nav>
         {links.map((l) => <a key={l.part} href={l.href} data-part={l.part} title={l.title} aria-current={l.current ? "page" : undefined}>{l.label}</a>)}
         {repository && <a data-part="repository" href={repository.href} rel="noopener" target="_blank">{repository.label}</a>}

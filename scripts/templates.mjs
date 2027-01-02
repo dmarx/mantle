@@ -44,7 +44,7 @@ function options(templates, root, how) {
   return {
     absWorkingDir: MANTLE, bundle: true, format: "esm", jsx: "automatic", logLevel: "error",
     // One React, mantle's, whatever the repository has of its own.
-    alias: { mantle: join(MANTLE, "src/components/index.jsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
+    alias: { mantle: join(MANTLE, "src/components/index.tsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
     nodePaths: [join(MANTLE, "node_modules")],
     loader: { ".css": "text" }, // a style sheet a component imports is its text, to put in a <style>
     plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],

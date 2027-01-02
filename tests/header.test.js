@@ -5,7 +5,7 @@ import { renderToString } from "react-dom/server";
 import { createElement as h } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Header from "../templates/header.jsx";
-import { Markdown } from "../src/components/index.jsx";
+import { Markdown } from "../src/components/index.tsx";
 import { headerOf } from "../src/core/header.js";
 import { parseSearch } from "../src/core/search-route.js";
 import { HeaderPage, takeOver } from "../src/header-page.jsx";

@@ -48,7 +48,7 @@ async function open(context, url, ready, tally) {
   const heap = metrics.find((m) => m.name === "JSHeapUsedSize").value;
   const info = await page.evaluate(() => ({
     dom: document.getElementsByTagName("*").length,
-    pages: document.querySelector("#pages")?.textContent?.trim() ?? null,
+    pages: document.querySelector("nav.pages")?.textContent?.trim() ?? null,
   }));
   const ext = external.reduce((a, s) => a + s.bytes, 0);
   const local = tally ? tally.bytes - before : 0;

@@ -52,7 +52,7 @@ nucleation, and against bespoke tooling.
    record's entries ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)), and `useRows`, `useTerm`, `Passage`,
    `Doc`, `Markdown`, `Table` and `Image`. Anything else it imports from files
    beside it. Nothing is injected, so a misspelled name
-   stops the build.
+   stops the build ([ADR-tmpda44v](ADR-tmpda44v.md)).
 4. **The template is rendered once at build time, and what it asked for is
    what its page is sent.** Nothing is declared twice. A page that asks in
    the browser for what it did not ask for then is refused by name. A page's

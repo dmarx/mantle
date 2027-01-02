@@ -52,8 +52,8 @@ an opinionated templating API designed to integrate with luria".
    name the scheme doesn't declare is reported, with those it does.
 3. **Opinionated first, open second.** Each component has the markup mantle's
    own pages use. `Entries`, `Fields`, `Relations` and `Backlinks` take a
-   function that shows one item another way, and `useEntry()` gives the same as
-   data: fields in views.yaml's order ([ADR-017](ADR-017.md)), links grouped and
+   function that shows one item another way, and `useEntry()` gives a page's document as
+   data (`useRow()`, inside an entry, its row): fields in views.yaml's order ([ADR-017](ADR-017.md)), links grouped and
    addressed. A template never parses frontmatter or spells a route.
 4. **The page's own arrangement stays in its template**: headings, sections,
    what is beside what. mantle's shipped template is not privileged; it uses

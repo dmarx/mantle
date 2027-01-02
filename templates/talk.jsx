@@ -130,7 +130,7 @@ function Box() {
   };
   return (
     <form className="talk" onSubmit={submit}>
-      <textarea name="message" rows="2" placeholder="Ask the record something" aria-label="Your message" defaultValue={ask} ref={box} onKeyDown={enter} />
+      <textarea name="message" rows={2} placeholder="Ask the record something" aria-label="Your message" defaultValue={ask} ref={box} onKeyDown={enter} />
       <button disabled={!model?.available}>{running ? "Stop" : "Ask"}</button>
       <button type="button" className="quiet" hidden={!turns.length || running} onClick={() => { restart(); box.current.focus(); }}>Start over</button>
     </form>

@@ -1,8 +1,10 @@
 // src/site-page.jsx
+// @ts-check
 // The pages every site has, each a template in templates/ or a site's copy of one (ADR-tmpu7xfp). A template gets what
 // it shows from the hook named after its page; here is what stands behind each hook.
 import { useState, useSyncExternalStore } from "react";
-import { Image, Link, Surface } from "./components/index.jsx";
+import { Image, Link } from "./components/index.tsx";
+import { Surface } from "./components/page.ts";
 import { browserSurface } from "./browser-surface.jsx";
 import { emptyReason, parseSearch, searchHref, talkHref } from "./core/search-route.js";
 import { reactRoot } from "./react-root.jsx";
@@ -20,10 +22,13 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
     setAsked(next);
     location.hash = searchHref(next);
   };
-  return children({
+  /** @type {import("./components/types.ts").SearchPage} */
+  const given = {
     state, asked, title, go,
     filters: filters.filter((f) => f.values.length).map((f) => ({ ...f, picked: asked.filters[f.field] ?? [] })),
-    answer: answer && { total: answer.total, pages: answer.pages, ms: answer.ms, bytes: answer.bytes, why: emptyReason(state, answer),
+    answer: answer && { total: answer.total, page: state.page, pages: answer.pages,
+      previous: state.page > 1 ? searchHref(state, { page: state.page - 1 }) : null, next: state.page < answer.pages ? searchHref(state, { page: state.page + 1 }) : null,
+      ms: answer.ms, bytes: answer.bytes, why: emptyReason(state, answer),
       first: (state.page - 1) * PER_PAGE + 1, results: answer.results.map(([code, name, score]) => ({ code, title: name, score })) },
     talk: talk && state.q ? talkHref(state.q) : null,
     pick(field, values) {
@@ -34,13 +39,16 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
     },
     href: (patch) => searchHref(state, patch),
     similar: (code) => searchHref(parseSearch("#/search"), { like: code }),
-  });
+  };
+  return children(given);
 }
 
 /** useTalk's value, over a conversation (talk/conversation.js) that changes as it is answered. */
 function Talk({ value: { conversation, title, ask }, children }) {
   const { ask: send, stop, restart, writeAnyway } = conversation;
-  return children({ ...useSyncExternalStore(conversation.subscribe, conversation.get), title, ask, send, stop, restart, writeAnyway });
+  /** @type {import("./components/types.ts").TalkPage} */
+  const given = { ...useSyncExternalStore(conversation.subscribe, conversation.get), title, ask, send, stop, restart, writeAnyway };
+  return children(given);
 }
 
 const Given = ({ value, children }) => children(value);
@@ -52,7 +60,7 @@ const BEHIND = { search: Search, talk: Talk };
  */
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
-  const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
+  const surface = browserSurface(null, { base, show });
   const Behind = BEHIND[name] ?? Given;
   let root = null;
   let shown = 0;

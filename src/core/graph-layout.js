@@ -81,7 +81,7 @@ function lineBlock(view, line, heading, link) {
 
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-export function chainMarkdown(view, rows, { link, prose = same } = {}) {
+export function chainMarkdown(view, rows, { link = undefined, prose = same } = {}) {
   const lines = linesOf(rows);
   const count = `${lines.length} line${lines.length === 1 ? "" : "s"}`;
   const out = [`# ${view.title}`, "",
@@ -111,7 +111,7 @@ export function chainMarkdown(view, rows, { link, prose = same } = {}) {
   return out.join("\n").trimEnd() + "\n";
 }
 
-export function outlineMarkdown(view, rows, counts, { link, prose = same } = {}) {
+export function outlineMarkdown(view, rows, counts, { link = undefined, prose = same } = {}) {
   const out = [`# ${view.title}`, ""];
   if (view.blurb) out.push(prose(view.blurb), "");
   view.patterns.forEach((p, i) => {

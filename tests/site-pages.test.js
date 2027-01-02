@@ -202,7 +202,7 @@ describe("a document's page", () => {
   });
 
   it("is plainer in the docs, which their first page doesn't lead back to", () => {
-    docs.show(given());
+    docs.show({ ...given(), kind: { title: "Docs", href: "#/docs" } });
     expect([text(".crumbs", docs), text("h1", docs), text(".docs-page .body", docs)]).toEqual([["Docs / IceSource on GitHub"], ["Ice"], ["B"]]);
     docs.show(given({}, { ...DOC, code: "DOC-1" }));
     expect(text(".doc-head", docs)).toEqual(["Source on GitHubIce"]);

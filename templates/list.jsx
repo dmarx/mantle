@@ -5,7 +5,7 @@
 // Which columns and filters a list has is views.yaml's to say, and needs no copy.
 //
 // Each row is an entry, so inside <Entry of={row}> mantle's components are about it: <Field name="status"/> is a cell.
-// <Label of={column}/> is a column's name, which sorts by it, and <Pages/> leads to the rest of the list.
+// <Label of={column}/> is a column's name, which sorts by it, and <Pager/> leads to the rest of the list.
 //
 // useList() gives:
 //   title, scheme, blurb
@@ -14,17 +14,19 @@
 //   filters   [{field, label, values: [{value, label, blurb, n, href, picked}]}]
 //   columns   [{name, label, sort, sorted}]; `sort` is the address of the list sorted by it, or null, and `sorted`
 //             is "asc" or "desc" on the column the list is in the order of
-//   rows      [{code, title, scheme, fields: [{name, label, value}]}], a field per column
+//   go(href)  to another of these addresses, for a menu
+//   rows      [{code, title, scheme, kind, fields: [{name, label, value}]}], a field per column
 import { Fragment } from "react";
-import { Entry, Field, Label, Pages, useList } from "mantle";
+import { Entry, Field, Label, Pager, useList } from "mantle";
 
+/** @type {Record<string, "ascending" | "descending">} */
 const ORDER = { asc: "ascending", desc: "descending" };
 
 function Filter() {
-  const { all, filters } = useList();
+  const { all, filters, go } = useList();
   const picked = filters.flatMap((f) => f.values).find((v) => v.picked) ?? all;
   return (
-    <label>Show <select id="filter" aria-label="Filter" defaultValue={picked.href} onChange={(e) => { location.hash = e.target.value; }}>
+    <label>Show <select id="filter" aria-label="Filter" defaultValue={picked.href} onChange={(e) => go(e.target.value)}>
       <option value={all.href}>All ({all.n})</option>
       {filters.map((f) => (
         <optgroup key={f.field} label={f.label}>{f.values.map((v) => <option key={v.value} value={v.href}>{`${v.label} · ${v.n}`}</option>)}</optgroup>
@@ -60,7 +62,7 @@ export default function List() {
         {filters.length > 0 && <Filter />}
         <Legend />
       </div>
-      <Pages />
+      <Pager />
       <table>
         <thead><tr>{columns.map((c) => <th key={c.name} scope="col" aria-sort={c.sort ? ORDER[c.sorted] ?? "none" : undefined}><Label of={c} /></th>)}</tr></thead>
         <tbody>{rows.map((row) => (
