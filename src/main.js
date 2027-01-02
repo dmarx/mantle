@@ -45,7 +45,10 @@ function fail(why) {
   box.setAttribute("role", "alert");
   box.textContent = `This page could not be shown: ${main.dataset.reason}`;
 }
-window.addEventListener("error", (e) => fail(e.error ?? e.message));
+// A browser says so, as an error, when a ResizeObserver's answer waits for the next frame. Nothing failed: a template's
+// component that fits itself to its text sets it off.
+const waiting = (e) => !e.error && /^ResizeObserver loop/.test(e.message);
+window.addEventListener("error", (e) => { if (!waiting(e)) fail(e.error ?? e.message); });
 window.addEventListener("unhandledrejection", (e) => fail(e.reason));
 
 // `?data=data10` reads another data directory (the scale test's copies).
@@ -272,6 +275,7 @@ async function hovers(site, mine) {
 function route() {
   const mine = generation + 1; // render() takes this number first thing
   render().catch(async (error) => {
+    if (mine === generation) header.searching(false); // it says so only while a search is being run
     const replaced = mine === generation && await redeployed();
     if (mine !== generation) console.warn(`a page left before it finished failed: ${error?.message ?? error}`);
     else if (replaced && talking?.get().turns.length) fail("the site has been updated since you opened it. Reloading shows the page and ends your conversation; go back to keep it.");

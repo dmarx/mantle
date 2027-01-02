@@ -42,8 +42,7 @@ nucleation, and against bespoke tooling.
 
 1. **A page or a file names a `template:`** in `views.yaml`, where it would
    name a `root`. `each:` works as it does for a composition, and a file's
-   layout is `template`. Compositions stay, and a site without templates
-   downloads nothing new.
+   layout is `template`. Compositions stay.
 2. **Three things, in three places.** Queries select: a `sql` query with no
    `layout` returns rows. Passages hold the prose, as entries that can be
    cited and superseded. The template arranges the two, and holds no prose

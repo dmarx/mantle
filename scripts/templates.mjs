@@ -19,7 +19,7 @@ const MANTLE = fileURLToPath(new URL("..", import.meta.url));
 
 /** `value`, where asking for a field it lacks is an error: a misspelled one would show as nothing. */
 const strict = (value, name) => value && new Proxy(value, { get(target, key) {
-  if (typeof key === "string" && !(key in target)) throw new Error(`\`${name}.${key}\` is no field of ${name}, which has ${Object.keys(target).join(", ")}`);
+  if (typeof key === "string" && key !== "toJSON" && !(key in target)) throw new Error(`\`${name}.${key}\` is no field of ${name}, which has ${Object.keys(target).join(", ")}`);
   return target[key];
 } });
 
@@ -43,12 +43,26 @@ function options(templates, root, how) {
   for (const t of templates) if (!existsSync(join(root, t))) throw new Error(`views.yaml names the template ${t}, which is no file of the repository`);
   return {
     absWorkingDir: MANTLE, bundle: true, format: "esm", jsx: "automatic", logLevel: "error",
+    tsconfigRaw: {}, // a tsconfig.json of the repository is about its own code, and would change how JSX is read here
     // One React, mantle's, whatever the repository has of its own.
     alias: { mantle: join(MANTLE, "src/components/index.tsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
     nodePaths: [join(MANTLE, "node_modules")],
     loader: { ".css": "text" }, // a style sheet a component imports is its text, to put in a <style>
     plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
   };
+}
+
+/** Which of `names`, exports of `"mantle"`, the template at `path` uses, itself or in what it uses of the files it imports. */
+export async function usedOf(path, root, names) {
+  const { alias, plugins, ...how } = options([], root, () => "");
+  // Each of them is a word of its own here, and a bundle keeps only what is used.
+  const marked = { name: "marked", setup(b) {
+    b.onResolve({ filter: /^mantle$/ }, () => ({ path: "mantle", namespace: "marked" }));
+    b.onLoad({ filter: /.*/, namespace: "marked" }, () => ({ resolveDir: MANTLE, contents:
+      `export * from ${JSON.stringify(alias.mantle)};\n${names.map((n) => `export const ${n} = ${JSON.stringify(`mantle:${n}`)};`).join("\n")}` }));
+  } };
+  const { outputFiles } = await build({ ...how, plugins: [marked, ...plugins], external: ["react", "react/*", "react-dom"], entryPoints: [resolve(root, path)], write: false, outdir: "build" });
+  return names.filter((n) => outputFiles[0].text.includes(`"mantle:${n}"`));
 }
 
 /**
@@ -128,7 +142,8 @@ const Text = (linked) => ({ children, inline, linked: done }) =>
  * `source` is scripts/publish.mjs's: {rows, entry, link, linked}, for the page or the file being written.
  */
 export function buildSurface({ template, term, source }) {
-  const read = { term: term ?? null, rows: {}, passages: {}, images: {} };
+  // A vocabulary's term has only some of what `Term` lists (src/components/types.ts), and a template may ask for any of it.
+  const read = { term: term ? { code: null, index: undefined, definition: undefined, ...term } : null, rows: {}, passages: {}, images: {} };
   const from = (target) => source.linked(`[](${target})`, template).slice(3, -1);
   const surface = {
     term: read.term,

@@ -72,7 +72,10 @@ async function open(data, vocabularies = {}, tables = {}) {
   for (const f of [...shards, ...graph]) db.registerFileBuffer(f, readFileSync(join(data, f)));
   con.query(`CREATE TABLE docs AS SELECT * FROM read_parquet([${shards.map((f) => `'${f}'`).join(", ")}])`);
   // The graph tables a chain's or an outline's SQL reads (graph_sql.py), as the page's graph route loads them.
-  for (const t of ["nodes", "edges", "vals"]) con.query(`CREATE TABLE ${t} AS SELECT * FROM 'graph.${t}.parquet'`);
+  // A publication that runs SQL has every field's values (make_data.write_values), where the graph's are only its own.
+  const values = existsSync(join(data, "values.parquet"));
+  if (values) db.registerFileBuffer("values.parquet", readFileSync(join(data, "values.parquet")));
+  for (const t of ["nodes", "edges", "vals"]) con.query(`CREATE TABLE ${t} AS SELECT * FROM '${t === "vals" && values ? "values" : `graph.${t}`}.parquet'`);
   // A bound journal's entries (make_data.write_journals), for a journal-book binding.
   if (existsSync(join(data, "journal.entries.parquet"))) {
     db.registerFileBuffer("journal.entries.parquet", readFileSync(join(data, "journal.entries.parquet")));

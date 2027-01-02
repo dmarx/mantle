@@ -42,7 +42,9 @@ only of imports.
 3. **The build checks a site's templates**, and the files they import, before
    it bundles them (`scripts/check-templates.mjs`). Templates stay plain
    `.jsx`. It fails on a variable, an export, or a part of mantle's that isn't
-   there, and names the line. A file mantle writes is checked as it is
+   there, and on an attribute spelled as HTML spells it (`class`), which React
+   drops. It names the line. A copy of one of mantle's pages that reads a query,
+   a passage or an image is refused too, since such a page can't. A file mantle writes is checked as it is
    published.
 4. **Nothing else it says counts.** nucleation's ice animation works, and the
    checker has seven complaints about it, all about types nobody wrote. An

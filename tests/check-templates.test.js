@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkTemplates, typeErrors } from "../scripts/check-templates.mjs";
+import { checkPages, checkTemplates, typeErrors } from "../scripts/check-templates.mjs";
 import { SHIPPED } from "../scripts/templates.mjs";
 
 let root;
@@ -33,6 +33,9 @@ describe("a name that isn't there stops the build", () => {
     ["what only mantle's own code uses", "document", "const { similar } = useEntry();", "const { similar, draw } = useEntry();", /'draw' does not exist/],
   ])("%s", (_, name, from, to, said) => expect(changed(name, from, to)).rejects.toThrow(said));
 
+  it.each([['<h1 class="a" />', "className"], ['<button onclick="x()" />', "onClick"], ['<label for="a" />', "htmlFor"], ['<svg stroke-width="2" class="a" />', "className"]])("an attribute as HTML spells it: %s", (tag, name) =>
+    expect(check(`export default () => ${tag};`)).rejects.toThrow(`Did you mean '${name}'`));
+
   it("a template with no default export", () => expect(check("export const Mine = () => null;")).rejects.toThrow("has no default export"));
 
   it("in a file a template imports, too", async () => {
@@ -40,6 +43,21 @@ describe("a name that isn't there stops the build", () => {
     await expect(check('import { Part } from "./part.jsx";\nexport default () => <Part />;\n')).rejects.toThrow("templates/part.jsx:2: Property 'totle'");
   });
 });
+
+describe("what a page every site has can't read", () => {
+  const own = (source, part = "") => { writeFileSync(join(root, "templates/part.jsx"), part); writeFileSync(join(root, "templates/mine.jsx"), source); return checkPages({ document: "templates/mine.jsx" }, root); };
+  const PART = 'import { Title, useRows } from "mantle";\nexport const Rows = () => useRows("q").length;\nexport const Name = () => <Title />;\n';
+
+  it("stops the build, used there or in what it uses of another file", async () => {
+    await expect(own('import { Image, Passage as P } from "mantle";\nexport default () => <><P code="A" /><Image src="a.png" /></>;')).rejects.toThrow("templates/mine.jsx, or a file it imports, uses <Passage> and <Image>, which are for a page or a file of your own");
+    await expect(own('import { Rows } from "./part.jsx";\nexport default () => <Rows />;', PART)).rejects.toThrow("uses useRows(), which is for");
+  });
+
+  it("is let be in a file shared with a page of the record's own, where this one doesn't use it", () => own('import { Name } from "./part.jsx";\nexport default () => <Name />;', PART).then(() => {}));
+});
+
+it("takes any element's attributes on the components that take `as`", () => check(`import { Entries, Field, Title } from "mantle";
+export default () => <><Entries as="ol" start={5} of={[]} /><Title as="a" href="x" target="_blank" /><Field name="n" as="td" colSpan={2} data-n="1" aria-label="n" /></>;`).then(() => {}));
 
 it("leaves working JavaScript alone, whatever its types", () => check(`import { useRef, useState } from "react";
 import { Entry, useRow } from "mantle";
