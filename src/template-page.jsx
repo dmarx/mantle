@@ -2,7 +2,7 @@
 // The pages that are templates, in the browser: those views.yaml names (ADR-tmpy9oim), from the rows, passages
 // and images the build found each reads, and those every site has (ADR-tmpu7xfp). Loaded with the first page that is
 // one; scripts/templates.mjs names the templates, a file each.
-import { Image, Link, Surface } from "./components/index.jsx";
+import { Surface } from "./components/index.jsx";
 import { browserSurface, found } from "./browser-surface.jsx";
 import { reactRoot } from "./react-root.jsx";
 import { sitePage } from "./site-page.jsx";
@@ -17,7 +17,7 @@ export async function mount(node, { template, data, base, show }) {
   const { default: Template } = await found(templates, template, "template")();
   const surface = browserSurface(data, { base, show });
   const root = reactRoot(node);
-  root.show(<Surface value={surface}><Template components={{ a: Link, img: Image }} /></Surface>);
+  root.show(<Surface value={surface}><Template term={data.term} /></Surface>);
   return root.leave;
 }
 

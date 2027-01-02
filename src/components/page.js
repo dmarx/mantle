@@ -9,10 +9,3 @@ export function useSurface() {
   if (!surface) throw new Error("a mantle component was rendered outside a page's template");
   return surface;
 }
-
-/** What a page every site has is given to show, if it is one of `names`; `hook` is what asked. */
-export function usePage(names, hook) {
-  const { page } = useSurface();
-  if (!names.includes(page?.name)) throw new Error(`${hook}() is for the ${names.join(" or ")} page's template`);
-  return page.given;
-}
