@@ -39,8 +39,9 @@ their own way to be made, nothing says whether a template can do what they do.
 1. **Each page every site has is one file in `templates/`**, named for the
    page. Nothing in it is special: it imports from `"mantle"` and React, and
    from nothing else, so a copy of it works in any repository as it is.
-2. **A site changes a page by copying its file and naming the copy** in
-   `views.yaml`: `templates: {search: templates/search.jsx}`. A page it
+2. **A site changes a page by naming a template of its own** in `views.yaml`:
+   `templates: {search: templates/search.jsx}`. It is built on mantle's
+   ([ADR-tmpvu5cr](ADR-tmpvu5cr.md)) or is a changed copy of it. A page the site
    doesn't name stays mantle's. A name mantle ships no template for is refused.
 3. **What a page shows comes from mantle's components and hooks.** Entries, and
    the text a page is for, are shown by components ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)). The

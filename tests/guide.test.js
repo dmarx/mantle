@@ -29,7 +29,7 @@ it("has examples the build takes", async () => {
   try {
     mkdirSync(join(root, "templates"));
     const pages = [...GUIDE.matchAll(/^ *```jsx\n([\s\S]*?)^ *```/gm)].map((m) => m[1]).filter((b) => b.includes("export default"));
-    expect(pages.length).toBe(3);
+    expect(pages.length).toBe(5);
     const files = pages.map((page, i) => { const file = `templates/${i}.jsx`; writeFileSync(join(root, file), page); return file; });
     await checkTemplates(files, root);
   } finally {
@@ -37,6 +37,8 @@ it("has examples the build takes", async () => {
   }
 });
 
-it("has the steps of its first example in the page it copies", () => {
-  expect(readFileSync(SHIPPED.document, "utf8")).toMatch(/<Fields \/>\n\s*<Body \/>\n/);
+it("names the sections of an entry's page", async () => {
+  const sections = [...readFileSync(SHIPPED.document, "utf8").matchAll(/^export function (\w+)/gm)].map((m) => m[1]);
+  expect(sections.filter((name) => !GUIDE.includes(`\`${name}\``))).toEqual([]);
+  expect(sections.length).toBe(5);
 });

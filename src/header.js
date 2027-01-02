@@ -47,11 +47,11 @@ export function headerState({ searcher, route, soon = () => {} }) {
     /** A search is being run, or (false) is not. */
     searching(on) { searching = on ? performance.now() : null; look(); if (on) setTimeout(look, 260); },
     /** The page shown: a document can be searched near, and stays picked from one document to the next. */
-    at(part, here) { change({ part, near: here.kind === "doc" ? { code: here.code, on: state.near?.on ?? false } : null }); },
+    at(part, here) { change({ part, nearby: here.kind === "doc" ? { code: here.code, on: state.nearby?.on ?? false } : null }); },
     // What the template asks.
     actions: {
       write: (q) => change({ q }),
-      within: (on) => change({ near: state.near && { ...state.near, on } }),
+      within: (on) => change({ nearby: state.nearby && { ...state.nearby, on } }),
       pick(engine) {
         const here = route();
         // On a search, another engine answers the same one; the box follows when its page is shown.
@@ -62,7 +62,7 @@ export function headerState({ searcher, route, soon = () => {} }) {
         const here = route();
         const from = here?.kind === "search" ? here.state : null;
         const base = from ? { ...from, like: null, near: null, page: 1 } : parseSearch("#/search");
-        location.hash = searchHref(base, { engine: state.engine, q: state.q.trim(), near: state.near?.on ? state.near.code : from?.near ?? null });
+        location.hash = searchHref(base, { engine: state.engine, q: state.q.trim(), near: state.nearby?.on ? state.nearby.code : from?.near ?? null });
       },
       focus() { focused = true; soon(); if (state.engine !== "bm25") preload(); look(); },
       blur() { focused = false; look(); },

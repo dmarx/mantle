@@ -1,7 +1,7 @@
 // templates/list.jsx
 // The list of one kind of entry (#/list/KIND). To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {list: PATH}`. It imports only "mantle" and React, so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/list" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // Which columns and filters a list has is views.yaml's to say, and needs no copy.
 //

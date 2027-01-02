@@ -2,6 +2,7 @@
 // @ts-check
 // What a scheme's list, a term index and a term's page are given (templates/list.jsx, terms.jsx and term.jsx say
 // what each part is): the rows from the engine, where each thing leads, and the cells this draws.
+import { valuesOf } from "./core/document.js";
 import { renderField } from "./core/markdown.js";
 import { definitionQuery, termHref, termIndexNamed, termQuery, withoutTitle } from "./core/terms.js";
 import { cellValues, listHref, listQuery, viewNamed } from "./core/view.js";
@@ -59,8 +60,8 @@ export async function listPage(db, state, manifest) {
       node.append(sort ? el("a", { href: sort, "data-sort": by }, label) : el("span", {}, label));
       nameNote(node.firstChild, manifest, "headers", view.scheme, name);
     } },
-    rows: rows.map((r) => ({
-      code: r.code, title: r.title, scheme: view.scheme, kind: view.title, fields: view.columns.map((c) => ({ name: c.name, label: c.label, value: r[c.name] })),
+    rows: rows.map((r) => ({ r, fields: view.columns.map((c) => ({ name: c.name, label: c.label, value: r[c.name] })) })).map(({ r, fields }) => ({
+      code: r.code, title: r.title, scheme: view.scheme, kind: view.title, fields, values: valuesOf(fields),
       draw: { value(node, { name }) {
         const { nodes, title } = cell(r, view.columns.find((c) => c.name === name));
         node.append(...[nodes()].flat());
@@ -104,8 +105,8 @@ export async function termPage(db, state, manifest, dataURL) {
         },
         summary: () => (r.summary ? html(r.summary, manifest) : []),
       };
-      return { code: r.code, title: r.title, scheme: r.scheme, kind: home?.title ?? r.scheme,
-        fields: Object.keys(shown).map((name) => ({ name, label: name, value: r[name] })),
+      const fields = Object.keys(shown).map((name) => ({ name, label: name, value: r[name] }));
+      return { code: r.code, title: r.title, scheme: r.scheme, kind: home?.title ?? r.scheme, fields, values: valuesOf(fields),
         draw: { value: (node, { name }) => node.append(...shown[name]()) } };
     }),
   };

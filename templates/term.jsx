@@ -1,7 +1,7 @@
 // templates/term.jsx
 // A term's page (#/terms/FIELD/TERM): what it means, then the entries carrying it, of every kind. To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {term: PATH}`. It imports only "mantle", so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/term" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useTerm() gives:
 //   label, value, blurb
@@ -11,11 +11,11 @@
 //
 // useList() gives the entries filed under it, as templates/list.jsx says: total, page, pages, previous, next, and
 //   rows         [{code, title, scheme, kind, fields}]; <Field/> shows a row's `status` and its `summary`
-import { Body, Doc, Entry, Field, Pager, useList, useTerm } from "mantle";
+import { Body, Entry, EntryLink, Field, Pager, useList, useTerm } from "mantle";
 
 const Row = ({ code, kind, title }) => (
   <tr data-code={code}>
-    <td className="code"><Doc code={code} /></td>
+    <td className="code"><EntryLink code={code} /></td>
     <td>{kind}</td>
     <td>{title}</td>
     <td><Field name="status" /></td>
@@ -28,7 +28,7 @@ export default function Term() {
   return (
     <>
       <h1>{label}{label.toLowerCase() !== value.toLowerCase() && <> <span className="code">{value}</span></>}</h1>
-      <p>A term of <a href={index.href}>{index.title}</a>{code && <>, defined by <Doc code={code} /></>}.</p>
+      <p>A term of <a href={index.href}>{index.title}</a>{code && <>, defined by <EntryLink code={code} /></>}.</p>
       {definition ? <Entry of={definition}><Body className="body definition" /></Entry> : blurb && <p className="blurb">{blurb}</p>}
       <h2>Filed under {label}</h2>
       <Pager />

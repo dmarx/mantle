@@ -158,11 +158,11 @@ async function renderSearch(state) {
   const [s, page] = await Promise.all([searcher(), sitePage.search()]);
   header.change({ q: state.q, engine: state.like ? "blink8m" : state.engine });
   const answer = state.q || state.like ? await s.search(searchOptions(state)) : null;
-  const title = state.like ? await s.title(state.like) : null;
+  const likeTitle = state.like ? await s.title(state.like) : null;
   if (answer) window.__mantle.last = { ms: answer.ms, bytes: answer.bytes, requests: answer.requests, stages: answer.stages };
   return { title: answer ? `${state.like ?? state.q} · ${state.like ? "Blink8M" : ENGINES[state.engine]}` : "Search",
     nodes: [page.node], leave: page.leave,
-    show: () => page.show({ state, filters: s.manifest.filters ?? [], answer, title, talk: Boolean(TALK) }) };
+    show: () => page.show({ state, filters: s.manifest.filters ?? [], answer, likeTitle, talk: Boolean(TALK) }) };
 }
 
 // The manifest is all the list of views needs; DuckDB starts the first

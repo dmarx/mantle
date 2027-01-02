@@ -2,7 +2,7 @@
 // A conversation with the record (#/talk), on a site whose views.yaml has `search.talk`. To change it, copy this file
 // into your repository and name the copy in views.yaml, `templates: {talk: PATH}`. It imports only "mantle" and React,
 // so the copy works as it is. The conversation outlives the page: a reader follows a citation and comes back to it.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/talk" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useTalk() gives:
 //   title     the record's
@@ -20,15 +20,15 @@
 //     closest            when what was read doesn't say: [{code, title}] that come closest; null otherwise
 //     unwritten, written   whether an answer could be written from them anyway, and that answer, as `answer` is
 import { Fragment, useEffect, useRef } from "react";
-import { Doc, useTalk } from "mantle";
+import { EntryLink, useTalk } from "mantle";
 
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const Named = ({ code, title }) => <><Doc code={code} />{title && <> <span className="doc-title">{title}</span></>}</>;
+const Named = ({ code, title }) => <><EntryLink code={code} />{title && <> <span className="doc-title">{title}</span></>}</>;
 
 const Written = ({ paragraphs }) => paragraphs.map((p, i) => (
   <p key={i}>{p.map((part, j) => {
     if (typeof part === "string") return part;
-    if (part.code) return <span key={j} className="cite">[<Doc code={part.code} />]</span>;
+    if (part.code) return <span key={j} className="cite">[<EntryLink code={part.code} />]</span>;
     return <span key={j} className="unknown" title="The model cited a source it wasn't given">[{part.unknown}]</span>;
   })}</p>
 ));

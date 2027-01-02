@@ -1,7 +1,7 @@
 // templates/browse.jsx
 // Browse (#/list): everything the site lists. To change it, copy this file into your repository and name the
 // copy in views.yaml, `templates: {browse: PATH}`. It imports only "mantle", so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/browse" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useBrowse() gives (each `href` the address of what it is beside):
 //   docs         whether the site keeps its documentation apart from its record

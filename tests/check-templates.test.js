@@ -13,6 +13,7 @@ import { SHIPPED } from "../scripts/templates.mjs";
 let root;
 beforeAll(() => { root = mkdtempSync(join(tmpdir(), "mantle-check-")); mkdirSync(join(root, "templates")); });
 afterAll(() => rmSync(root, { recursive: true, force: true }));
+const NAMES = ["code", "extends", "status", "title", "warrant"];
 const check = (source, name = "templates/mine.jsx") => { writeFileSync(join(root, name), source); return checkTemplates([name], root); };
 /** The shipped template `name` with one thing changed. */
 const changed = (name, from, to) => {
@@ -44,8 +45,23 @@ describe("a name that isn't there stops the build", () => {
   });
 });
 
+describe("the record's own names, in a copy of one of mantle's pages", () => {
+  const own = (source) => { writeFileSync(join(root, "templates/mine.jsx"), source); return checkTemplates([], root, { own: { list: "templates/mine.jsx" }, names: NAMES }); };
+  it.each([
+    ["a field", 'import { Field } from "mantle";\nexport default () => <Field name="statsu" />;', /mine\.jsx:2: Type '"statsu"'.*Did you mean '"status"'/],
+    ["a relation, in a list of them", 'import { Relations } from "mantle";\nexport default () => <Relations except={["extends", "nope"]} />;', /'"nope"' is not assignable/],
+    ["a value", 'import { useList } from "mantle";\nexport default () => useList().rows.map((r) => r.values.warant);', /'warant' does not exist on type 'FieldValues'. Did you mean 'warrant'/],
+  ])("stop the build where the record lacks them: %s", (_, source, said) => expect(own(source)).rejects.toThrow(said));
+
+  it("are let be where it has them, or where only the page can know", () => own(`import { Field, Relations, useEntry, useList } from "mantle";
+export default () => <><Field name="status" /><Relations only="extends" />{useEntry().values.warrant}{useList().columns.map((c) => <Field key={c.name} name={c.name} />)}</>;`).then(() => {}));
+
+  it("are not asked of a page of the record's own, whose fields are its queries' columns", () => check('import { Entry, Field, useRows } from "mantle";\nexport default () => <Entry of={useRows("q")[0]}><Field name="n" /></Entry>;').then(() => {}));
+});
+
 describe("what a page every site has can't read", () => {
   const own = (source, part = "") => { writeFileSync(join(root, "templates/part.jsx"), part); writeFileSync(join(root, "templates/mine.jsx"), source); return checkPages({ document: "templates/mine.jsx" }, root); };
+
   const PART = 'import { Title, useRows } from "mantle";\nexport const Rows = () => useRows("q").length;\nexport const Name = () => <Title />;\n';
 
   it("stops the build, used there or in what it uses of another file", async () => {

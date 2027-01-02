@@ -49,7 +49,7 @@ nucleation, and against bespoke tooling.
    that matters beyond its page.
 3. **A template imports what it uses** from `"mantle"`: components for the
    record's entries ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)), and `useRows`, `useTerm`, `Passage`,
-   `Doc`, `Markdown`, `Table` and `Image`. Anything else it imports from files
+   `EntryLink`, `Markdown`, `Table` and `Image`. Anything else it imports from files
    beside it. Nothing is injected, so a misspelled name
    stops the build ([ADR-tmpda44v](ADR-tmpda44v.md)).
 4. **The template is rendered once at build time, and what it asked for is

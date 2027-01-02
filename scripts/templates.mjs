@@ -39,6 +39,12 @@ const named = (templates, root, how) => ({
   },
 });
 
+// `mantle/pages/NAME`: the template mantle ships for a page, for one of a site's own to show, or to take a part of.
+const pagesOf = { name: "mantle-pages", setup(b) { b.onResolve({ filter: /^mantle\/pages\// }, ({ path }) => {
+  const name = path.slice("mantle/pages/".length);
+  return SHIPPED[name] ? { path: SHIPPED[name] } : { errors: [{ text: `mantle has no page ${name}; it has ${Object.keys(SHIPPED).join(", ")}` }] };
+}); } };
+
 function options(templates, root, how) {
   for (const t of templates) if (!existsSync(join(root, t))) throw new Error(`views.yaml names the template ${t}, which is no file of the repository`);
   return {
@@ -48,7 +54,7 @@ function options(templates, root, how) {
     alias: { mantle: join(MANTLE, "src/components/index.tsx"), react: join(MANTLE, "node_modules/react"), "react-dom": join(MANTLE, "node_modules/react-dom") },
     nodePaths: [join(MANTLE, "node_modules")],
     loader: { ".css": "text" }, // a style sheet a component imports is its text, to put in a <style>
-    plugins: [named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
+    plugins: [pagesOf, named(templates, root, how), mdx({ remarkPlugins: [remarkGfm] })],
   };
 }
 

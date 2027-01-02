@@ -1,7 +1,7 @@
 // templates/document.jsx
 // A document's page (#/doc/CODE). To change it, copy this file into your repository and name the copy in
 // views.yaml, `templates: {document: PATH}`. It imports only "mantle" and React, so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/document" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // It is made of mantle's components for an entry of the record, each about the document shown:
 //   <Title/>, <Body/>, <Graph/>, and <Source/>, a link to its file in the repository
@@ -28,7 +28,7 @@
 import { Fragment } from "react";
 import { Backlinks, Body, Fields, Graph, Relations, Source, Title, Value, useEntry } from "mantle";
 
-function Header() {
+export function Header() {
   const { code, scheme, kind } = useEntry();
   return (
     <header className="doc-head">
@@ -42,7 +42,7 @@ function Header() {
   );
 }
 
-function Defines() {
+export function Defines() {
   const { defines } = useEntry();
   if (!defines.length) return null;
   return (
@@ -52,7 +52,7 @@ function Defines() {
   );
 }
 
-function Links() {
+export function Links() {
   const { relations, linkedFrom } = useEntry();
   return (
     <>
@@ -68,7 +68,7 @@ function Links() {
   );
 }
 
-function CitedIn() {
+export function CitedIn() {
   const { citations, citationsFailed } = useEntry();
   if (citationsFailed) return <p className="none">Where manuscripts cite it could not be fetched; reloading may help.</p>;
   if (!citations) return null;
@@ -82,7 +82,7 @@ function CitedIn() {
   );
 }
 
-function Explore() {
+export function Explore() {
   const { similar } = useEntry();
   if (!similar) return null;
   return (

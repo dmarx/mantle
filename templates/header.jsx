@@ -2,7 +2,7 @@
 // The header above every page: the site's name, the parts of it, and the search box. To change it, copy this file into
 // your repository and name the copy in views.yaml, `templates: {header: PATH}`. It imports only "mantle", so the copy
 // works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/header" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // It is written into the page when the site is built, so a reader sees it before anything loads, and React takes it
 // over from there. So it must say the same in both places: what depends on the browser goes in an effect, and the
@@ -16,14 +16,14 @@
 //   search       null on a site without search; otherwise
 //     q, write(q)          what is in the box
 //     engine, pick(name)   blink8m (by meaning), bm25 (by keyword) or hybrid
-//     near, within(on)     on a document's page, {code, on}: whether to search only near it; null elsewhere
+//     nearby, within(on)   on a document's page, {code, on}: whether to search only near it; null elsewhere
 //     busy                 {progress, title} while the index downloads or a search is slow; null otherwise
 //     submit()             search
 //     focus(), blur()      the reader is in the box, when the index starts to download, or has left it
 import { useHeader } from "mantle";
 
 function Search() {
-  const { q, write, engine, pick, near, within, busy, submit, focus, blur } = useHeader().search;
+  const { q, write, engine, pick, nearby, within, busy, submit, focus, blur } = useHeader().search;
   return (
     <form id="search" role="search" className={busy?.progress ? "busy" : ""} onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <span className="field">
@@ -38,7 +38,7 @@ function Search() {
         <option value="bm25">by keyword</option>
         <option value="hybrid">hybrid</option>
       </select>
-      {near && <label id="near-here"><input type="checkbox" checked={near.on} onChange={(e) => within(e.target.checked)} /> within 2 links of <span>{near.code}</span></label>}
+      {nearby && <label id="near-here"><input type="checkbox" checked={nearby.on} onChange={(e) => within(e.target.checked)} /> within 2 links of <span>{nearby.code}</span></label>}
       <button>Search</button>
     </form>
   );

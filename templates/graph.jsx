@@ -1,7 +1,7 @@
 // templates/graph.jsx
 // A chain or an outline of the record's links (#/graph/NAME). To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {graph: PATH}`. It imports only "mantle", so the copy works as it is.
-// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
+// To add to it rather than change it, import it from "mantle/pages/graph" and need no copy. The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // <Body/> is the view laid out. useGraphView() gives:
 //   title
