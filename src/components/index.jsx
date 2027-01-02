@@ -1,6 +1,6 @@
 // src/components/index.jsx
-// What a page's template imports as "mantle" (ADR-tmpy9oim): the record's rows, passages, documents and
-// text, as React components. A template is rendered in two places, the visitor's browser and the build
+// What a page's template imports as "mantle" (ADR-tmpy9oim): a luria record as React components and hooks. Its entries
+// are entry.jsx's; here are the rows, terms and passages a page is made from. A template is rendered in two places, the visitor's browser and the build
 // that writes markdown files, so nothing here knows which: it asks the Surface it is rendered on.
 //
 // A surface is {term, rows(query), passage(code), href(target), doc(code), image(src), Text}:
@@ -9,7 +9,8 @@ import { createElement } from "react";
 import { Surface, usePage, useSurface } from "./page.js";
 
 export { Surface };
-export { Body, Graph, Name, Title, Value, useDocument } from "./document.jsx";
+export { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Graph, Label, Relations, Title, Value, useEntry } from "./entry.jsx";
+export { Doc, Markdown } from "./text.jsx";
 
 /** The rows of a query views.yaml names, run when the site was built. */
 export const useRows = (query) => useSurface().rows(query);
@@ -22,21 +23,6 @@ export const useSearch = () => usePage(["search"], "useSearch");
 
 /** Everything the site lists: templates/browse.jsx lists it all. */
 export const useBrowse = () => usePage(["browse"], "useBrowse");
-
-const written = (children) => [children].flat(Infinity).filter((c) => c !== null && c !== undefined && typeof c !== "boolean").join("");
-
-/** Text in markdown, through the page's own pipeline: `inline` for a title or a phrase. Bare codes become links. */
-export function Markdown({ children, inline = false }) {
-  const { Text } = useSurface();
-  return <Text inline={inline}>{written(children)}</Text>;
-}
-
-/** A link to a document, by its code; `children` say something other than the code. */
-export function Doc({ code, children, ...rest }) {
-  const href = useSurface().doc(code);
-  if (!href) return children ?? code; // the build's page text leaves a code bare, for its reader to link
-  return <a href={href} data-doc={code} {...rest}>{children ?? code}</a>;
-}
 
 /** A document's own text, below its title; with `level`, its title first, as a heading of that level. */
 export function Passage({ code, level }) {

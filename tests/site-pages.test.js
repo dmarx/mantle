@@ -161,9 +161,9 @@ describe("a document's page", () => {
   const CITED = [{ label: "Will", title: "One", mentions: 2, href: "#/manuscript/w/one" }];
   let gone;
   // The parts mantle fills in, as what they were asked for.
-  const fill = { title: (n) => n.append("T"), body: (n) => n.append("B"), value: (n, f) => n.append(`${f.name}=${f.value}`),
-    name: (n, x) => n.append(x.label), graph: (n, fail) => { n.append("G"); gone = fail; } };
-  const given = (more = {}, doc = DOC) => ({ ...documentOf(doc, LINKS, MANIFEST, { citations: CITED, search: true, ...more }), graph: true, fill });
+  const draw = { title: (n) => n.append("T"), body: (n) => n.append("B"), value: (n, f) => n.append(`${f.name}=${f.value}`),
+    label: (n, x) => n.append(x.label), graph: (n, _, fail) => { n.append("G"); gone = fail; } };
+  const given = (more = {}, doc = DOC) => ({ ...documentOf(doc, LINKS, MANIFEST, { citations: CITED, search: true, ...more }), graph: true, draw });
   const page = sitePage("document", Document, { show: {} });
   const docs = sitePage("docs", Docs, { show: {} });
   afterEach(() => { page.leave(); docs.leave(); });

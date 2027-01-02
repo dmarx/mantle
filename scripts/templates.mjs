@@ -17,6 +17,12 @@ import { unified } from "unified";
 
 const MANTLE = fileURLToPath(new URL("..", import.meta.url));
 
+/** `value`, where asking for a field it lacks is an error: a misspelled one would show as nothing. */
+const strict = (value, name) => value && new Proxy(value, { get(target, key) {
+  if (typeof key === "string" && !(key in target)) throw new Error(`\`${name}.${key}\` is no field of ${name}, which has ${Object.keys(target).join(", ")}`);
+  return target[key];
+} });
+
 /** Every template a publication names, each once. */
 export const templatesOf = (publication) =>
   [...new Set([...(publication.pages ?? []), ...(publication.files ?? [])].map((x) => x.template).filter(Boolean))];
@@ -76,7 +82,11 @@ export const templates = {${all.map(([t], i) => `${JSON.stringify(t)}: T${i}`).j
       stdin: { contents: `export { templates } from "mantle:templates"; export { toHtml } from "./src/template-html.jsx";`, resolveDir: MANTLE },
       outfile: join(dir, "templates.mjs") });
     const { templates: compiled, toHtml } = await import(pathToFileURL(join(dir, "templates.mjs")).href);
-    return (template, surface) => toHtml(compiled[template], surface);
+    return (template, surface) => {
+      try { return toHtml(compiled[template], { ...surface, term: strict(surface.term, "term") }); } catch (error) {
+        throw error.message.includes(template) ? error : new Error(`${template}: ${error.message}`, { cause: error });
+      }
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

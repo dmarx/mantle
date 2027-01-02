@@ -48,9 +48,10 @@ nucleation, and against bespoke tooling.
    `layout` returns rows. Passages hold the prose, as entries that can be
    cited and superseded. The template arranges the two, and holds no prose
    that matters beyond its page.
-3. **A template imports what it uses** from `"mantle"`: `useRows`, `useTerm`,
-   `Passage`, `Doc`, `Markdown`, `Table` and `Image`. Anything else it
-   imports from files beside it. Nothing is injected, so a misspelled name
+3. **A template imports what it uses** from `"mantle"`: components for the
+   record's entries ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)), and `useRows`, `useTerm`, `Passage`,
+   `Doc`, `Markdown`, `Table` and `Image`. Anything else it imports from files
+   beside it. Nothing is injected, so a misspelled name
    stops the build.
 4. **The template is rendered once at build time, and what it asked for is
    what its page is sent.** Nothing is declared twice. A page that asks in

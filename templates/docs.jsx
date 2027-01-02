@@ -4,13 +4,13 @@
 // your repository and name the copy in views.yaml, `templates: {docs: PATH}`. It imports only "mantle", so the
 // copy works as it is.
 //
-// useDocument() gives what templates/document.jsx lists, and `docsHome`, whether this is the page the docs open on.
-import { Body, useDocument } from "mantle";
+// useEntry() gives what templates/document.jsx lists, and `docsHome`, whether this is the page the docs open on.
+import { Body, useEntry } from "mantle";
 
 const Source = ({ href, label, path }) => <a className="source-link" href={href} rel="noopener" target="_blank" title={path}>Source on {label}</a>;
 
 export default function Docs() {
-  const { title, source, docsHome } = useDocument();
+  const { title, source, docsHome } = useEntry();
   const link = source && <Source {...source} />;
   return (
     <>

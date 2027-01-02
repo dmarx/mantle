@@ -1,5 +1,5 @@
 // src/document-page.js
-// What a document's page is given (useDocument, src/components/document.jsx; ADR-tmpzvrb2): what the record says of it
+// What a document's page is given (useEntry, src/components/entry.jsx; ADR-tmpzvrb2): what the record says of it
 // (core/document.js), and the parts the page's template places and this fills in: its text, its fields' values
 // and names with their notes, and its graph. They are the page's own code, so the template's bundle has no second copy.
 import { documentGraph, linkedTo } from "./document-graph.js";
@@ -38,7 +38,7 @@ export async function documentPage({ db, code, manifest, works, dataURL, part, s
     if (name === "scheme") return [given.kind ? el("a", { href: given.kind.href }, named({ label: given.kind.title, value: doc.scheme })) : doc.scheme];
     const pills = pillNodes(view, name, v);
     // Among the facts, a field with a term index links each value to its page (ADR-019), as pills when the site shows the field as pills.
-    const indexed = given.facts.some((f) => f.name === name) && (manifest.terms ?? []).some((t) => t.field === name) && (Array.isArray(v) || (v !== null && typeof v !== "object"));
+    const indexed = !given.header.some((f) => f.name === name) && (manifest.terms ?? []).some((t) => t.field === name) && (Array.isArray(v) || (v !== null && typeof v !== "object"));
     if (pills && indexed) return pills.map((pill) => {
       const a = el("a", { href: termHref({ field: name, value: pill.dataset.value }), "data-term": pill.dataset.value });
       a.append(pill);
@@ -50,7 +50,7 @@ export async function documentPage({ db, code, manifest, works, dataURL, part, s
   return {
     ...given,
     graph: Boolean(linked),
-    fill: {
+    draw: {
       title: (node) => node.append(...copy(heading)),
       body: (node) => { node.append(...copy(text)); followAnchors(node); },
       value(node, field) {
@@ -58,11 +58,11 @@ export async function documentPage({ db, code, manifest, works, dataURL, part, s
         valueNotes(node, manifest, "infobox", doc.scheme, field.name);
       },
       // A field's name, or a relation's: a reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
-      name(node, { name, reading, label, links: group }) {
+      label(node, { name, reading, label, links: group }) {
         node.append(el("span", {}, reading ? `${label} (${group.length})` : label));
         nameNote(node.firstChild, manifest, ...(reading ? ["sidebar", doc.scheme, reading, label] : ["infobox", doc.scheme, name]));
       },
-      graph: (node, gone) => documentGraph(node, db, doc, linked, manifest, gone),
+      graph: (node, _, gone) => documentGraph(node, db, doc, linked, manifest, gone),
     },
   };
 }
