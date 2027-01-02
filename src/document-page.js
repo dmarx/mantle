@@ -5,12 +5,11 @@
 import { documentGraph, linkedTo } from "./document-graph.js";
 import { el, named } from "./dom.js";
 import { nameNote, valueNotes } from "./field-note.js";
-import { pillNodes, plainValues } from "./field-values.js";
+import { pillNodes, plainValues, termLinks } from "./field-values.js";
 import { documentOf } from "./core/document.js";
 import { termHref, withoutTitle } from "./core/terms.js";
 import { docQuery, linksQuery } from "./core/view.js";
 import { followAnchors, showMarkdown } from "./safe-html.js";
-import { termLinks } from "./terms-page.js";
 
 /** `part` is `docs` for a page of the site's documentation, which is titled by its title alone. */
 export async function documentPage({ db, code, manifest, works, dataURL, part, search }) {

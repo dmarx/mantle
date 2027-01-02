@@ -5,7 +5,7 @@
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Label, Relations, Surface, Title, useEntry } from "../src/components/index.jsx";
+import { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Label, Relations, Source, Surface, Title, useEntry } from "../src/components/index.jsx";
 import { documentOf } from "../src/core/document.js";
 import { sitePage } from "../src/site-page.jsx";
 
@@ -32,11 +32,24 @@ describe("an entry in a row", () => {
   });
 
   it("refuses what it can't show, and says what it has", () => {
-    expect(() => row(h(Entry, { of: ROWS[0] }, h(Field, { name: "warant" })))).toThrow('<Field name="warant" />: the query does not return it; it returns code, title, status, n, warrant');
-    expect(() => row(h(Entry, { of: ROWS[0] }, h(Body)))).toThrow("<Body /> is for a document's page");
+    expect(() => row(h(Entry, { of: ROWS[0] }, h(Field, { name: "warant" })))).toThrow('<Field name="warant" />: the row does not have it; it has code, title, status, n, warrant');
+    expect(() => row(h(Entry, { of: ROWS[0] }, h(Body)))).toThrow("there is no Body here");
     expect(() => row(h(Entries, { of: ROWS }, h(Title)))).toThrow("<Entries> takes a function that shows one row, as {(row) => …}");
     expect(() => row(h(Title))).toThrow("there is no entry here");
     expect(() => row(h(Entry))).toThrow("<Entry /> needs `of`");
+  });
+});
+
+describe("a part of a page that is about no entry", () => {
+  let page;
+  const show = (Template, given) => { page = sitePage("home", Template, { show: {} }); page.show(given); return page.node.innerHTML; };
+  afterEach(() => page?.leave());
+
+  it("is its text, and a link to its file where it has one", () => {
+    const draw = { body: (n) => n.append("B") };
+    expect(show(() => [h(Body, { key: 1, as: "article" }), h(Source, { key: 2, rel: null })], { source: { href: "x", label: "GitHub", path: "a.md" }, draw })).toBe('<article class="body">B</article><a class="source-link" href="x" target="_blank" title="a.md">Source on GitHub</a>');
+    expect(show(() => h(Source), { source: null, draw })).toBe("");
+    expect(() => show(() => useEntry().code, { draw })).toThrow("there is no entry here");
   });
 });
 

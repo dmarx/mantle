@@ -42,11 +42,13 @@ their own way to be made, nothing says whether a template can do what they do.
 2. **A site changes a page by copying its file and naming the copy** in
    `views.yaml`: `templates: {search: templates/search.jsx}`. A page it
    doesn't name stays mantle's. A name mantle ships no template for is refused.
-3. **What a page shows comes from one hook named after it**: `useSearch()`,
-   `useBrowse()`. The comment at the top of the shipped file lists what it
+3. **What a page shows comes from mantle's components and hooks.** Entries, and
+   the text a page is for, are shown by components ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)). The
+   rest comes from a hook for the kind of page, such as `useSearch()` or
+   `useList()`. The comment at the top of the shipped file lists what it
    gives. Addresses come with it as `href`, so a template spells no route.
    mantle finds the data; the template decides what is shown and how.
-4. **The hook is the contract.** Adding to what one gives is free. Taking away
+4. **The components and hooks are the contract.** Adding to what one gives is free. Taking away
    or renaming breaks sites' copies, so it is a breaking change, and the
    changelog says so. What is inside mantle's own template is not promised.
 5. **These pages are made in the browser only**, from what the visitor asks
@@ -80,7 +82,8 @@ same content in all three.
   it; the way back is to compare the two files, or stop naming it.
 - Search and Browse load React, about 70 KB gzipped once a visit. Browse
   loaded none before.
-- Still in `src/`: a list, a term index and a term, a graph, a manuscript,
-  the conversation, and the frame around them all (the header and its search
-  box). They move one at a time. A document, the largest contract, came after
+- Lists, term indexes, terms, graph views, manuscripts, their chapters and a
+  front page that is a file are templates too. Still in `src/`: the
+  conversation, and the frame around every page (the header, its search box
+  and the strip that links the pages about one term). A document, the largest contract, came after
   search and Browse ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)).

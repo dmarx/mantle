@@ -38,7 +38,6 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
 }
 
 const Given = ({ value, children }) => children(value);
-const BEHIND = { search: Search, browse: Given, document: Given, docs: Given };
 
 /**
  * The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`.
@@ -47,7 +46,7 @@ const BEHIND = { search: Search, browse: Given, document: Given, docs: Given };
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
   const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
-  const Behind = BEHIND[name];
+  const Behind = name === "search" ? Search : Given;
   let root = null;
   let shown = 0;
   return {

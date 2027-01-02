@@ -5,17 +5,14 @@
 // copy works as it is.
 //
 // useEntry() gives what templates/document.jsx lists, and `docsHome`, whether this is the page the docs open on.
-import { Body, useEntry } from "mantle";
-
-const Source = ({ href, label, path }) => <a className="source-link" href={href} rel="noopener" target="_blank" title={path}>Source on {label}</a>;
+import { Body, Source, useEntry } from "mantle";
 
 export default function Docs() {
-  const { title, source, docsHome } = useEntry();
-  const link = source && <Source {...source} />;
+  const { title, docsHome } = useEntry();
   return (
     <>
       <header className="doc-head">
-        {docsHome ? link : <p className="crumbs"><a href="#/docs">Docs</a> / {title}{link}</p>}
+        {docsHome ? <Source /> : <p className="crumbs"><a href="#/docs">Docs</a> / {title}<Source /></p>}
         <h1>{title}</h1>
       </header>
       <article className="docs-page"><Body /></article>

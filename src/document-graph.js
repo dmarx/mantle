@@ -28,26 +28,32 @@ export const documentGraph = (section, db, doc, linked, manifest, gone) =>
  * The text is shown without waiting: the engine (`start`) and the graph come after it.
  */
 export function besideCited(start, article, graph, manifest) {
-  if (!graph) return article;
-  const codes = [...new Set([...article.querySelectorAll("a[data-doc]")].map((a) => a.dataset.doc))];
-  if (codes.length < graph.min_nodes) return article;
+  const draw = citedGraph(start, article, graph, manifest);
+  if (!draw) return article;
   const grid = el("div", { class: "doc" });
   const aside = el("aside");
   const section = el("section", { class: "graph" });
   aside.append(section);
   grid.append(article, aside);
-  const drawn = async () => {
+  draw(section, () => aside.remove());
+  return grid;
+}
+
+/** Draws the graph of the documents `article` cites, into (section, gone); null when it cites too few. */
+export function citedGraph(start, article, graph, manifest) {
+  const codes = graph ? [...new Set([...article.querySelectorAll("a[data-doc]")].map((a) => a.dataset.doc))] : [];
+  if (!graph || codes.length < graph.min_nodes) return null;
+  const drawn = async (section, gone) => {
     const { db } = await start();
     const found = new Map((await db.rows(titlesQuery(codes))).map((r) => [r.code, r.title]));
     const titles = new Map(codes.filter((c) => found.has(c)).map((c) => [c, found.get(c)])); // in the text's order
-    if (titles.size < graph.min_nodes) aside.remove(); // it links codes that name no document
-    else graphOf(section, db, { code: null, title: "What this page cites", titles, graph, manifest });
+    if (titles.size < graph.min_nodes) gone(); // it links codes that name no document
+    else graphOf(section, db, { code: null, title: "What this page cites", titles, graph, manifest, gone });
   };
-  drawn().catch((error) => {
+  return (section, gone) => drawn(section, gone).catch((error) => {
     console.warn(`the graph of what this page cites was not drawn: ${error?.message ?? error}`);
-    aside.remove();
+    gone();
   });
-  return grid;
 }
 
 /** Fills `section` with the graph of `titles`, around the document `code` when there is one; returns `section`. */
