@@ -1,6 +1,6 @@
 // tests/site-pages.test.js
 // @vitest-environment jsdom
-// The pages every site has, as mantle ships them (templates/, ADR-tmpu7xfp): what search shows for an answer, and that it
+// The pages every site has, as mantle ships them (templates/, ADR-041): what search shows for an answer, and that it
 // stays itself from one search to the next, so a menu being ticked keeps its place; what Browse lists; and
 // what a document's page says and places.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

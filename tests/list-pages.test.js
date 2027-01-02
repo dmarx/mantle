@@ -1,7 +1,7 @@
 // tests/list-pages.test.js
 // @vitest-environment jsdom
 // A scheme's list, a term index, a term's page and a graph view, and a manuscript's contents and chapters: what
-// each page is given, shown by the template mantle ships for it (ADR-tmpu7xfp).
+// each page is given, shown by the template mantle ships for it (ADR-041).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import Chapter from "../templates/chapter.jsx";
 import Graph from "../templates/graph.jsx";

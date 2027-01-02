@@ -1,5 +1,5 @@
 // src/components/types.ts
-// What each hook of "mantle" gives a template, by name (ADR-tmpda44v): the contract with every site's copies. The build checks
+// What each hook of "mantle" gives a template, by name (ADR-038): the contract with every site's copies. The build checks
 // templates against it (scripts/check-templates.mjs), and mantle's tests check what the pages are given against it.
 // What a record calls its fields and relations is its own, so those names are record.ts's.
 // A name is added here freely. Renaming or removing one breaks copies, so the changelog says so.

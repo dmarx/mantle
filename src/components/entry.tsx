@@ -1,5 +1,5 @@
 // src/components/entry.tsx
-// An entry of the record, and what a template shows of it (ADR-tmpzvrb2). Each component here is about the entry
+// An entry of the record, and what a template shows of it (ADR-044). Each component here is about the entry
 // around it: on a document's page that is the document, and inside <Entry> or <Entries> it is the row given there.
 // So one set of components lays out a page, an item of a list and a file mantle writes.
 // What goes around it is the same everywhere: `as` names the element, and other attributes are that element's.

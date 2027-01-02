@@ -7,7 +7,7 @@
 //   --port 8000   where to serve it
 //   --built       start from what site/ holds, for a record that takes long to build, when it was last built from it
 //
-// It also writes the record a jsconfig.json where it has none, so an editor can complete "mantle" (ADR-tmplhll7).
+// It also writes the record a jsconfig.json where it has none, so an editor can complete "mantle" (ADR-040).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";

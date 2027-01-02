@@ -1,5 +1,5 @@
 // src/components/index.tsx
-// What a page's template imports as "mantle" (ADR-tmpy9oim): a luria record as React components and hooks. Its entries
+// What a page's template imports as "mantle" (ADR-043): a luria record as React components and hooks. Its entries
 // are entry.tsx's; here are the rows, terms and passages a page is made from, and each page's own hook, whose data
 // types.ts describes. A template is rendered in the visitor's browser and by the build that writes markdown files, so
 // nothing here knows which: it asks the Surface it is rendered on (page.ts).

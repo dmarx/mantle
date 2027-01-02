@@ -1,5 +1,5 @@
 // scripts/check-templates.mjs
-// Checks a site's templates before they are bundled (ADR-tmpda44v): the TypeScript checker reads them, plain .jsx as they
+// Checks a site's templates before they are bundled (ADR-038): the TypeScript checker reads them, plain .jsx as they
 // are, against what "mantle" exports and what its hooks give (src/components/types.ts). So a name mantle doesn't have
 // fails the build, with its line, rather than show a reader a blank.
 import { execFile } from "node:child_process";

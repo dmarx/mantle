@@ -1,6 +1,6 @@
 // src/talk/model.js
 // Which model answers in a conversation, and what fetching it costs a reader
-// (ADR-tmpntd23; experiments/talk compares it with others). Pinned
+// (ADR-037; experiments/talk compares it with others). Pinned
 // by revision, so a site asks for the files that were measured.
 export const MODEL = "onnx-community/Qwen3.5-2B-ONNX-OPT";
 export const REVISION = "ed446636739bf426e73c5a00714fd8e010d36c21";

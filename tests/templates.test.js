@@ -1,5 +1,5 @@
 // tests/templates.test.js
-// Pages laid out from a template (ADR-tmpy9oim): one .mdx file, compiled as the build compiles it, written
+// Pages laid out from a template (ADR-043): one .mdx file, compiled as the build compiles it, written
 // as markdown and shown in a browser.
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -227,7 +227,7 @@ describe("a template built on one of mantle's", () => {
   it("finds every page", () => built(`${Object.keys(SHIPPED).map((n, i) => `import P${i} from "mantle/pages/${n}";`).join("\n")}\nexport default () => <>{[${Object.keys(SHIPPED).map((_, i) => `P${i}`).join(", ")}].length}</>;`).then(() => {}));
 });
 
-describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
+describe("the templates mantle ships (ADR-041)", () => {
   const built = (out) => Object.fromEntries(readdirSync(out).map((f) => [f, readFileSync(join(out, f), "utf8")]));
 
   it("work from a site's own repository, copied as they are", async () => {
