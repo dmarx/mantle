@@ -1,84 +1,95 @@
 ---
 status: Proposed
-title: "A document's page is a template over what the record says of it and a few parts mantle fills in"
+title: "Templates show a record's entries with mantle's components for them, on a page, in a list and in a file"
 version: 1
 tags:
 - architecture
 - product
 date: '2027-01-01'
 summary: >-
-  `templates/document.jsx` lays out a document's page, and a site can copy and
-  change it. `useDocument()` gives it data: identity, fields in views.yaml's
-  order, links under how they read, citations, and the addresses of what it
-  links to. What takes mantle's own code to draw (the text, a field's value or
-  name with its note, the graph) is a component the template places and can't
-  see into. A page of the site's documentation is a template of its own,
-  `templates/docs.jsx`. Rejected: giving the raw row, giving only ready-made
-  sections, and one template for both kinds of page.
+  `"mantle"` gives templates React components shaped by luria's model: an
+  entry is the context, and `<Title>`, `<Field>`, `<Relations>`, `<Body>` and
+  the rest are about the entry around them. On a document's page that is the
+  document; inside `<Entry of={row}>` it is a query's row. Names come from
+  luria.yaml, order from views.yaml. Each list takes a function to show its
+  parts another way, and `useEntry()` gives the data. A page of the docs is a
+  template of its own. Rejected: plain MDX given props, drawn parts that know
+  nothing of the record, ready-made sections, and one API per page.
 influenced_by:
 - ADR-tmpu7xfp
 - ADR-017
 - ADR-030
 ---
 
-# ADR-tmpzvrb2: A document's page is a template over what the record says of it and a few parts mantle fills in
+# ADR-tmpzvrb2: Templates show a record's entries with mantle's components for them, on a page, in a list and in a file
 
 ## Context
 
-[ADR-tmpu7xfp](ADR-tmpu7xfp.md) makes each page every site has a template it ships, and names
-what a page's hook gives as the contract a site's copy depends on. Search and
-Browse show lists, which are all data. A document's page also shows things
-that are not: a body run through the sanitizer, values drawn as pills or links
-with notes that open on them ([ADR-030](ADR-030.md)), and a graph drawn by another library
-after the page is up.
+[ADR-tmpu7xfp](ADR-tmpu7xfp.md) makes each page every site has a template it ships, and
+[ADR-tmpy9oim](ADR-tmpy9oim.md) lets a record lay out pages and files of its own. Both show the
+same things: an entry, its standing, its fields, and what it is linked to
+under names that depend on which side is asking. Two first versions left that
+to templates. nucleation's then wrote its own `Entry`, `Codes`, `List` and
+`Relations`, which any luria record would write again.
+
+One version in between had no components at all: a template was plain MDX
+given props ([mantle#153](https://github.com/dmarx/mantle/pull/153), reverted in
+[mantle#155](https://github.com/dmarx/mantle/pull/155)). The owner chose instead "idiomatic react exposing
+an opinionated templating API designed to integrate with luria".
 
 ## Decision
 
-1. **`useDocument()` gives data, already read.** Fields come as `header` and
-   `facts`, in the order and with the names views.yaml gives ([ADR-017](ADR-017.md)); links
-   come grouped under how each reads from here; anything to link to comes as an
-   `href`. A template never parses frontmatter, spells a route or opens the
-   manifest.
-2. **What takes mantle's own code to draw is a part**: `<Title>`, `<Body>`,
-   `<Value of={field}>`, `<Name of={field or relation}>` and `<Graph>`. A
-   template says where each goes, in what element and with what attributes.
-   What is inside is mantle's, and not promised.
-3. **A field's raw `value` is given beside them**, so a template can show a
-   field its own way without the part.
-4. **views.yaml's choices still hold.** Which fields lead and which are hidden
-   need no code, and a site that only wants those copies nothing.
-5. **A page of the docs is its own template**, `docs`, on the same hook. It
+1. **The entry is the context.** `<Title>`, `<Field name>`, `<Fields>`,
+   `<Relations>`, `<Backlinks>`, `<Body>` and `<Graph>` take no document: they
+   are about the entry around them. A document's page supplies its own;
+   `<Entry of={row}>` and `<Entries of={rows}>` supply a query's row, or a code.
+2. **The names are luria's.** A relation is asked for as it reads from here
+   (`extends`, `extended_by`), and labels and notes come from `luria.yaml`. A
+   name the scheme doesn't declare is reported, with those it does.
+3. **Opinionated first, open second.** Each component has the markup mantle's
+   own pages use. `Entries`, `Fields`, `Relations` and `Backlinks` take a
+   function that shows one item another way, and `useEntry()` gives the same as
+   data: fields in views.yaml's order ([ADR-017](ADR-017.md)), links grouped and
+   addressed. A template never parses frontmatter or spells a route.
+4. **The page's own arrangement stays in its template**: headings, sections,
+   what is beside what. mantle's shipped template is not privileged; it uses
+   only what a site's copy can.
+5. **A page of the docs is its own template**, `docs`, on the same components. It
    shares no layout with a record entry.
+
+6. **Templates are React components.** A `.mdx` file is still one way to write
+   one, for a page that is mostly prose, and imports the same components. No
+   part of the API is there only for MDX.
+
+`<Body>`, `<Graph>`, `<Backlinks>`, `<Relations>` and `<Fields>` need a document's page, and say so
+elsewhere: a row has only its query's columns.
 
 ## What was checked
 
-On nucleation's record in Chromium: 563 documents, up to 32 of each of its 20
-kinds, gave the same content as the page before this, graphs (377) and note
-marks (6,364) included. So did all 95 sampled from luria's record, whose site
-has docs pages. Screenshots at desktop and phone sizes were identical to the
-pixel. Notes, hover text, a graph's colours in the dark, going back, two
-documents asked for at once and a code that names nothing behaved the same.
-The time to show a document did not change (a median of 107 and 108 ms).
+nucleation's maps of its lines and works, moved onto these components, lost
+their file of entry helpers. The 60 files they write are the same to the byte.
+On nucleation's record in Chromium, 61 of its pages and 155 documents, up to 8 of each of its 20
+kinds, gave the same content as before, graphs and note marks included.
 
 ## Alternatives considered
 
-- **Give the row as the record holds it.** Each copy would then hold its own
-  idea of how links read and what a field is called, and break whenever the
-  export changed.
-- **Give ready-made sections** (`<Facts>`, `<Relations>`). Simpler to copy, and
-  then the page isn't a template: changing how a fact looks would need mantle.
-- **Draw the values, the notes and the graph in React now.** Lists and
-  manuscripts show the same pills and graphs from the same code, so there would
-  be two of each until those pages move. What is inside a part can change
-  then, with no change to a template.
-- **One template for entries and docs pages.** It would be two layouts behind
-  an `if`, and a site would have to copy both to change one.
+- **Plain MDX given props.** Nothing to learn beyond MDX, but then mantle
+  knows nothing a template can use, and each record writes luria's ideas again.
+- **Parts that only draw** (`<Value of={field}>`, and a hook for the rest).
+  What this replaces. It works on one page, and a list can't use it.
+- **Ready-made sections** (a `<RelationsPanel>` with its heading). Simpler to
+  copy, and then changing what the page says would need mantle.
+- **A component tree per page.** The same title and field would have a name
+  for a page, another for a list, and another for a file.
+- **Draw values, notes and graphs in React now.** Pages not yet moved show them
+  from the same code, so there would be two of each until they are. What is
+  inside a component can change then, with no change to a template.
 
 ## Consequences
 
+- The names here are a contract with every site's templates. Adding one is
+  free; removing or renaming one breaks copies, and the changelog says so.
 - A document's page loads React, as search and Browse do, beside the query
   engine it waits for already.
-- A part is filled in once, when it is placed. A template that moves one from
-  place to place makes it again.
-- Lists, terms, graphs, manuscripts, the conversation and the frame are still
-  to move.
+- Chains, vocabularies and journals are luria's too, and have no components
+  yet. Each is added when a template needs it.

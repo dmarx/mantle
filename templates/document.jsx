@@ -2,41 +2,46 @@
 // A document's page (#/doc/CODE). To change it, copy this file into your repository and name the copy in
 // views.yaml, `templates: {document: PATH}`. It imports only "mantle" and React, so the copy works as it is.
 //
-// useDocument() gives:
+// It is made of mantle's components for an entry of the record, each about the document shown:
+//   <Title/>, <Body/>, <Graph/>
+//   <Field name="status"/>      one field's value, or nothing when it has none
+//   <Fields in="facts"/>        its fields, as views.yaml's `document` places them, in the `header` or the `facts`
+//   <Relations only="extends"/> what it is linked to, each relation named as it reads from here; `only` and `except` are optional
+//   <Backlinks/>                what links here by a relation with no name read from here
+// Fields, Relations and Backlinks each take a function instead, to show one field, relation or link your own way;
+// <Label of={it}/> and <Value of={it}/> are its name and value with their notes. All take `as` and attributes.
+//
+// useEntry() gives the same as data, and what only this page has:
 //   code, title, scheme
 //   kind         the list of its kind: {title, href}; null when the site has none
 //   source       its file in the repository: {href, label, path}; null when that is shown nowhere
-//   header, facts   its fields, as views.yaml's `document` places them: [{name, label, value}]
-//   relations    its links under how each reads from here: [{reading, label, links: [{code, title}]}]
-//   linkedFrom   the links to it that have no name read from here: [{relation, code, title}]
+//   fields, header, facts   [{name, label, value}]: all it has, then those views.yaml places
+//   relations    [{reading, label, links: [{code, title}]}]
+//   linkedFrom   [{relation, code, title}]
 //   defines      the terms it defines: [{value, label, index, href}]
 //   citations    where manuscripts cite it: [{label, title, mentions, href}]; null on a site without manuscripts,
 //                and when it couldn't be fetched, which `citationsFailed` says
 //   similar      addresses of searches for documents like it: {all, linked}; null on a site without search
 //   graph        whether it has a graph
-// and these mantle fills in: <Title/>, <Body/>, <Value of={field}/>, <Name of={field or relation}/>, <Graph/>.
-// Each takes the attributes of its element, and Value and Name the element to be, `as`.
 import { Fragment } from "react";
-import { Body, Doc, Graph, Name, Title, Value, useDocument } from "mantle";
-
-const Entry = ({ code, title }) => <><Doc code={code} />{title && <> <span className="doc-title">{title}</span></>}</>;
+import { Backlinks, Body, Fields, Graph, Relations, Title, Value, useEntry } from "mantle";
 
 function Header() {
-  const { code, scheme, kind, source, header } = useDocument();
+  const { code, scheme, kind, source } = useEntry();
   return (
     <header className="doc-head">
       <p className="crumbs">
         {kind ? <a href={kind.href}>{kind.title}</a> : scheme} / <span className="code">{code}</span>
-        {header.map((f) => <Value key={f.name} of={f} data-field={f.name} title={f.name} />)}
+        <Fields in="header">{(f) => <Value of={f} data-field={f.name} title={f.name} />}</Fields>
         {source && <a className="source-link" href={source.href} rel="noopener" target="_blank" title={source.path}>Source on {source.label}</a>}
       </p>
-      <Title />
+      <Title as="h1" />
     </header>
   );
 }
 
 function Defines() {
-  const { defines } = useDocument();
+  const { defines } = useEntry();
   if (!defines.length) return null;
   return (
     <p className="defines">Defines {defines.map((t, i) => (
@@ -45,39 +50,24 @@ function Defines() {
   );
 }
 
-function Facts() {
-  const { facts } = useDocument();
-  if (!facts.length) return null;
-  return <dl className="facts">{facts.map((f) => [<Name key={f.name} of={f} as="dt" />, <Value key={`${f.name}=`} of={f} as="dd" />])}</dl>;
-}
-
-function Relations() {
-  const { relations } = useDocument();
+function Links() {
+  const { relations, linkedFrom } = useEntry();
   return (
-    <section data-links="relations">
-      <h2>Relations ({relations.reduce((n, g) => n + g.links.length, 0)})</h2>
-      {!relations.length && <p className="none">No typed relations</p>}
-      {relations.map((g) => [
-        <Name key={g.reading} of={g} as="h3" data-reading={g.reading} />,
-        <ul key={`${g.reading}:`}>{g.links.map((l, i) => <li key={i}><Entry {...l} /></li>)}</ul>,
-      ])}
-    </section>
-  );
-}
-
-function LinkedFrom() {
-  const { linkedFrom } = useDocument();
-  return (
-    <section data-links="in">
-      <h2>Linked from ({linkedFrom.length})</h2>
-      {linkedFrom.length ? <ul>{linkedFrom.map((l, i) => <li key={i}><span className="rel">{l.relation}</span><Entry {...l} /></li>)}</ul>
-        : <p className="none">Nothing else links here</p>}
-    </section>
+    <>
+      <section data-links="relations">
+        <h2>Relations ({relations.reduce((n, r) => n + r.links.length, 0)})</h2>
+        {relations.length ? <Relations /> : <p className="none">No typed relations</p>}
+      </section>
+      <section data-links="in">
+        <h2>Linked from ({linkedFrom.length})</h2>
+        {linkedFrom.length ? <Backlinks /> : <p className="none">Nothing else links here</p>}
+      </section>
+    </>
   );
 }
 
 function CitedIn() {
-  const { citations, citationsFailed } = useDocument();
+  const { citations, citationsFailed } = useEntry();
   if (citationsFailed) return <p className="none">Where manuscripts cite it could not be fetched; reloading may help.</p>;
   if (!citations) return null;
   return (
@@ -91,7 +81,7 @@ function CitedIn() {
 }
 
 function Explore() {
-  const { similar } = useDocument();
+  const { similar } = useEntry();
   if (!similar) return null;
   return (
     <section className="related">
@@ -110,13 +100,12 @@ export default function Document() {
       <article>
         <Header />
         <Defines />
-        <Facts />
+        <Fields />
         <Body />
       </article>
       <aside>
         <Graph />
-        <Relations />
-        <LinkedFrom />
+        <Links />
         <CitedIn />
         <Explore />
       </aside>

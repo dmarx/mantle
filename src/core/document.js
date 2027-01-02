@@ -29,6 +29,9 @@ export function documentOf(doc, links, manifest, { citations = null, citationsFa
     code, title, scheme,
     kind: kindOf(scheme, manifest),
     source: source && { href: source, label: manifest.repository.label, path },
+    // Every field it has, and the names its scheme declares, whatever views.yaml shows.
+    fields: Object.entries({ scheme, ...JSON.parse(doc.frontmatter) }).filter(([, v]) => v !== null && v !== undefined && v !== "").map(field),
+    declares: Object.keys(manifest.labels?.[scheme] ?? {}),
     header: layout.header.map(field),
     facts: layout.facts.map(field),
     relations: named.map(({ reading, label, links: group }) => ({ reading, label, links: group.map(linked) })),
