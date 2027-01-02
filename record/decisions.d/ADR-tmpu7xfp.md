@@ -59,7 +59,10 @@ their own way to be made, nothing says whether a template can do what they do.
    template into `index.html` with what it was given, and the browser goes on
    from that markup (React's hydration). What was typed, chosen or asked in
    the meantime is kept. A header can't show the record's text, which isn't
-   read yet, and a mistake in its template stops the build.
+   read yet, and a mistake in its template stops the build. One that
+   differs in the browser, by a date or a translation, is drawn again, and one
+   whose template fails there goes back to what the build wrote. Neither
+   touches the page.
 
 ## What was checked
 
