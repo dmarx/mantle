@@ -35,8 +35,8 @@ where the record declares chains or patterns, and search by meaning
   built site against Node and the Python reference; `publish.mjs` writes
   the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)); `templates.mjs`
   compiles the MDX templates a page or a file is laid out from ([ADR-tmpy9oim](record/decisions.d/ADR-tmpy9oim.md)).
-- `templates/`: the pages every site has, each a template. A site changes one by
-  copying it into its own repository and naming the copy in its `views.yaml`
+- `templates/`: the pages every site has, each a template. A site puts its own in
+  place of one, built on mantle's or changed from it, by naming it in `views.yaml`
   ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)).
 - `src/components/`: what a template imports from `"mantle"`, and its types, which
   the build checks a site's templates against ([ADR-tmpda44v](record/decisions.d/ADR-tmpda44v.md)).

@@ -1,6 +1,6 @@
 ---
-status: Proposed
-title: "mantle's own pages are templates it ships, and a site changes one by copying it"
+status: Active
+title: "mantle's own pages are templates it ships, and a site can put its own in place of one"
 version: 1
 tags:
 - architecture
@@ -8,11 +8,10 @@ tags:
 date: '2027-01-01'
 summary: >-
   Each page every site has is a template in mantle's `templates/`, written
-  against the same `"mantle"` module a site's own templates use. A site
-  changes one by copying the file into its repository and naming the copy in
-  `views.yaml` (`templates: {search: PATH}`). What a page shows comes from one
-  hook named after it, and that hook is the contract. Search and Browse are
-  the first two. Rejected: an override interface beside built-in pages, slots
+  against the same `"mantle"` module a site's own templates use. A site names a
+  template of its own for a page in `views.yaml` (`templates: {search: PATH}`),
+  built on mantle's or changed from it. What a page shows comes from mantle's
+  components and hooks, and those are the contract. Rejected: an override interface beside built-in pages, slots
   and options, replacing by file name alone, and copying every template into
   every site.
 influenced_by:
@@ -21,7 +20,7 @@ influenced_by:
 - DP-007
 ---
 
-# ADR-tmpu7xfp: mantle's own pages are templates it ships, and a site changes one by copying it
+# ADR-tmpu7xfp: mantle's own pages are templates it ships, and a site can put its own in place of one
 
 ## Context
 
@@ -54,8 +53,8 @@ their own way to be made, nothing says whether a template can do what they do.
    changelog says so. They are written down as types, which the build checks
    templates against ([ADR-tmpda44v](ADR-tmpda44v.md)).
 5. **These pages are made in the browser only**, from what the visitor asks
-   for. `useRows` and `Passage`, whose answers are found at build time, are
-   refused by name in them for now.
+   for. `useRows`, `Passage` and `Image`, whose answers are found at build time,
+   stop the build of one that uses them.
 6. **The header is written when the site is built, then taken over.** It is on
    every page, so it can't wait for React as a page can. The build renders its
    template into `index.html` with what it was given, and the browser goes on
@@ -71,7 +70,8 @@ their own way to be made, nothing says whether a template can do what they do.
 On nucleation's record in Chromium, three sites were compared: the pages as
 they were before React, the shipped templates, and a site that names unchanged
 copies of both from another directory. 26 search addresses and Browse gave the
-same content in all three.
+same content in all three. The pages moved since were each compared the same
+way, in their pull requests.
 
 ## Alternatives considered
 
@@ -91,17 +91,14 @@ same content in all three.
 
 - A site's copy is its own. Later changes to mantle's template don't reach
   it; the way back is to compare the two files, or stop naming it.
-- Search and Browse load React, about 70 KB gzipped once a visit. Browse
-  loaded none before.
+- Every page loads React, about 70 KB gzipped once a visit.
 - Each template is a file, fetched when it is first shown, and a deploy that
   changes one removes the old. So a page opened before a deploy may ask for a
   file that has gone. It then finds that the site was published again and
   loads it again, once (`src/redeployed.js`): a tab that did so never does
   again until a page is shown, so no host can keep it loading. A reader in a
   conversation is told instead.
-- Lists, term indexes, terms, graph views, manuscripts, their chapters, a
-  front page that is a file and the conversation are templates too. So is the
-  header. What stays in `src/` is what no page is made of: `index.html` and
+- Search and Browse came first, then a document, the largest contract
+  ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)), and then the rest, the header included. What stays in `src/` is what no page is made of: `index.html` and
   its styles, the routes, and the strip that links the pages about one term
-  ([ADR-028](ADR-028.md)). A document, the largest contract, came after
-  search and Browse ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)).
+  ([ADR-028](ADR-028.md)).

@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Active
 title: "A page can be laid out from an MDX template, rendered with React"
 version: 1
 tags:
@@ -12,7 +12,7 @@ summary: >-
   its passages stay entries of the record, and the template says how they
   look and can import its own components. The same template is the page in
   the browser and the markdown written into the record. React is mantle's
-  component model from here, adopted page by page. Rejected: MDX for the
+  component model from here. Rejected: MDX for the
   record's own entries, Markdoc, a renderer of our own, Preact, a framework
   such as Next.js or Astro, and porting the whole site at once.
 influenced_by:
@@ -62,10 +62,10 @@ nucleation, and against bespoke tooling.
    remark-stringify turn that into markdown. Text that is already markdown
    (a passage, a title) goes through as it was written. mantle's part is a
    small adapter: what a link, an image or a passage is on each side.
-6. **React is loaded with the first page that uses it**, in files those pages
+6. **React is loaded with the first page**, in files the pages
    share, so there is one copy. mantle's markdown pipeline is handed to a
-   template for the same reason. mantle's own pages move to React one at a
-   time, as templates it ships ([ADR-tmpu7xfp](ADR-tmpu7xfp.md)).
+   template for the same reason. mantle's own pages are React too, as
+   templates it ships ([ADR-tmpu7xfp](ADR-tmpu7xfp.md)).
 
 **A template is code, and the build runs it.** It can read whatever the
 build can. Build a repository you would run a script of; do not build a
