@@ -50,10 +50,10 @@ describe("a scheme's list", () => {
 
   it("links its pages and its columns, which sort the other way when asked again", async () => {
     await list("#/list/LIT");
-    expect([at("#pages a"), text("#pages [role=status]")]).toEqual([["#/list/LIT?page=2"], [" Page 1 of 2 · 3 documents "]]);
+    expect([at(".pages a"), text(".pages [role=status]")]).toEqual([["#/list/LIT?page=2"], [" Page 1 of 2 · 3 documents "]]);
     expect([at("th a"), at("th", "aria-sort")]).toEqual([["#/list/LIT?dir=desc", "#/list/LIT?sort=title"], ["ascending", "none", null, null, null]]);
     await list("#/list/LIT?sort=title&dir=desc&page=2");
-    expect([at("#pages a"), at("th a")]).toEqual([["#/list/LIT?sort=title&dir=desc"], ["#/list/LIT", "#/list/LIT?sort=title"]]);
+    expect([at(".pages a"), at("th a")]).toEqual([["#/list/LIT?sort=title&dir=desc"], ["#/list/LIT", "#/list/LIT?sort=title"]]);
   });
 
   it("is filtered by its menu, which says what is picked and what the values mean", async () => {
@@ -68,7 +68,7 @@ describe("a scheme's list", () => {
 
   it("says when it has no documents, and shows no menu without a filter", async () => {
     await list("#/list/LIT", [], { ...MANIFEST, views: [{ ...VIEW, n: 0, filters: [] }] });
-    expect([text("#pages"), text("#filter, .legend"), text("tbody tr")]).toEqual([[" No documents "], [], []]);
+    expect([text(".pages"), text("#filter, .legend"), text("tbody tr")]).toEqual([[" No documents "], [], []]);
   });
 });
 
@@ -85,12 +85,12 @@ describe("a term index", () => {
     expect(text("h1, h2, h1 ~ p")).toEqual(["Ice", "A term of Topics.", "Frozen.", "Filed under Ice"]);
     expect(text("tbody tr:first-child td")).toEqual(["LIT-1", "Literature", "Ice *cups*", "Active", "See LIT-2 <b>now</b>"]);
     expect(text("tbody tr:last-child td")).toEqual(["LIT-2", "OLD", "", "Retired", ""]); // of a scheme with no list
-    expect([at("tbody a"), at("#pages a")]).toEqual([["#/doc/LIT-1", "#/list/LIT?status=Active", "#/doc/LIT-2", "#/doc/LIT-2"], ["#/terms/tags/ice?page=2"]]);
+    expect([at("tbody a"), at(".pages a")]).toEqual([["#/doc/LIT-1", "#/list/LIT?status=Active", "#/doc/LIT-2", "#/doc/LIT-2"], ["#/terms/tags/ice?page=2"]]);
   });
 
   it("gives the text of the document that defines one, less its title", async () => {
     show("term", Term, await termPage(db(() => [{ path: "a.md", body: "# LIT-3: Family\n\nWho *raised* you." }]), { field: "tags", value: "kin", page: 1 }, { ...MANIFEST, images: [] }, "https://x.example/data/"));
-    expect([text("h1, h1 + p"), text(".definition em"), text("#pages")]).toEqual([["Family kin", "A term of Topics, defined by LIT-3."], ["raised"], [" No documents "]]);
+    expect([text("h1, h1 + p"), text(".definition em"), text(".pages")]).toEqual([["Family kin", "A term of Topics, defined by LIT-3."], ["raised"], [" No documents "]]);
     expect(page.node.querySelector(".definition h1")).toBe(null);
   });
 });

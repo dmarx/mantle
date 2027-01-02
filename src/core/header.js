@@ -8,6 +8,7 @@ export function headerOf(manifest, { search = false, talk = false } = {}) {
   const { docs, repository } = manifest;
   return {
     title: siteTitle(manifest),
+    home: "#/",
     links: [
       docs && { part: "docs", label: "Docs", href: "#/docs" },
       { part: "record", label: docs ? "Record" : "Browse", href: "#/list", title: "Every kind of document in the record, each a list to sort and filter" },

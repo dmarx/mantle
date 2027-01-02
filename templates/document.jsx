@@ -9,7 +9,8 @@
 //   <Relations only="extends"/> what it is linked to, each relation named as it reads from here; `only` and `except` are optional
 //   <Backlinks/>                what links here by a relation with no name read from here
 // Fields, Relations and Backlinks each take a function instead, to show one field, relation or link your own way;
-// <Label of={it}/> and <Value of={it}/> are its name and value with their notes. All take `as` and attributes.
+// <Label of={it}/> and <Value of={it}/> are its name and value with their notes. All take `as`, the element around what
+// they show, and its attributes; <Source/>, a link, takes a link's.
 //
 // useEntry() gives the same as data, and what only this page has:
 //   code, title, scheme

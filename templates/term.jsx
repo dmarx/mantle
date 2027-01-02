@@ -10,7 +10,7 @@
 //
 // useList() gives the entries filed under it, as templates/list.jsx says: total, page, pages, previous, next, and
 //   rows         [{code, title, scheme, kind, fields}]; <Field/> shows a row's `status` and its `summary`
-import { Body, Doc, Entry, Field, Pages, useList, useTerm } from "mantle";
+import { Body, Doc, Entry, Field, Pager, useList, useTerm } from "mantle";
 
 const Row = ({ code, kind, title }) => (
   <tr data-code={code}>
@@ -30,7 +30,7 @@ export default function Term() {
       <p>A term of <a href={index.href}>{index.title}</a>{code && <>, defined by <Doc code={code} /></>}.</p>
       {definition ? <Entry of={definition}><Body className="body definition" /></Entry> : blurb && <p className="blurb">{blurb}</p>}
       <h2>Filed under {label}</h2>
-      <Pages />
+      <Pager />
       <table>
         <thead><tr>{["Code", "Kind", "Title", "Status", "Summary"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{useList().rows.map((row) => <Entry key={row.code} of={row}><Row {...row} /></Entry>)}</tbody>

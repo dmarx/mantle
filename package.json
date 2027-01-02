@@ -18,6 +18,7 @@
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.29.0",
     "@mdx-js/esbuild": "^3.2.0",
+    "@types/react": "^19.3.4",
     "dompurify": "^3.5.2",
     "esbuild": "^0.28.2",
     "markdown-it": "15.1.1",
@@ -27,6 +28,7 @@
     "rehype-remark": "^10.0.1",
     "remark-gfm": "^4.0.1",
     "remark-stringify": "^11.0.0",
+    "typescript": "^7.1.2",
     "unified": "^11.0.6"
   },
   "devDependencies": {

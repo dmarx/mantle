@@ -1,4 +1,5 @@
 // src/list-page.js
+// @ts-check
 // What a scheme's list, a term index and a term's page are given (templates/list.jsx, terms.jsx and term.jsx say
 // what each part is): the rows from the engine, where each thing leads, and the cells this draws.
 import { renderField } from "./core/markdown.js";
@@ -12,8 +13,10 @@ import { showMarkdown } from "./safe-html.js";
 // The pages either side of the one shown.
 const paged = ({ page }, { total, pages }, href) => ({ total, page, pages,
   previous: page > 1 ? href(page - 1) : null, next: page < pages ? href(page + 1) : null });
+const go = (href) => { location.hash = href; };
 const html = (value, manifest) => { const t = el("template"); t.innerHTML = renderField(value, manifest.schemes); return [...t.content.childNodes]; }; // safe HTML
 
+/** @returns {Promise<import("./components/types.ts").Given<import("./components/types.ts").ListPage>>} */
 export async function listPage(db, state, manifest) {
   const view = viewNamed(manifest, state.view);
   const query = listQuery(state, manifest);
@@ -43,7 +46,7 @@ export async function listPage(db, state, manifest) {
   const filtered = (filter) => listHref(state, { filter, page: 1 });
   return {
     title: view.title, scheme: view.scheme, blurb: view.blurb,
-    ...paged(state, query, (page) => listHref(state, { page })),
+    ...paged(state, query, (page) => listHref(state, { page })), go,
     all: { n: view.n, href: filtered(null), picked: !state.filter },
     filters: view.filters.map((f) => ({ field: f.field, label: f.label, values: f.values.map((v) => ({ value: v.value, label: named(v), blurb: v.blurb, n: v.n,
       picked: state.filter?.field === f.field && state.filter.value === v.value, href: filtered({ field: f.field, value: v.value }) })) })),
@@ -57,7 +60,7 @@ export async function listPage(db, state, manifest) {
       nameNote(node.firstChild, manifest, "headers", view.scheme, name);
     } },
     rows: rows.map((r) => ({
-      code: r.code, title: r.title, scheme: view.scheme, fields: view.columns.map((c) => ({ name: c.name, label: c.label, value: r[c.name] })),
+      code: r.code, title: r.title, scheme: view.scheme, kind: view.title, fields: view.columns.map((c) => ({ name: c.name, label: c.label, value: r[c.name] })),
       draw: { value(node, { name }) {
         const { nodes, title } = cell(r, view.columns.find((c) => c.name === name));
         node.append(...[nodes()].flat());
@@ -68,11 +71,13 @@ export async function listPage(db, state, manifest) {
   };
 }
 
+/** @returns {import("./components/types.ts").Given<import("./components/types.ts").TermIndex>} */
 export function termsPage({ field }, manifest) {
   const { title, blurb, n, values } = termIndexNamed(manifest, field);
   return { title, field, blurb, n, terms: values.map((v) => ({ value: v.value, label: named(v), blurb: v.blurb, n: v.n, href: termHref({ field, value: v.value }) })) };
 }
 
+/** @returns {Promise<import("./components/types.ts").Given<import("./components/types.ts").ListPage> & {term: import("./components/types.ts").Term}>} */
 export async function termPage(db, state, manifest, dataURL) {
   const index = termIndexNamed(manifest, state.field);
   const query = termQuery(state, manifest);
@@ -86,6 +91,8 @@ export async function termPage(db, state, manifest, dataURL) {
       // A sourced term's document, its body as its page renders it.
       definition: defining ? { code: term.code, draw: { body: (node) => showMarkdown(node, withoutTitle(defining.body), manifest, dataURL, defining.path) } } : null,
     },
+    // The same as a list has (types.ts), with nothing to filter or sort by.
+    title: term.label, scheme: null, blurb: term.blurb, all: null, filters: [], columns: [], go,
     ...paged(state, query, (page) => termHref({ ...state, page })),
     rows: rows.map((r) => {
       const home = manifest.views.find((v) => v.scheme === r.scheme);

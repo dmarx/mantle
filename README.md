@@ -38,7 +38,8 @@ where the record declares chains or patterns, and search by meaning
 - `templates/`: the pages every site has, each a template. A site changes one by
   copying it into its own repository and naming the copy in its `views.yaml`
   ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)).
-- `src/components/`: what a template imports from `"mantle"`.
+- `src/components/`: what a template imports from `"mantle"`, and its types, which
+  the build checks a site's templates against ([ADR-tmpda44v](record/decisions.d/ADR-tmpda44v.md)).
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search
@@ -66,6 +67,12 @@ scripts/build-site.sh
 
 ```bash
 node scripts/serve.mjs 8000 site
+```
+
+After a change to the page or a template, this alone rebuilds them over the data already in `site/`, in a second or two:
+
+```bash
+node scripts/build.mjs --root PATH/TO/record
 ```
 
 ```bash

@@ -9,6 +9,7 @@ import { build } from "esbuild";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { buildTemplates, headerHtml, templatesOf } from "./templates.mjs";
+import { checkTemplates } from "./check-templates.mjs";
 import { createHash } from "node:crypto";
 import { headerOf } from "../src/core/header.js";
 import { shell } from "../src/core/shell.js";
@@ -33,6 +34,7 @@ const manifest = existsSync(facts) ? JSON.parse(readFileSync(facts, "utf8")) : {
 const named = templatesOf({ pages: manifest.publication?.pages });
 const own = manifest.templates ?? {}; // the site's, for pages mantle ships
 if ((named.length || Object.keys(own).length) && !root) throw new Error(`views.yaml names templates (${[...named, ...Object.values(own)].join(", ")}): name the record's repository with --root`);
+await checkTemplates([...named, ...Object.values(own)], root).catch((error) => { console.error(error.message); process.exit(1); });
 await buildTemplates({ templates: named, site: own, without: [...(searchIndex ? [] : ["search"]), ...(talk ? [] : ["talk"])], root }, "site/templates");
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,

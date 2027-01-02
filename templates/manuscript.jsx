@@ -4,15 +4,16 @@
 //
 // useManuscript() gives:
 //   title, blurb
+//   index       the page that lists them all: {title, href}
 //   chapters    [{title, words, href}]
 //   documents   the documents filed as part of it, where the site indexes them: {label, href}; null where it doesn't
 import { useManuscript } from "mantle";
 
 export default function Manuscript() {
-  const { title, blurb, chapters, documents } = useManuscript();
+  const { title, blurb, index, chapters, documents } = useManuscript();
   return (
     <>
-      <p className="crumbs"><a href="#/list">Browse</a> · Manuscript</p>
+      <p className="crumbs"><a href={index.href}>{index.title}</a> · Manuscript</p>
       <h1>{title}</h1>
       {blurb && <p className="blurb">{blurb}</p>}
       <ol className="contents">{chapters.map((c) => (

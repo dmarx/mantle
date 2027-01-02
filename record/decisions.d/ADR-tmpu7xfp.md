@@ -50,7 +50,8 @@ their own way to be made, nothing says whether a template can do what they do.
    mantle finds the data; the template decides what is shown and how.
 4. **The components and hooks are the contract.** Adding to what one gives is free. Taking away
    or renaming breaks sites' copies, so it is a breaking change, and the
-   changelog says so. What is inside mantle's own template is not promised.
+   changelog says so. They are written down as types, which the build checks
+   templates against ([ADR-tmpda44v](ADR-tmpda44v.md)).
 5. **These pages are made in the browser only**, from what the visitor asks
    for. `useRows` and `Passage`, whose answers are found at build time, are
    refused by name in them for now.

@@ -1,4 +1,5 @@
 // src/core/document.js
+// @ts-check
 // What a document's page is given to show (templates/document.jsx says what each part is), from its row, its
 // links and the site's manifest.
 import { groupLinks } from "./links.js";
@@ -14,7 +15,8 @@ export function kindOf(scheme, manifest) {
 
 const linked = ({ other, other_title }) => ({ code: other, title: other_title });
 
-/** `citations` is where manuscripts cite it, null where the site has none; `citationsFailed`, that it couldn't be fetched. */
+/** `citations` is where manuscripts cite it, null where the site has none; `citationsFailed`, that it couldn't be fetched.
+ * @returns {import("../components/types.ts").Given<import("../components/types.ts").DocumentEntry>} */
 export function documentOf(doc, links, manifest, { citations = null, citationsFailed = false, search = false } = {}) {
   const { code, title, scheme, path } = doc;
   // Which fields go where is the site's views.yaml (ADR-017).
@@ -38,6 +40,7 @@ export function documentOf(doc, links, manifest, { citations = null, citationsFa
     defines: termsDefinedBy(manifest, code).map((t) => ({ value: t.value, label: t.label, index: t.title, href: termHref(t) })),
     citations, citationsFailed,
     similar: search ? { all: to(), linked: to({ near: code }) } : null,
+    graph: false, // the page that draws one says so (document-page.js)
     docsHome: manifest.docs?.home === code,
   };
 }

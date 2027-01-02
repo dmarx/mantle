@@ -1,5 +1,6 @@
 // src/document-page.js
-// What a document's page is given (useEntry, src/components/entry.jsx; ADR-tmpzvrb2): what the record says of it
+// @ts-check
+// What a document's page is given (useEntry, src/components/entry.tsx; ADR-tmpzvrb2): what the record says of it
 // (core/document.js), and the parts the page's template places and this fills in: its text, its fields' values
 // and names with their notes, and its graph. They are the page's own code, so the template's bundle has no second copy.
 import { documentGraph, linkedTo } from "./document-graph.js";
@@ -11,7 +12,8 @@ import { termHref, withoutTitle } from "./core/terms.js";
 import { docQuery, linksQuery } from "./core/view.js";
 import { followAnchors, showMarkdown } from "./safe-html.js";
 
-/** `part` is `docs` for a page of the site's documentation, which is titled by its title alone. */
+/** `part` is `docs` for a page of the site's documentation, which is titled by its title alone.
+ * @returns {Promise<import("./components/types.ts").Given<import("./components/types.ts").DocumentEntry>>} */
 export async function documentPage({ db, code, manifest, works, dataURL, part, search }) {
   let citationsFailed = false;
   const [[doc], links, citations] = await Promise.all([db.rows(docQuery(code, manifest)), db.rows(linksQuery(code, manifest)),
@@ -48,6 +50,8 @@ export async function documentPage({ db, code, manifest, works, dataURL, part, s
   const linked = docs ? null : linkedTo(doc, links, manifest);
   return {
     ...given,
+    // A page of the docs is among the docs, where a record's entry is among its kind.
+    ...(docs ? { kind: { title: "Docs", href: "#/docs" } } : {}),
     graph: Boolean(linked),
     draw: {
       title: (node) => node.append(...copy(heading)),

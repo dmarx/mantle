@@ -1,4 +1,5 @@
 // src/manuscripts-page.js
+// @ts-check
 // The manuscripts views.yaml publishes (ADR-023): a work's contents, a chapter,
 // and where they cite a document. The index and a
 // document's citation shard are fetched once a visit, when first needed.
@@ -25,7 +26,8 @@ export function manuscripts(dataURL, start) {
     return shards.get(k)();
   };
 
-  /** What a work's contents, or one of its chapters, is given: {template, given, title}. */
+  /** What a work's contents, or one of its chapters, is given: {template, given, title}.
+   * @returns {Promise<{template: string, title: string, given: import("./components/types.ts").Given<import("./components/types.ts").ManuscriptPage>}>} */
   async function pageOf({ work, chapter }, manifest) {
     const ix = await index();
     const at = chapterOf(ix, work, chapter);
@@ -33,7 +35,7 @@ export function manuscripts(dataURL, start) {
     if (!at.chapter) {
       // The documents filed as part of the work, where the site indexes the field that says so.
       const filed = ix.field && (manifest.terms ?? []).some((t) => t.field === ix.field);
-      return { template: "manuscript", title, given: { title, blurb: at.work.blurb,
+      return { template: "manuscript", title, given: { title, blurb: at.work.blurb, index: { title: "Browse", href: "#/list" },
         chapters: at.work.chapters.map((c) => ({ title: c.title, words: c.words, href: manuscriptHref({ work, chapter: c.slug }) })),
         documents: filed ? { label: `${ix.field}: ${work}`, href: termHref({ field: ix.field, value: work }) } : null } };
     }

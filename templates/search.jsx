@@ -6,14 +6,14 @@
 //   state    the search shown: {q, engine, like, near, hops, boost, filters, page}
 //   asked    the same, as last asked for: ahead of `state` while the next results are being found
 //   filters  the menus views.yaml's `search.filters` names: [{field, label, values: [{value, label, n}], picked}]
-//   answer   {results: [{code, title, score}], total, pages, first, why, ms, bytes}; null before anything is asked
+//   answer   {results: [{code, title, score}], first, why, ms, bytes}, with its `total` and its pages, for <Pager of>; null before anything is asked
 //   title    the title of the document `state.like` names
 //   talk     the address that asks the record this in conversation, where the site offers that
 //   go(patch), pick(field, values)    search again, from the first page
 //   href(patch), similar(code)        the addresses of other searches
 // The page stays up from one search to the next, so a menu being ticked stays open.
 import { useEffect, useRef, useState } from "react";
-import { Doc, useSearch } from "mantle";
+import { Doc, Pager, useSearch } from "mantle";
 
 const FIND_FROM = 12; // a menu longer than this has a box to narrow it by
 
@@ -83,24 +83,13 @@ const prompt = ({ near, hops, engine }) =>
       : engine === "hybrid" ? "Type a query above: documents are ranked by meaning (Blink8M) and by keyword (BM25), and the two rankings merged."
         : "Type a query above: Blink8M matches it by meaning against every section of the record.";
 
-function Pages() {
-  const { state: { page }, answer: { total, pages }, href } = useSearch();
-  return (
-    <nav className="pages" aria-label="Pages">
-      {page > 1 && <a href={href({ page: page - 1 })} rel="prev">Previous</a>}
-      <span role="status">{total ? ` Page ${page} of ${pages} · ${total} documents ` : " No documents "}</span>
-      {page < pages && <a href={href({ page: page + 1 })} rel="next">Next</a>}
-    </nav>
-  );
-}
-
 function Results() {
   const { state, answer, talk, similar } = useSearch();
   const fused = state.engine === "hybrid" && !state.like;
   return (
     <>
       {talk && <p><a href={talk}>Ask the record this</a>, for an answer written from its documents</p>}
-      <Pages />
+      <Pager of={answer} />
       {answer.why && <p>{answer.why}</p>}
       <ol className="results" start={answer.first}>
         {answer.results.map(({ code, title, score }) => (
@@ -111,7 +100,7 @@ function Results() {
           </li>
         ))}
       </ol>
-      <Pages />
+      <Pager of={answer} />
       <p className="cost">{answer.ms.toFixed(0)} ms; {(answer.bytes / 1e3).toFixed(1)} KB fetched for this page</p>
     </>
   );

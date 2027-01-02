@@ -1,4 +1,5 @@
 // src/core/browse.js
+// @ts-check
 // What Browse shows (templates/browse.jsx says what each part is), from the site's manifest and its works.
 import { listHref } from "./view.js";
 import { manuscriptHref } from "./manuscripts.js";
@@ -6,6 +7,7 @@ import { termHref } from "./terms.js";
 
 const at = (...parts) => `#/${parts.map(encodeURIComponent).join("/")}`;
 
+/** @returns {import("../components/types.ts").Given<import("../components/types.ts").BrowsePage>} */
 export function browseOf(manifest, works = []) {
   return {
     docs: Boolean(manifest.docs),

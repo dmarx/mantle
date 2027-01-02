@@ -42,6 +42,7 @@ import { configurationReference } from "../src/core/configuration-reference.js";
 import { chainMarkdown, fileLinks, outlineMarkdown } from "../src/core/graph-layout.js";
 import { books, bookText, indexText } from "../src/core/journal-book.js";
 import { placements } from "../src/core/documents.js";
+import { checkTemplates } from "./check-templates.mjs";
 import { buildSurface, loadTemplates, templatesOf, toMarkdown } from "./templates.mjs";
 
 const require = createRequire(import.meta.url);
@@ -467,6 +468,7 @@ async function main() {
   if (values.preview && !values.out) throw new Error("--preview re-marks the files it writes as not kept, so it writes them under --out, never into --root");
   const chosen = selected(publication.files, values.only);
   const con = await open(values.data, publication.vocabularies, publication.tables);
+  await checkTemplates(templatesOf({ files: chosen }), values.root);
   publication.render = await loadTemplates({ files: chosen }, values.root);
   // Outputs are laid out for where each lands under --root, so a file written under --out reads, link for
   // link, as the one --root would get: --out moves the tree, not the frame.

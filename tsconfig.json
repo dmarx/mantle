@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "allowJs": true, "checkJs": false, "noEmit": true, "strict": false, "skipLibCheck": true, "allowImportingTsExtensions": true,
+    "jsx": "react-jsx", "module": "esnext", "moduleResolution": "bundler", "target": "esnext", "lib": ["esnext", "dom", "dom.iterable"], "types": [],
+    "paths": { "mantle": ["./src/components/index.tsx"] }
+  },
+  "include": ["src/components", "templates", "src/core/browse.js", "src/core/document.js", "src/core/header.js", "src/document-page.js", "src/graph-page.js", "src/header.js", "src/list-page.js", "src/manuscripts-page.js", "src/site-page.jsx"]
+}
