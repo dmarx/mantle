@@ -5,8 +5,8 @@
 // runs it: build only a repository you would run a script of.
 import { build } from "esbuild";
 import mdx from "@mdx-js/esbuild";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { basename, extname, join, posix, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, extname, join, posix, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createElement } from "react";
 import rehypeParse from "rehype-parse";
@@ -58,6 +58,12 @@ function options(templates, root, how) {
   };
 }
 
+/** The repository's own files that the template at `path` is made of, by their paths from `root`. */
+export async function filesOf(path, root) {
+  const { metafile } = await build({ ...options([], root, () => ""), external: ["react", "react/*", "react-dom"], entryPoints: [resolve(root, path)], write: false, metafile: true, outdir: "build" });
+  return new Set(Object.keys(metafile.inputs).map((f) => relative(root, resolve(MANTLE, f))).filter((f) => !f.startsWith("..")));
+}
+
 /** Which of `names`, exports of `"mantle"`, the template at `path` uses, itself or in what it uses of the files it imports. */
 export async function usedOf(path, root, names) {
   const { alias, plugins, ...how } = options([], root, () => "");
@@ -77,15 +83,18 @@ export async function usedOf(path, root, names) {
  * and the rest are mantle's, less those `without` names.
  */
 export async function buildTemplates({ templates = [], site = {}, without = [], root = null }, outdir) {
-  rmSync(outdir, { recursive: true, force: true });
   const later = (named) => named.map(([name, path]) => `${JSON.stringify(name)}: () => import(${JSON.stringify(path)})`).join(", ");
   const pages = Object.entries(SHIPPED).filter(([name]) => !without.includes(name)).map(([name, path]) => [name, site[name] ? resolve(root, site[name]) : path]);
-  await build({
+  const { outputFiles } = await build({
     ...options([...templates, ...Object.values(site)], root, () => `export const templates = {${later(templates.map((t) => [t, resolve(root, t)]))}};
 export const site = {${later(pages)}};`),
-    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true,
+    entryPoints: { templates: join(MANTLE, "src/template-page.jsx") }, outdir, splitting: true, minify: true, write: false,
     define: { "process.env.NODE_ENV": '"production"' },
   });
+  // Only once there are new ones, so that a template that doesn't compile leaves the site as it was.
+  rmSync(outdir, { recursive: true, force: true });
+  mkdirSync(outdir, { recursive: true });
+  for (const { path, contents } of outputFiles) writeFileSync(join(outdir, basename(path)), contents);
 }
 
 /** `templates` compiled for the build, with what makes HTML of them (src/template-html.jsx). */

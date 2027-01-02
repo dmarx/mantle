@@ -10,6 +10,7 @@
     "build": "node scripts/build.mjs",
     "build-bm25": "node scripts/build-bm25.mjs",
     "serve": "node scripts/serve.mjs",
+    "dev": "node scripts/dev.mjs",
     "test": "vitest run",
     "check-graph": "node scripts/check-graph.mjs",
     "check-search": "node scripts/check-search.mjs",

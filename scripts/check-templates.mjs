@@ -12,7 +12,7 @@ const MANTLE = fileURLToPath(new URL("..", import.meta.url));
 const modules = (path) => join(MANTLE, "node_modules", path);
 
 // The record's own names as types, in place of src/components/record.ts, which takes any.
-const recordTypes = (names) => `export type RecordName = ${names.map((n) => JSON.stringify(n)).join(" | ")};\nexport interface FieldValues { ${names.map((n) => `${JSON.stringify(n)}?: any;`).join(" ")} }\n`;
+export const recordTypes = (names) => `export type RecordName = ${names.map((n) => JSON.stringify(n)).join(" | ")};\nexport interface FieldValues { ${names.map((n) => `${JSON.stringify(n)}?: any;`).join(" ")} }\n`;
 
 /**
  * Everything the checker says of `files`, by their absolute paths: [{file, line, code, text}]; `file` is null for what it
