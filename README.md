@@ -37,8 +37,8 @@ where the record declares chains or patterns, and search by meaning
   compiles the MDX templates a page or a file is laid out from ([ADR-tmpy9oim](record/decisions.d/ADR-tmpy9oim.md)).
 - `templates/`: the pages every site has, each a template. A site changes one by
   copying it into its own repository and naming the copy in its `views.yaml`
-  ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)). So far: search, Browse, a
-  document and a page of the docs.
+  ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)). Only the
+  conversation and the header are not one yet.
 - `src/components/`: what a template imports from `"mantle"`.
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists

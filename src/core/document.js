@@ -4,7 +4,7 @@
 import { groupLinks } from "./links.js";
 import { parseSearch, searchHref } from "./search-route.js";
 import { termHref, termsDefinedBy } from "./terms.js";
-import { docLayout, listHref, sourceHref } from "./view.js";
+import { docLayout, listHref, sourceOf } from "./view.js";
 
 /** The view listing a scheme's documents, and its address; null when the site lists none. */
 export function kindOf(scheme, manifest) {
@@ -24,11 +24,10 @@ export function documentOf(doc, links, manifest, { citations = null, citationsFa
   // backwards, so it is listed as linking here.
   const { named, unnamed } = groupLinks(links);
   const to = (more) => searchHref(parseSearch("#/search"), { like: code, ...more });
-  const source = sourceHref(path, manifest);
   return {
     code, title, scheme,
     kind: kindOf(scheme, manifest),
-    source: source && { href: source, label: manifest.repository.label, path },
+    source: sourceOf(path, manifest),
     header: layout.header.map(field),
     facts: layout.facts.map(field),
     relations: named.map(({ reading, label, links: group }) => ({ reading, label, links: group.map(linked) })),

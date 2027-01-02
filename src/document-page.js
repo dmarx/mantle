@@ -1,16 +1,16 @@
 // src/document-page.js
-// What a document's page is given (its template's props, src/document-nodes.jsx; ADR-tmpzvrb2): what the record says of it
+// What a document's page is given (its template's props, ADR-tmpzvrb2): what the record says of it
 // (core/document.js), and the parts the page's template places and this fills in: its text, its fields' values
 // and names with their notes, and its graph. They are the page's own code, so the template's bundle has no second copy.
 import { documentGraph, linkedTo } from "./document-graph.js";
+import { draw, drawn } from "./core/drawn.js";
 import { el, named } from "./dom.js";
 import { nameNote, valueNotes } from "./field-note.js";
-import { pillNodes, plainValues } from "./field-values.js";
+import { pillNodes, plainValues, termLinks } from "./field-values.js";
 import { documentOf } from "./core/document.js";
 import { termHref, withoutTitle } from "./core/terms.js";
 import { docQuery, linksQuery } from "./core/view.js";
 import { followAnchors, showMarkdown } from "./safe-html.js";
-import { termLinks } from "./terms-page.js";
 
 /** `part` is `docs` for a page of the site's documentation, which is titled by its title alone. */
 export async function documentPage({ db, code, manifest, works, dataURL, part, search }) {
@@ -46,23 +46,21 @@ export async function documentPage({ db, code, manifest, works, dataURL, part, s
     });
     return pills ?? (indexed ? [termLinks(name, v)] : plainValues(v, name, doc.scheme, manifest));
   }
+  const field = (f) => ({ ...f, raw: f.value,
+    label: draw((node) => name(node, f.label, "infobox", f.name)),
+    value: draw((node) => { node.append(...value(f)); valueNotes(node, manifest, "infobox", doc.scheme, f.name); }) });
+  // A name and its note. A relation's reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
+  function name(node, text, place, name, label) {
+    node.append(el("span", {}, text));
+    nameNote(node.firstChild, manifest, place, doc.scheme, name, label);
+  }
   const linked = docs ? null : linkedTo(doc, links, manifest);
   return {
-    ...given,
-    graph: Boolean(linked),
-    fill: {
-      title: (node) => node.append(...copy(heading)),
-      body: (node) => { node.append(...copy(text)); followAnchors(node); },
-      value(node, field) {
-        node.append(...value(field));
-        valueNotes(node, manifest, "infobox", doc.scheme, field.name);
-      },
-      // A field's name, or a relation's: a reading is this document's own field, or the converse its scheme declares, so its scheme describes it.
-      name(node, { name, reading, label, links: group }) {
-        node.append(el("span", {}, reading ? `${label} (${group.length})` : label));
-        nameNote(node.firstChild, manifest, ...(reading ? ["sidebar", doc.scheme, reading, label] : ["infobox", doc.scheme, name]));
-      },
-      graph: (node, gone) => documentGraph(node, db, doc, linked, manifest, gone),
-    },
+    ...given, name: doc.title,
+    title: drawn(() => copy(heading)),
+    body: draw((node) => { node.append(...copy(text)); followAnchors(node); }, "div", { className: "body" }),
+    graph: linked && draw((node, remove) => documentGraph(node, db, doc, linked, manifest, remove), "section", { className: "graph" }),
+    header: given.header.map(field), facts: given.facts.map(field),
+    relations: given.relations.map((g) => ({ ...g, label: draw((node) => name(node, `${g.label} (${g.links.length})`, "sidebar", g.reading, g.label)) })),
   };
 }

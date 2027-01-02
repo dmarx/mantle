@@ -177,7 +177,7 @@ describe("the templates mantle ships (ADR-tmpu7xfp)", () => {
   const built = (out) => Object.fromEntries(readdirSync(out).map((f) => [f, readFileSync(join(out, f), "utf8")]));
 
   it("work from a site's own repository, copied as they are", async () => {
-    expect(Object.keys(SHIPPED)).toEqual(["browse", "docs", "document", "search"]);
+    expect(Object.keys(SHIPPED)).toEqual(["browse", "chapter", "docs", "document", "graph", "home", "list", "manuscript", "search", "term", "terms"]);
     const out = join(root, "copied");
     const site = {};
     for (const [name, path] of Object.entries(SHIPPED)) {

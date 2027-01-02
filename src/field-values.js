@@ -2,6 +2,7 @@
 // A field's values as the site shows them, in a list's cell and on a document's page: pills, links, or text.
 import { el } from "./dom.js";
 import { renderField } from "./core/markdown.js";
+import { termHref } from "./core/terms.js";
 import { pillsOf } from "./core/view.js";
 
 // Values as the pills the site configured (ADR-016), or null when the field
@@ -45,4 +46,14 @@ export function plainValues(value, field, scheme, manifest) {
     span.dataset.value = String(v);
     return i ? [", ", span] : [span];
   });
+}
+
+/** A document's values of a term-indexed field, each a link to its term's page. */
+export function termLinks(field, value) {
+  const span = el("span", { class: "terms" });
+  (Array.isArray(value) ? value : [value]).forEach((v, i) => {
+    if (i) span.append(", ");
+    span.append(el("a", { href: termHref({ field, value: String(v) }), "data-term": String(v) }, String(v)));
+  });
+  return span;
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Surface } from "./components/index.jsx";
 import { browserSurface } from "./browser-surface.jsx";
 import { emptyReason, parseSearch, searchHref, talkHref } from "./core/search-route.js";
-import { DocumentPage } from "./document-nodes.jsx";
+import { placed } from "./drawn-nodes.jsx";
 import { reactRoot } from "./react-root.jsx";
 
 const PER_PAGE = 10;
@@ -38,8 +38,11 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
   });
 }
 
-const Given = ({ value, children }) => children(value);
-const BEHIND = { search: Search, browse: Given, document: DocumentPage, docs: DocumentPage };
+// Any other page's props are what main.js gives, with what it drew as nodes.
+function Given({ value, children }) {
+  const [given] = useState(() => placed(value));
+  return children(given);
+}
 
 /**
  * The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`.
@@ -48,7 +51,7 @@ const BEHIND = { search: Search, browse: Given, document: DocumentPage, docs: Do
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
   const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
-  const Behind = BEHIND[name];
+  const Behind = name === "search" ? Search : Given;
   let root = null;
   let shown = 0;
   return {

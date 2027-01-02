@@ -11,7 +11,7 @@ def test_a_site_names_only_the_pages_it_lays_out_itself() -> None:
 
 
 @pytest.mark.parametrize("own, message", [
-    ({"serach": "a.jsx"}, "`serach` is not a page mantle has a template for; those are browse, docs, document, search"),
+    ({"serach": "a.jsx"}, "`serach` is not a page mantle has a template for; those are browse, chapter, docs, document, graph, home, list, manuscript, search, term, terms"),
     ({"search": "../a.jsx"}, "templates.search: a template is an .mdx or .jsx file of the repository"),
     (["search"], "must name a file for each page"),
 ])

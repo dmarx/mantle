@@ -11,6 +11,7 @@ import Search from "../templates/search.jsx";
 import { sitePage } from "../src/site-page.jsx";
 import { browseOf } from "../src/core/browse.js";
 import { documentOf } from "../src/core/document.js";
+import { draw, drawn } from "../src/core/drawn.js";
 import { parseSearch } from "../src/core/search-route.js";
 
 const { node, leave, show } = sitePage("search", Search, { show: {} });
@@ -156,10 +157,13 @@ describe("a document's page", () => {
     { relation: "extends", reading: "extended_by", label: "Extended by", other: "LIT-3", other_title: "" }, { relation: "cites", reading: null, other: "ADR-1", other_title: "Rule" }];
   const CITED = [{ label: "Will", title: "One", mentions: 2, href: "#/manuscript/w/one" }];
   let gone;
-  // The parts mantle fills in, as what they were asked for.
-  const fill = { title: (n) => n.append("T"), body: (n) => n.append("B"), value: (n, f) => n.append(`${f.name}=${f.value}`),
-    name: (n, x) => n.append(x.label), graph: (n, fail) => { n.append("G"); gone = fail; } };
-  const given = (more = {}, doc = DOC) => ({ ...documentOf(doc, LINKS, MANIFEST, { citations: CITED, search: true, ...more }), graph: true, fill });
+  // What mantle draws, as what it was asked for.
+  const given = (more = {}, doc = DOC) => {
+    const d = documentOf(doc, LINKS, MANIFEST, { citations: CITED, search: true, ...more });
+    const field = (f) => ({ ...f, label: drawn(() => f.label), value: drawn(() => `${f.name}=${f.value}`) });
+    return { ...d, name: d.title, title: drawn(() => "T"), body: drawn(() => "B", "div", { className: "body" }), header: d.header.map(field), facts: d.facts.map(field),
+      graph: draw((n, remove) => { n.append("G"); gone = remove; }, "section", { className: "graph" }) };
+  };
   const page = sitePage("document", Document, { show: {} });
   const docs = sitePage("docs", Docs, { show: {} });
   afterEach(() => { page.leave(); docs.leave(); });
