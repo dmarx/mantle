@@ -35,7 +35,7 @@ after the page is up.
 ## Decision
 
 1. **Its props are data, already read.** Fields come as `header` and `facts`,
-   in the order and with the names views.yaml gives (ADR-017); links come
+   in the order and with the names views.yaml gives ([ADR-017](ADR-017.md)); links come
    grouped under how each reads from here; anything to link to comes as an
    `href`. A template never parses frontmatter, spells a route or opens the
    manifest.
