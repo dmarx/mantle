@@ -1,6 +1,7 @@
 // templates/search.jsx
 // The search page (#/search…). To change it, copy this file into your repository and name the copy in
 // views.yaml, `templates: {search: PATH}`. It imports only "mantle" and React, so the copy works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useSearch() gives:
 //   state    the search shown: {q, engine, like, near, hops, boost, filters, page}

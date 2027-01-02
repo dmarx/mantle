@@ -79,6 +79,11 @@ node scripts/build.mjs --root PATH/TO/record
 python -m pytest && npm test
 ```
 
+## Changing a site's pages
+
+[DOC-002](record/docs.d/DOC-002.md) is the guide: change one of mantle's pages on your site, or add one
+of your own. It is also in the Docs part of [mantle's site](https://dmarx.github.io/mantle/#/doc/DOC-002).
+
 ## Publishing another record
 
 A luria record builds its site with the action, after checking itself out

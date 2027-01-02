@@ -1,6 +1,7 @@
 // templates/chapter.jsx
 // A manuscript's chapter (#/manuscript/WORK/CHAPTER). To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {chapter: PATH}`. It imports only "mantle", so the copy works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // <Body/> is its text, title included, <Graph/> the graph of what it cites, and <Source/> a link to its file.
 // useManuscript() gives:

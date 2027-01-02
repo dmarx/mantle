@@ -183,3 +183,11 @@ def test_a_publication_with_no_default_gets_one() -> None:
     assert set(views) == set(META["schemes"])
     lit = views["LIT"]
     assert [c.name for c in lit.columns][:2] == ["code", "title"]
+
+
+def test_a_default_that_sets_one_key_keeps_the_rest_of_mantles() -> None:
+    """A list with no sort can't be shown, so columns alone must not take the sorts away."""
+    views = {v.name: v for v in resolve({"default": {"columns": ["code", "title"]}}, META, {})}
+    assert [c.name for c in views["LEAD"].columns] == ["code", "title"]
+    assert "number" in views["LEAD"].sorts
+    assert {v.name: v for v in resolve({"default": {"filters": []}}, META, {})}["LEAD"].filters == []

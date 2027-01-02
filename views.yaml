@@ -88,7 +88,7 @@ graph:
 # `{page: NAME}` (one of `pages`; with `term: VALUE` for a page per term),
 # `{document: CODE}`, or `browse`, the list of everything. Without it, the
 # docs' home on a site with `docs`, else the README.
-# home: README.md
+home: README.md
 # Optional: where the record's files are kept, for the link in the bar and
 # each page's link to its own file. Without it, the checkout's `origin` when
 # that is on GitHub; `false` gives no links. `mantle/repository.py` has the
@@ -103,6 +103,9 @@ palettes:
   categorical: ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#9c755f"]
 terms: [tags]
 files:
+  docs:
+    layout: documents
+    scheme: DOC
   adr-index:
     layout: scheme-index
     scheme: ADR
@@ -127,6 +130,13 @@ files:
     layout: journal-book
     journal: devlog
     output: docs/devlog
+  dp-document:
+    layout: scheme-document
+    scheme: DP
+    output: docs/design-principles.md
+  record:
+    layout: record-description
+    output: docs/record.md
 # Optional: the fields search reads, by meaning and by keyword, between a
 # document's title and its body, in this order (ADR-021). Without it,
 # `[summary]`; `[]` reads title and body alone.
@@ -143,11 +153,11 @@ files:
 # them, unless the site's own `home` says otherwise; the nav has a Docs and a Record part, and Record's lists leave the
 # docs out. A docs page reads as a page: no facts, no relations. With
 # `source_url`, a link in one to a file the site does not publish opens
-# where the repository shows it. This record has no docs.
-# docs:
-#   scheme: DOC
-#   home: DOC-001
-#   source_url: https://github.com/OWNER/REPO/blob/HEAD/
+# where the repository shows it.
+docs:
+  scheme: DOC
+  home: DOC-001
+  source_url: https://github.com/dmarx/mantle/blob/HEAD/
 
 # `manuscripts`: works written from the record, published beside it (ADR-023).
 # `dir` holds one folder per work, under the record's root; a work's chapters
@@ -251,16 +261,10 @@ files:
 #     select: documents
 #     scheme: DP
 #     group: in_force
-  dp-document:
-    layout: scheme-document
-    scheme: DP
-    output: docs/design-principles.md
-  record:
-    layout: record-description
-    output: docs/record.md
 
 # `templates`: this repository's own file for a page every site has, in place of
-# the one mantle ships (ADR-tmpu7xfp). Copy it from mantle's templates/, whose
+# the one mantle ships (ADR-tmpu7xfp). The guide:
+# https://dmarx.github.io/mantle/#/doc/DOC-002. Copy it from mantle's templates/, whose
 # comments say what it is given, and change the copy. The pages are browse,
 # search, list, terms (a term index), term, document, docs (a page of the docs),
 # graph, manuscript (its contents), chapter, talk, home (a front page that is a file)

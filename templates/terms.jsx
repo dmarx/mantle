@@ -1,6 +1,7 @@
 // templates/terms.jsx
 // A term index (#/terms/FIELD): a field's terms, what each means and how many entries carry it. To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {terms: PATH}`. It imports only "mantle", so the copy works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useTermIndex() gives:
 //   title, field, blurb

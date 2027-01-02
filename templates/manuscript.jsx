@@ -1,6 +1,7 @@
 // templates/manuscript.jsx
 // A manuscript's contents (#/manuscript/WORK). To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {manuscript: PATH}`. It imports only "mantle", so the copy works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useManuscript() gives:
 //   title, blurb

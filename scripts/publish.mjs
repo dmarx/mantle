@@ -438,11 +438,14 @@ async function main() {
     parity: { type: "boolean", default: false }, pages: { type: "string" },
     only: { type: "string" }, out: { type: "string" }, preview: { type: "boolean", default: false } } });
   const { publication = { files: [], queries: {} } } = JSON.parse(readFileSync(join(values.data, "manifest.json"), "utf8"));
+  // Before any of them runs: a name it lacks is said with its line, where React would say it with a stack.
+  const checked = (shown) => checkTemplates(templatesOf(shown), values.root).catch((error) => { console.error(error.message); process.exit(1); });
   if (values.pages) {
     if (values.only || values.out) throw new Error("--only and --out select among views.yaml's `files`; --pages writes the site's pages, all of them");
     // The site's pages (ADR-026): each composition laid out here, at build time, and fetched by the page.
     const con = await open(values.data, publication.vocabularies, publication.tables);
     if (templatesOf({ pages: publication.pages }).length && !values.root) throw new Error("--root names the record's repository, which its pages' templates are read from");
+    await checked({ pages: publication.pages });
     publication.render = await loadTemplates({ pages: publication.pages }, values.root);
     const out = pages(con, publication);
     for (const p of out) {
@@ -468,7 +471,7 @@ async function main() {
   if (values.preview && !values.out) throw new Error("--preview re-marks the files it writes as not kept, so it writes them under --out, never into --root");
   const chosen = selected(publication.files, values.only);
   const con = await open(values.data, publication.vocabularies, publication.tables);
-  await checkTemplates(templatesOf({ files: chosen }), values.root);
+  await checked({ files: chosen });
   publication.render = await loadTemplates({ files: chosen }, values.root);
   // Outputs are laid out for where each lands under --root, so a file written under --out reads, link for
   // link, as the one --root would get: --out moves the tree, not the frame.

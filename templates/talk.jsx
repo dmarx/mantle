@@ -2,6 +2,7 @@
 // A conversation with the record (#/talk), on a site whose views.yaml has `search.talk`. To change it, copy this file
 // into your repository and name the copy in views.yaml, `templates: {talk: PATH}`. It imports only "mantle" and React,
 // so the copy works as it is. The conversation outlives the page: a reader follows a citation and comes back to it.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useTalk() gives:
 //   title     the record's
