@@ -2,13 +2,15 @@
 // Browse (#/list): everything the site lists. To change it, copy this file into your repository and name the
 // copy in views.yaml, `templates: {browse: PATH}`. It imports only "mantle", so the copy works as it is.
 //
-// It is given, as props (each `href` the address of what it is beside):
+// useBrowse() gives (each `href` the address of what it is beside):
 //   docs         whether the site keeps its documentation apart from its record
 //   kinds        a list per kind of document: [{name, scheme, title, blurb, n, href}]
 //   graphs       views that follow links: [{name, title, scheme, kind, href}]; `kind` is chain or outline
 //   pages        views.yaml's pages: [{name, title, list, href}], with `terms`, [{value, label, href}], for a page per term
 //   terms        indexes of a field's terms: [{field, title, used, n, href}]; `used` counts terms, `n` documents
 //   manuscripts  [{work, label, chapters, words, href}]
+import { useBrowse } from "mantle";
+
 const Row = ({ items }) => items.map((t, i) => <span key={t.value}>{i > 0 && ", "}<a href={t.href}>{t.label}</a></span>);
 
 const Kinds = ({ kinds }) => (
@@ -91,7 +93,8 @@ const Manuscripts = ({ manuscripts }) => (
   </>
 );
 
-export default function Browse({ docs, kinds, graphs, pages, terms, manuscripts }) {
+export default function Browse() {
+  const { docs, kinds, graphs, pages, terms, manuscripts } = useBrowse();
   return (
     <>
       <h1>{docs ? "Record" : "Browse"}</h1>
