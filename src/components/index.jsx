@@ -24,6 +24,9 @@ export function useTerm() {
   return page?.name === "term" ? page.given.term : term;
 }
 
+/** The conversation, and how to go on with it: templates/talk.jsx lists it all. */
+export const useTalk = () => usePage(["talk"], "useTalk");
+
 /** The entries a page lists, and how: templates/list.jsx lists it all, templates/term.jsx what a term's page has of it. */
 export const useList = () => usePage(["list", "term"], "useList");
 

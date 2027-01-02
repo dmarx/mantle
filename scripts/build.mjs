@@ -32,7 +32,7 @@ const manifest = existsSync(facts) ? JSON.parse(readFileSync(facts, "utf8")) : {
 const named = templatesOf({ pages: manifest.publication?.pages });
 const own = manifest.templates ?? {}; // the site's, for pages mantle ships
 if ((named.length || Object.keys(own).length) && !root) throw new Error(`views.yaml names templates (${[...named, ...Object.values(own)].join(", ")}): name the record's repository with --root`);
-await buildTemplates({ templates: named, site: own, without: searchIndex ? [] : ["search"], root }, "site/templates");
+await buildTemplates({ templates: named, site: own, without: [...(searchIndex ? [] : ["search"]), ...(talk ? [] : ["talk"])], root }, "site/templates");
 await build({
   entryPoints: { app: "src/main.js" }, bundle: true, format: "esm", minify: true,
   outdir: "site", define: { __SEARCH_INDEX__: JSON.stringify(searchIndex), __TALK__: JSON.stringify(talk), __TEMPLATES__: JSON.stringify(versioned("templates/templates.js", "site/templates/templates.js")), __GRAPH_VIEWER__: JSON.stringify(versioned("strata-g-graph.js", viewer)) },

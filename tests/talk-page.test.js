@@ -4,9 +4,12 @@
 // what is downloaded and when, Stop, a failure, and a conversation that
 // outlives the page showing it.
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { sitePage } from "../src/site-page.jsx";
+import Talk from "../templates/talk.jsx";
 
 let workers;
 let page;
+let talking;
 const gpu = (features) => vi.stubGlobal("navigator", { gpu: { requestAdapter: async () => ({ features: new Set(features) }) } });
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r)); };
 const record = {
@@ -14,14 +17,17 @@ const record = {
   links: async () => ({ links: [] }),
   show: async ({ code }) => ({ code, title: "Cats", frontmatter: {}, body: "Cats purr." }),
 };
+// The page as the site shows it: what is under test is the conversation and the template mantle ships for it, together.
 const open = () => {
-  const { nodes } = page.renderTalk({ record, embed: async () => async (texts) => texts.map(() => null), fields: [], title: "Pets" });
-  document.body.replaceChildren(...nodes);
-  return document;
+  talking.open();
+  page?.leave();
+  page = sitePage("talk", Talk, { show: {} });
+  document.body.replaceChildren(page.node);
+  page.show({ conversation: talking, title: "Pets", ask: "" });
 };
 const send = (text) => {
   document.querySelector("textarea").value = text;
-  document.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+  document.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
 };
 const last = () => workers.at(-1);
 const say = async (text) => { const { ask } = last().asks.at(-1); last().tell({ id: ask, ready: true }); last().tell({ id: ask, text }); last().tell({ id: ask, done: true }); await settle(); };
@@ -37,7 +43,8 @@ beforeEach(async () => {
   });
   gpu(["shader-f16"]);
   vi.resetModules();
-  page = await import("../src/talk-page.js");
+  const { conversation } = await import("../src/talk/conversation.js");
+  talking = conversation({ record, embed: async () => async (texts) => texts.map(() => null), fields: [] });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -55,6 +62,7 @@ it("answers a message with its citations linked and how it was reached", async (
   await settle();
   expect(last().asks[0]).toMatchObject({ dtype: "q4f16" });
   last().tell({ progress: { loaded: 7e8, total: 14e8 } });
+  await settle();
   expect(document.querySelector("li .note").textContent).toBe("Loading the model: 0.70 of 1.40 GB");
   await say("purring");
   await say("yes");
@@ -73,7 +81,7 @@ it("keeps the conversation when the reader leaves and comes back, and sends it w
   send("first");
   await settle();
   await say("x y z"); await say("yes"); await say("An answer [1].");
-  document.body.replaceChildren();
+  page.leave();
   open();
   await settle();
   expect(document.querySelectorAll("ol.turns > li")).toHaveLength(1);
@@ -89,7 +97,7 @@ it("stops a download by ending the worker, and can be asked again", async () => 
   send("first");
   await settle();
   expect(document.querySelector("form button").textContent).toBe("Stop");
-  document.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true }));
+  document.querySelector("form").dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
   await settle();
   expect(workers[0].ended).toBe(true);
   expect(document.querySelector("li").dataset.state).toBe("stopped");
@@ -139,4 +147,18 @@ it("without WebGPU, says so and sends nothing", async () => {
   await settle();
   expect(workers).toHaveLength(0);
   expect(document.body.textContent).toContain("needs WebGPU");
+});
+
+it("starts over, and only when nothing is being answered", async () => {
+  open();
+  await settle();
+  const again = () => document.querySelector("form .quiet");
+  expect(again().hidden).toBe(true);
+  send("first");
+  await settle();
+  expect(again().hidden).toBe(true);
+  await say("x y z"); await say("yes"); await say("An answer [1].");
+  again().click();
+  await settle();
+  expect([document.querySelectorAll(".turns li").length, again().hidden, document.activeElement.name]).toEqual([0, true, "message"]);
 });

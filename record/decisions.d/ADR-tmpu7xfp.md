@@ -82,8 +82,8 @@ same content in all three.
   it; the way back is to compare the two files, or stop naming it.
 - Search and Browse load React, about 70 KB gzipped once a visit. Browse
   loaded none before.
-- Lists, term indexes, terms, graph views, manuscripts, their chapters and a
-  front page that is a file are templates too. Still in `src/`: the
-  conversation, and the frame around every page (the header, its search box
+- Lists, term indexes, terms, graph views, manuscripts, their chapters, a
+  front page that is a file and the conversation are templates too. Still in
+  `src/`: the frame around every page (the header, its search box
   and the strip that links the pages about one term). A document, the largest contract, came after
   search and Browse ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)).

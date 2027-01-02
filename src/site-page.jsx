@@ -1,7 +1,7 @@
 // src/site-page.jsx
 // The pages every site has, each a template in templates/ or a site's copy of one (ADR-tmpu7xfp). A template gets what
 // it shows from the hook named after its page; here is what stands behind each hook.
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Image, Link, Surface } from "./components/index.jsx";
 import { browserSurface } from "./browser-surface.jsx";
 import { emptyReason, parseSearch, searchHref, talkHref } from "./core/search-route.js";
@@ -37,7 +37,14 @@ function Search({ value: { state, filters, answer, title, talk }, children }) {
   });
 }
 
+/** useTalk's value, over a conversation (talk/conversation.js) that changes as it is answered. */
+function Talk({ value: { conversation, title, ask }, children }) {
+  const { ask: send, stop, restart, writeAnyway } = conversation;
+  return children({ ...useSyncExternalStore(conversation.subscribe, conversation.get), title, ask, send, stop, restart, writeAnyway });
+}
+
 const Given = ({ value, children }) => children(value);
+const BEHIND = { search: Search, talk: Talk };
 
 /**
  * The page `name`, laid out by `Template`: `show` what it is given, again and again in the same `node`, then `leave`.
@@ -46,7 +53,7 @@ const Given = ({ value, children }) => children(value);
 export function sitePage(name, Template, { base, show }) {
   const node = document.createElement("div");
   const surface = browserSurface({ term: null, rows: {}, passages: {}, images: {} }, { base, show });
-  const Behind = name === "search" ? Search : Given;
+  const Behind = BEHIND[name] ?? Given;
   let root = null;
   let shown = 0;
   return {

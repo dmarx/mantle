@@ -263,7 +263,7 @@ files:
 # the one mantle ships (ADR-tmpu7xfp). Copy it from mantle's templates/, whose
 # comments say what it is given, and change the copy. The pages are browse,
 # search, list, terms (a term index), term, document, docs (a page of the docs),
-# graph, manuscript (its contents), chapter, and home (a front page that is a
+# graph, manuscript (its contents), chapter, talk, and home (a front page that is a
 # file); one not named stays mantle's.
 # templates:
 #   search: templates/search.jsx

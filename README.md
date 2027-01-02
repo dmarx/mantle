@@ -38,7 +38,7 @@ where the record declares chains or patterns, and search by meaning
 - `templates/`: the pages every site has, each a template. A site changes one by
   copying it into its own repository and naming the copy in its `views.yaml`
   ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)). Only the
-  conversation and the header are not one yet.
+  header is not one yet.
 - `src/components/`: what a template imports from `"mantle"`.
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists

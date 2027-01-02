@@ -17,7 +17,7 @@ import { browseOf } from "./core/browse.js";
 import { documentPage } from "./document-page.js";
 import { followAnchors, shower, showMarkdown } from "./safe-html.js";
 import { pageRecord } from "./page-record.js";
-import { renderTalk } from "./talk-page.js";
+import { conversation } from "./talk/conversation.js";
 import { once } from "./core/once.js";
 import { besideCited } from "./document-graph.js";
 import { linkHovers } from "./link-hover.js";
@@ -52,7 +52,7 @@ if (!/^data\w*$/.test(dir)) throw new Error(`data directory \`${dir}\` is not on
 const dataURL = new URL(`${dir}/`, location.href);
 const templates = once(() => import(new URL(__TEMPLATES__, location.href).href)); // template-page.jsx, a file of its own, with React
 // The pages every site has that are templates, each opened once and shown as often as it is asked for.
-const sitePage = Object.fromEntries(["search", "browse", "list", "terms", "term", "document", "docs", "graph", "manuscript", "chapter", "home"].map((name) => [name, once(async () => {
+const sitePage = Object.fromEntries(["search", "browse", "list", "terms", "term", "document", "docs", "graph", "manuscript", "chapter", "home", "talk"].map((name) => [name, once(async () => {
   const [{ open }, manifest] = await Promise.all([templates(), manifestOf()]);
   const base = new URL("images/", dataURL);
   return open(name, { base, show: shower(manifest.templates?.[name] ?? "", manifest, base) });
@@ -227,9 +227,11 @@ const engine = once(async () => {
 const talkPage = async () => {
   if (!TALK) throw new Error("this site can't be talked to: its views.yaml has no `search.talk`");
   startIndex().catch((error) => console.warn(`the search index did not download ahead of a message: ${error?.message ?? error}`));
-  return renderTalk({ record: record(), embed: async () => (await searcher()).embed, fields: TALK.fields,
-    title: siteTitle(await manifestOf()), ask: new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "" });
+  talking ??= conversation({ record: record(), embed: async () => (await searcher()).embed, fields: TALK.fields });
+  talking.open();
+  return shown("talk", { conversation: talking, title: siteTitle(await manifestOf()), ask: new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "" }, () => "Talk");
 };
+let talking = null; // kept while the site is open, so a reader who follows a citation comes back to it
 let opened = null;
 const record = () => (opened ??= pageRecord({ searcher, engine, manifest: manifestOf }));
 
