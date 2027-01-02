@@ -8,6 +8,7 @@
 //
 // `tally`, when given, counts the bytes each response sends, so a
 // measurement can count what the origin served rather than infer it.
+// `fresh` has nothing kept by the browser, and `first` may answer a request itself (dev.mjs).
 import { createServer } from "node:http";
 import { createReadStream, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
@@ -23,7 +24,7 @@ const types = {
 };
 const gzipped = new Map(); // path -> gzip bytes, built once per file
 
-export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
+export function serve(port, root, { gzipWasm = true, tally = null, fresh = false, first = null } = {}) {
   const dir = resolve(root); // a relative "." would fail the containment check below
   const textual = new Set([".html", ".js", ".json", ".svg", ".css", ".md", ...(gzipWasm ? [".wasm"] : [])]);
   const count = (res, bytes) => {
@@ -35,6 +36,7 @@ export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
     });
   };
   return createServer((req, res) => {
+    if (first?.(req, res)) return;
     const url = new URL(req.url, "http://x");
     let path = normalize(join(dir, decodeURIComponent(url.pathname)));
     if (!path.startsWith(normalize(dir))) { res.writeHead(403).end(); return; }
@@ -45,7 +47,7 @@ export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
     const ext = extname(path);
     const etag = `"${size.toString(16)}-${Math.floor(mtimeMs).toString(16)}"`;
     const headers = { "content-type": types[ext] ?? "application/octet-stream", "accept-ranges": "bytes",
-      "cache-control": "max-age=600", etag, "last-modified": new Date(mtimeMs).toUTCString() };
+      "cache-control": fresh ? "no-store" : "max-age=600", etag, "last-modified": new Date(mtimeMs).toUTCString() };
     if (req.headers["if-none-match"] === etag) { count(res, 0); res.writeHead(304, headers).end(); return; }
 
     const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
@@ -60,7 +62,7 @@ export function serve(port, root, { gzipWasm = true, tally = null } = {}) {
       createReadStream(path, { start, end }).pipe(res);
       return;
     }
-    if (textual.has(ext) && /gzip/.test(req.headers["accept-encoding"] ?? "")) {
+    if (!fresh && textual.has(ext) && /gzip/.test(req.headers["accept-encoding"] ?? "")) {
       const key = `${path}:${etag}`;
       if (!gzipped.has(key)) gzipped.set(key, gzipSync(readFileSync(path)));
       const body = gzipped.get(key);

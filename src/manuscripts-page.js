@@ -1,14 +1,15 @@
 // src/manuscripts-page.js
+// @ts-check
 // The manuscripts views.yaml publishes (ADR-023): a work's contents, a chapter,
-// the Browse page's list of them, and a document's "Cited in". The index and a
+// and where they cite a document. The index and a
 // document's citation shard are fetched once a visit, when first needed.
-import { besideCited } from "./document-graph.js";
-import { el, sourceLink } from "./dom.js";
+import { citedGraph } from "./document-graph.js";
+import { el } from "./dom.js";
 import { once } from "./core/once.js";
-import { showMarkdown } from "./safe-html.js";
+import { followAnchors, showMarkdown } from "./safe-html.js";
 import { chapterOf, citations, manuscriptHref } from "./core/manuscripts.js";
 import { termHref } from "./core/terms.js";
-import { shardOf } from "./core/view.js";
+import { shardOf, sourceOf } from "./core/view.js";
 
 const getJSON = async (url) => {
   const r = await fetch(url);
@@ -25,83 +26,41 @@ export function manuscripts(dataURL, start) {
     return shards.get(k)();
   };
 
-  async function render({ work, chapter }, manifest) {
+  /** What a work's contents, or one of its chapters, is given: {template, given, title}.
+   * @returns {Promise<{template: string, title: string, given: import("./components/types.ts").Given<import("./components/types.ts").ManuscriptPage>}>} */
+  async function pageOf({ work, chapter }, manifest) {
     const ix = await index();
     const at = chapterOf(ix, work, chapter);
-    const crumbs = el("p", { class: "crumbs" });
-    if (!at.chapter) return contents(at.work, manifest, crumbs);
-    crumbs.append(el("a", { href: manuscriptHref({ work }) }, at.work.label),
-      ...sourceLink(`${ix.dir}/${work}/${chapter}.md`, manifest));
+    const title = at.work.label;
+    if (!at.chapter) {
+      // The documents filed as part of the work, where the site indexes the field that says so.
+      const filed = ix.field && (manifest.terms ?? []).some((t) => t.field === ix.field);
+      return { template: "manuscript", title, given: { title, blurb: at.work.blurb, index: { title: "Browse", href: "#/list" },
+        chapters: at.work.chapters.map((c) => ({ title: c.title, words: c.words, href: manuscriptHref({ work, chapter: c.slug }) })),
+        documents: filed ? { label: `${ix.field}: ${work}`, href: termHref({ field: ix.field, value: work }) } : null } };
+    }
     const r = await fetch(new URL(`../manuscripts/${encodeURIComponent(work)}/${encodeURIComponent(chapter)}.md`, dataURL));
     if (!r.ok) throw new Error(`chapter \`${chapter}\` of \`${work}\` could not be fetched: HTTP ${r.status}`);
-    const text = el("article", { class: "body manuscript" });
-    showMarkdown(text, await r.text(), manifest, dataURL, `${ix.dir}/${work}/${chapter}.md`);
+    const path = `${ix.dir}/${work}/${chapter}.md`;
+    const markdown = await r.text();
+    const beside = (c) => c && { title: c.title, href: manuscriptHref({ work, chapter: c.slug }) };
+    const text = showMarkdown(el("article"), markdown, manifest, dataURL, path);
     if (!text.querySelector("h1")) text.prepend(el("h1", {}, at.chapter.title));
-    const nav = el("nav", { class: "chapters", "aria-label": "Chapters" });
-    if (at.prev) nav.append(el("a", { rel: "prev", href: manuscriptHref({ work, chapter: at.prev.slug }) }, `← ${at.prev.title}`));
-    if (at.next) nav.append(el("a", { rel: "next", href: manuscriptHref({ work, chapter: at.next.slug }) }, `${at.next.title} →`));
-    return { title: `${at.chapter.title} · ${at.work.label}`, nodes: [crumbs, besideCited(start, text, manifest.docGraph?.manuscripts, manifest), nav] };
+    const graph = citedGraph(start, text, manifest.docGraph?.manuscripts, manifest);
+    return { template: "chapter", title: `${at.chapter.title} · ${title}`, given: {
+      title: at.chapter.title, work: { title, href: manuscriptHref({ work }) }, source: sourceOf(path, manifest), previous: beside(at.prev), next: beside(at.next),
+      graph: Boolean(graph),
+      draw: {
+        body(node) { node.append(...text.cloneNode(true).childNodes); followAnchors(node); },
+        graph: (node, _, gone) => graph(node, gone),
+      } } };
   }
 
-  function contents(work, manifest, crumbs) {
-    crumbs.append(el("a", { href: "#/list" }, "Browse"), " · Manuscript");
-    const nodes = [crumbs, el("h1", {}, work.label)];
-    if (work.blurb) nodes.push(el("p", { class: "blurb" }, work.blurb));
-    const ol = el("ol", { class: "contents" });
-    for (const c of work.chapters) {
-      const li = el("li");
-      li.append(el("a", { href: manuscriptHref({ work: work.work, chapter: c.slug }) }, c.title), " ",
-        el("span", { class: "muted" }, `${c.words.toLocaleString()} words`));
-      ol.append(li);
-    }
-    nodes.push(ol);
-    return index().then((ix) => {
-      // The documents filed as part of the work, where the site indexes the field that says so.
-      if (ix.field && (manifest.terms ?? []).some((t) => t.field === ix.field)) {
-        const p = el("p");
-        p.append("The documents in this work: ", el("a", { href: termHref({ field: ix.field, value: work.work }) }, `${ix.field}: ${work.work}`), ".");
-        nodes.push(p);
-      }
-      return { title: work.label, nodes };
-    });
-  }
-
-  /** The aside's "Cited in" for a document, or null when the site publishes no manuscripts. */
+  /** Where the manuscripts cite a document, or null when the site publishes none. */
   async function citedIn(code) {
     const ix = await index();
-    if (!ix.citedShards) return null;
-    const where = citations(ix, (await shard(shardOf(code, ix.citedShards)))[code] ?? []);
-    const sec = el("section", { "data-cited": "" });
-    sec.append(el("h2", {}, `Cited in (${where.length})`));
-    if (!where.length) {
-      sec.append(el("p", { class: "none" }, "No manuscript cites it"));
-      return sec;
-    }
-    const ul = el("ul");
-    for (const c of where) {
-      const li = el("li");
-      li.append(el("span", { class: "rel" }, c.label), el("a", { href: c.href }, c.title),
-        ...(c.mentions > 1 ? [" ", el("span", { class: "muted" }, `×${c.mentions}`)] : []));
-      ul.append(li);
-    }
-    sec.append(ul);
-    return sec;
+    return ix.citedShards ? citations(ix, (await shard(shardOf(code, ix.citedShards)))[code] ?? []) : null;
   }
 
-  /** The Browse page's list of manuscripts: nothing when there are none. */
-  async function browse() {
-    const ix = await index();
-    if (!ix.works.length) return [];
-    const ul = el("ul", { class: "manuscripts" });
-    for (const w of ix.works) {
-      const li = el("li");
-      const words = w.chapters.reduce((n, c) => n + c.words, 0);
-      li.append(el("a", { href: manuscriptHref({ work: w.work }) }, w.label), " ",
-        el("span", { class: "muted" }, `${w.chapters.length} chapter${w.chapters.length === 1 ? "" : "s"}, ${words.toLocaleString()} words`));
-      ul.append(li);
-    }
-    return [el("h2", {}, "Manuscripts"), el("p", {}, "Works written from the record, chapter by chapter. A document's page says where they cite it."), ul];
-  }
-
-  return { render, citedIn, browse, index };
+  return { pageOf, citedIn, index };
 }

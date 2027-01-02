@@ -145,7 +145,7 @@ DEFAULT_LIST = {"columns": ["code", "title", "status"], "sorts": ["number", "tit
 
 def resolve(config: dict, meta: dict, present: dict[str, set[str]], dropped=lambda message: None) -> list[View]:
     """One View per scheme of the record, in the record's order."""
-    config = {**config, "default": config.get("default") or DEFAULT_LIST}
+    config = {**config, "default": {**DEFAULT_LIST, **(config.get("default") or {})}}
     schemes = meta["schemes"]
     for name in config.get("schemes") or {}:
         if name not in schemes:

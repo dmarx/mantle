@@ -90,7 +90,7 @@
     .n { text-align: right; font-variant-numeric: tabular-nums; }
     h1 .code { font: 400 .9rem var(--mono); color: var(--muted); margin-left: .25rem; }
     .blurb { max-width: var(--measure); color: var(--muted); }
-    #pages, nav.pages { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; font-size: .9rem; color: var(--muted); }
+    nav.pages { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; font-size: .9rem; color: var(--muted); }
     .toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin: 1rem 0; font-size: .9rem; }
     .legend { font-size: .9rem; } .legend summary { cursor: pointer; color: var(--muted); }
     .legend h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: .75rem 0 .25rem; }
@@ -193,7 +193,7 @@
     details.filter label { display: flex; gap: .5rem; align-items: baseline; padding: .2rem .3rem; cursor: pointer; } details.filter label:hover { background: var(--panel); }
     details.filter label .muted { margin-left: auto; padding-left: 1rem; }
     details.filter .clear { padding: .15rem .5rem; font-size: .85rem; } details.filter .clear:disabled { opacity: .4; cursor: default; }
-    /* A conversation with the record (talk-page.js): the turns, then the box to write in. */
+    /* A conversation with the record (templates/talk.jsx): the turns, then the box to write in. */
     ol.turns { list-style: none; padding: 0; max-width: var(--measure); }
     ol.turns > li { padding: 1.25rem 0; border-bottom: 1px solid var(--rule); }
     .turns .question { margin: 0 0 .75rem; font: 600 1.15rem var(--serif); white-space: pre-wrap; }
@@ -212,28 +212,12 @@
     ol.results .more { margin-left: auto; opacity: 0; } ol.results li:hover .more, ol.results .more:focus { opacity: 1; }
     ol.results .code { min-width: 5.5em; }
     .related { font-size: .9rem; }
-    @media (max-width: 40rem) { #bar { position: static; } h1 { font-size: 1.6rem; } .doc-head h1 { font-size: 1.7rem; } }
+    @media (max-width: 40rem) { .body table { display: block; overflow-x: auto; } #bar { position: static; } h1 { font-size: 1.6rem; } .doc-head h1 { font-size: 1.7rem; } }
     #status:empty { display: none; }
   </style>
 </head>
 <body>
-  <header id="bar">
-    <a class="brand" href="#/">mantle</a>
-    <nav><a href="#/docs" data-part="docs" hidden>Docs</a><a href="#/list" data-part="record" title="Every kind of document in the record, each a list to sort and filter">Browse</a><a href="#/talk" data-part="talk" hidden>Talk</a><a data-part="repository" hidden></a></nav>
-    <form id="search" role="search">
-      <span class="field">
-        <input name="q" type="search" placeholder="Search the record" aria-label="Search the record">
-        <span id="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span class="text"></span></span>
-      </span>
-      <select name="engine" aria-label="Search engine" title="Blink8M matches by meaning (the blink-8M static embedding model); BM25 by keyword; hybrid merges the two rankings">
-        <option value="blink8m">by meaning</option>
-        <option value="bm25">by keyword</option>
-        <option value="hybrid">hybrid</option>
-      </select>
-      <label id="near-here" hidden><input type="checkbox"> within 2 links of <span></span></label>
-      <button>Search</button>
-    </form>
-  </header>
+  <header id="bar"></header>
   <main data-render-state="loading">
     <p id="status"></p>
     <div id="content"></div>

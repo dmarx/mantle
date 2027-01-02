@@ -7,7 +7,7 @@
 
 /** The boost's alpha when `boost=1`: the value evaluated (experiments/static-search/README.md, "Graph options"). */
 export const BOOST = 0.3;
-import { ENGINES } from "../search.js";
+import { ENGINES } from "./engines.js";
 
 export { ENGINES };
 const DEFAULTS = { engine: "blink8m", q: "", like: null, boost: false, near: null, hops: 2, page: 1 };

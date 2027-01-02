@@ -28,13 +28,12 @@
 // for the same range, so the cache still holds each one.
 // Everything fetched is kept for the visit. A Range request answered with
 // anything but 206 is an error, not a silent download of the whole file.
+import { ENGINES } from "./core/engines.js";
 import { once } from "./core/once.js";
 import { makeTokenizer } from "./core/wordpiece.js";
 import { probe, queryVector, rows, weight } from "./core/score.js";
 import { boost, docScores, fuse, graph, like, order, satisfying, within } from "./core/rank.js";
 import { queryTerms, readShard, score as bm25Score, shardOf } from "./core/bm25.js";
-
-export const ENGINES = { blink8m: "Blink8M", bm25: "BM25", hybrid: "Hybrid" };
 
 // `fetch` is the page's own unless a caller outside a browser passes one
 // (the record server, src/mcp/, reads a local build or a disk cache with it):

@@ -62,6 +62,7 @@ from mantle.display import resolve_display
 from mantle.home import resolve_home, write_home
 from mantle.images import chapter_texts, write_images
 from mantle.publication import page_sources, resolve_publication
+from mantle.site_templates import resolve_templates
 from mantle.repository import resolve_repository
 from mantle.notes import resolve_notes
 from mantle.neighbourhood import field_names, resolve_cited, resolve_neighbourhood, write_marks
@@ -238,6 +239,18 @@ def write_citations(con: duckdb.DuckDBPyConnection, publication: dict, target: P
     return ["citations.parquet"]
 
 
+def write_values(con: duckdb.DuckDBPyConnection, publication: dict, target: Path) -> list[str]:
+    """`values.parquet`: every value of every field, as each document wrote it, for `scripts/publish.mjs` to load as
+    `vals`. The page's own file (graph_data.py) has only the fields the graph views read, so a query of another came
+    back empty. Only for a publication that runs SQL, as `citations.parquet` is."""
+    if "tables" not in publication:
+        return []
+    target.mkdir(parents=True, exist_ok=True)
+    con.execute(f"""COPY (SELECT code, field, position, value FROM vals ORDER BY field, code, position)
+        TO '{target / "values.parquet"}' (FORMAT parquet, COMPRESSION zstd)""")
+    return ["values.parquet"]
+
+
 def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views: str = "views.yaml", copies: int = 1, page_size: int = 50,
          shard_docs: int = 500, shard_rows: int = 1000, doc_group: int = 32, link_group: int = 256,
          root: str = "") -> None:
@@ -289,6 +302,7 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     spec = OmegaConf.to_container(OmegaConf.load(views))
     display = resolve_display(spec, record)  # refused by name before any view is written
     publication = resolve_publication(spec, record)
+    templates = resolve_templates(spec)  # the site's own, for pages mantle ships (site_templates.py)
     hovers = resolve_hover(spec, record, present)
     notes = resolve_notes(spec)  # which names and values offer what they mean (notes.py)
     relations = {r for (r,) in con.execute("SELECT DISTINCT relation FROM edges").fetchall()}
@@ -318,13 +332,16 @@ def main(db: str, out: str = "site/data", meta: str = "record-meta.json", views:
     marks = write_marks(con, graphs, target)  # what the graphs bind (neighbourhood.py)
     write_journals(con, publication, target)  # the entries a journal-book binding lays out
     write_citations(con, publication, target)  # the citation sites a publication's SQL may count
+    write_values(con, publication, target)  # and every field's values, which it may join
     attach_descriptions(con, publication)  # the facts a record-description binding lays out
     manifest = {"build": build_stamp(con, root), "site": site_of(record, spec), "pageSize": page_size, "shardRows": shard_rows, "documentShards": shards, "schemes": schemes,
                 "views": entries, "terms": terms, "graphs": graph_data.write(con, record, target),
-                "publication": publication, "hover": hover, "notes": notes,
+                "publication": publication, "templates": templates, "hover": hover, "notes": notes,
                 # Only what a note may show: a site that turns them off doesn't ship their text.
                 "descriptions": field_descriptions(record) if any({"fields", "relations"} & set(k) for k in notes.values()) else {},
                 "labels": field_labels(record),
+                # Every field and relation, by name, which the build checks a site's templates against (check-templates.mjs).
+                "names": sorted({"code", "title", "scheme", "number"}.union(*field_labels(record).values(), *present.values())),
                 "meanings": value_meanings(record) if any("values" in k for k in notes.values()) else {},
                 "home": home, "images": images, **({"repository": repository} if repository else {}),
                 "docGraph": {"schemes": drawn, **cited, "marks": marks, "names": field_names(record, graphs)}, **({"docs": docs} if docs else {})}
