@@ -9,12 +9,13 @@
 //
 // It also writes the record a jsconfig.json where it has none, so an editor can complete "mantle" (ADR-tmplhll7).
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, watch, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { recordTypes } from "./check-templates.mjs";
 import { listen, plan, reason } from "./dev-plan.mjs";
+import { watchAll } from "./dev-watch.mjs";
 import { serve } from "./serve.mjs";
 import { filesOf } from "./templates.mjs";
 
@@ -125,9 +126,5 @@ console.log(`http://localhost:${values.port}/, from ${root}`);
 running = true;
 await make(values.built ? { pages: [] } : { site: true });
 running = false;
-// Each folder but those no site is made of, which may hold more files than can be watched.
-watch(root, (_, file) => file && saved(file));
-for (const d of readdirSync(root, { withFileTypes: true })) {
-  if (d.isDirectory() && !d.name.startsWith(".") && d.name !== "node_modules" && !MADE.has(join(root, d.name))) watch(join(root, d.name), { recursive: true }, (_, file) => file && saved(join(d.name, file)));
-}
+watchAll(root, saved, { skip: (path) => MADE.has(path) });
 next();
