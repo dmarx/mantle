@@ -104,7 +104,7 @@ describe("what a template asks for and can't have is refused by name", () => {
   it("names a template that is no file", () => expect(laid("templates/gone.mdx")).rejects.toThrow("templates/gone.mdx, which is no file"));
   it("names a query views.yaml does not define", () => expect(laid("templates/asks.mdx")).rejects.toThrow("`nowhere`, which views.yaml does not define"));
   it("names a query that gives no rows", () => expect(laid("templates/lists.mdx")).rejects.toThrow("selects `documents`"));
-  it("names the file and the fields there are, for a field of the term misspelled", () => expect(laid("templates/term.mdx")).rejects.toThrow("templates/term.mdx: `term.lable` is no field of term, which has value, label, blurb, vocabulary"));
+  it("names the file and the fields there are, for a field of the term misspelled", () => expect(laid("templates/term.mdx", TERM)).rejects.toThrow("templates/term.mdx: `term.lable` is no field of term, which has value, label, blurb, vocabulary"));
   it("names a column the query lacks", () => expect(laid("templates/column.mdx")).rejects.toThrow("shows `nope`, which the query does not return; it returns scheme, code, title"));
   it("names a passage that is no document, and an image outside the repository", () => {
     const { surface } = buildSurface({ template: "templates/x.mdx", source: { passage: () => null, linked: (t) => t } });
