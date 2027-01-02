@@ -8,6 +8,7 @@ import type { Row, Term } from "./types.ts";
 export interface SurfaceOf {
   term: Term | null;
   rows(query: string): Row[];
+  composition(root: string): string;
   passage(code: string): { title: string; body: string };
   doc(code: string): string | null;
   href(target: string): { href: string };

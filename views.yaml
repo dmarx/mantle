@@ -228,7 +228,7 @@ docs:
 # With no layout a `sql` query is data: its rows go to a template.
 # A `template` writes a file from `template:`, an .mdx or .jsx file of the
 # repository, with `each` as a composition has it, and a page takes `template`
-# in place of `root` (ADR-043). It imports useRows, useTerm, Passage, EntryLink,
+# in place of `root` (ADR-043). It imports useRows, useTerm, Composition, Passage, EntryLink,
 # Markdown, Table and Image from "mantle", and its own components from files
 # beside it. It is code that the build runs.
 # `site`: the published site's URL, ending in `/`. A file writes a link to

@@ -1,6 +1,6 @@
 # Can a small model in the browser hold a conversation with a record?
 
-The page lets a reader talk to the record (ADR-tmpntd23). This measured which model is
+The page lets a reader talk to the record (ADR-037). This measured which model is
 small enough to download and good enough to use, and how each step of a turn
 should work, on nucleation, whose entries are dense.
 

@@ -1,6 +1,6 @@
 // src/document-page.js
 // @ts-check
-// What a document's page is given (useEntry, src/components/entry.tsx; ADR-tmpzvrb2): what the record says of it
+// What a document's page is given (useEntry, src/components/entry.tsx; ADR-044): what the record says of it
 // (core/document.js), and the parts the page's template places and this fills in: its text, its fields' values
 // and names with their notes, and its graph. They are the page's own code, so the template's bundle has no second copy.
 import { documentGraph, linkedTo } from "./document-graph.js";

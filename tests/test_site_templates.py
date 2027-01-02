@@ -1,5 +1,5 @@
 # tests/test_site_templates.py
-"""views.yaml's `templates`: a site's own file for a page mantle ships (ADR-tmpu7xfp)."""
+"""views.yaml's `templates`: a site's own file for a page mantle ships (ADR-041)."""
 import pytest
 
 from mantle.site_templates import resolve_templates

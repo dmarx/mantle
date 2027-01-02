@@ -1,6 +1,6 @@
 // src/site-page.jsx
 // @ts-check
-// The pages every site has, each a template in templates/ or a site's copy of one (ADR-tmpu7xfp). A template gets what
+// The pages every site has, each a template in templates/ or a site's copy of one (ADR-041). A template gets what
 // it shows from the hook named after its page; here is what stands behind each hook.
 import { useState, useSyncExternalStore } from "react";
 import { Image, Link } from "./components/index.tsx";

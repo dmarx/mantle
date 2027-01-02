@@ -1,5 +1,5 @@
 // src/components/types.ts
-// What each hook of "mantle" gives a template, by name (ADR-tmpda44v): the contract with every site's copies. The build checks
+// What each hook of "mantle" gives a template, by name (ADR-038): the contract with every site's copies. The build checks
 // templates against it (scripts/check-templates.mjs), and mantle's tests check what the pages are given against it.
 // What a record calls its fields and relations is its own, so those names are record.ts's.
 // A name is added here freely. Renaming or removing one breaks copies, so the changelog says so.
@@ -20,6 +20,7 @@ export interface EntryLinksProps { of: (Row | string)[] }
 export interface PagerProps extends Omit<PartProps, "as"> { of?: Paging }
 export interface EntryLinkProps extends Omit<ComponentPropsWithoutRef<"a">, "href"> { code: string }
 export interface MarkdownProps { inline?: boolean; children?: ReactNode }
+export interface CompositionProps { root: string }
 export interface PassageProps { code: string; level?: number }
 export interface TableProps { rows: Row[]; columns: (TableColumn | false | null | undefined)[] }
 export interface TableColumn { header: string; value: string | ((row: any) => ReactNode) }

@@ -85,6 +85,6 @@ def test_scheme_literals_are_read_from_quoted_prefixes_and_codes_only() -> None:
 
 
 def test_a_template_may_read_anything() -> None:
-    """Its code says what it reads only when it runs, so a change to any file may change it (ADR-tmpy9oim)."""
+    """Its code says what it reads only when it runs, so a change to any file may change it (ADR-043)."""
     [rs] = read_sets({"files": [{"name": "t", "layout": "template", "template": "t.mdx"}]}, DOCS, SCHEMES).values()
     assert rs.every_document and rs.every_path

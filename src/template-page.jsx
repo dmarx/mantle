@@ -1,6 +1,6 @@
 // src/template-page.jsx
-// The pages that are templates, in the browser: those views.yaml names (ADR-tmpy9oim), from the rows, passages
-// and images the build found each reads, and those every site has (ADR-tmpu7xfp). Loaded with the first page that is
+// The pages that are templates, in the browser: those views.yaml names (ADR-043), from the rows, passages
+// and images the build found each reads, and those every site has (ADR-041). Loaded with the first page that is
 // one; scripts/templates.mjs names the templates, a file each.
 import { Image, Link } from "./components/index.tsx";
 import { Surface } from "./components/page.ts";

@@ -69,6 +69,8 @@ describe("what a page every site has can't read", () => {
     await expect(own('import { Rows } from "./part.jsx";\nexport default () => <Rows />;', PART)).rejects.toThrow("uses useRows(), which is for");
   });
 
+  it("stops the build for a page laid out from a passage, too", () => expect(own('import { Composition } from "mantle";\nexport default () => <Composition root="SEC-1" />;')).rejects.toThrow("uses <Composition>, which is for a page or a file of your own"));
+
   it("is let be in a file shared with a page of the record's own, where this one doesn't use it", () => own('import { Name } from "./part.jsx";\nexport default () => <Name />;', PART).then(() => {}));
 });
 

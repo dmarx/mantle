@@ -1,12 +1,12 @@
 // src/components/index.tsx
-// What a page's template imports as "mantle" (ADR-tmpy9oim): a luria record as React components and hooks. Its entries
+// What a page's template imports as "mantle" (ADR-043): a luria record as React components and hooks. Its entries
 // are entry.tsx's; here are the rows, terms and passages a page is made from, and each page's own hook, whose data
 // types.ts describes. A template is rendered in the visitor's browser and by the build that writes markdown files, so
 // nothing here knows which: it asks the Surface it is rendered on (page.ts).
 import { createElement } from "react";
 import type { ComponentPropsWithoutRef } from "react";
 import { usePage, useSurface } from "./page.ts";
-import type { BrowsePage, GraphView, HeaderPage, ListPage, ManuscriptPage, PagerProps, Paging, PassageProps, Row, SearchPage, TableColumn, TableProps, TalkPage, Term, TermIndex } from "./types.ts";
+import type { BrowsePage, CompositionProps, GraphView, HeaderPage, ListPage, ManuscriptPage, PagerProps, Paging, PassageProps, Row, SearchPage, TableColumn, TableProps, TalkPage, Term, TermIndex } from "./types.ts";
 
 export type * from "./types.ts";
 export { Backlinks, Body, Entries, Entry, EntryLinks, Field, Fields, Graph, Label, Relations, Source, Title, Value, useEntry, useRow } from "./entry.tsx";
@@ -58,6 +58,15 @@ export function Passage({ code, level }: PassageProps) {
       {body ? <Text linked>{body}</Text> : null}
     </>
   );
+}
+
+/**
+ * A page as its `root` passage lays it out: the passage, what its query finds, and its parts below it, as views.yaml's
+ * `pages` and `files` have it with a `root` and no template. In a template, something can go around it.
+ */
+export function Composition({ root }: CompositionProps) {
+  const { composition, Text } = useSurface();
+  return <Text linked>{composition(root)}</Text>;
 }
 
 /** Which of a list's pages this is, and links to those either side: of the list its page shows, or of `of`, as a search's `answer` is. */

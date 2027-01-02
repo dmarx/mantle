@@ -1,5 +1,5 @@
 // scripts/check-templates.mjs
-// Checks a site's templates before they are bundled (ADR-tmpda44v): the TypeScript checker reads them, plain .jsx as they
+// Checks a site's templates before they are bundled (ADR-038): the TypeScript checker reads them, plain .jsx as they
 // are, against what "mantle" exports and what its hooks give (src/components/types.ts). So a name mantle doesn't have
 // fails the build, with its line, rather than show a reader a blank.
 import { execFile } from "node:child_process";
@@ -79,7 +79,7 @@ export async function checkTemplates(templates, root, { own = {}, names = null }
 }
 
 // What is read when the site is built, which is for the record's own pages and files.
-const READ = { useRows: "useRows()", Passage: "<Passage>", Image: "<Image>" };
+const READ = { useRows: "useRows()", Passage: "<Passage>", Composition: "<Composition>", Image: "<Image>" };
 
 /** Refuses the record's template for a page every site has, `own` {list: PATH}, that shows what such a page can't read. */
 export async function checkPages(own, root) {

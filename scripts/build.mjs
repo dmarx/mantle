@@ -3,7 +3,7 @@
 // The data (site/data/) and the search index (site/search/) are written
 // before this, by mantle.make_data and mantle.search.index with
 // scripts/build-bm25.mjs. Paths are from the repository root, wherever
-// this is run from. `--root` is the record's repository, whose templates (ADR-tmpy9oim) are
+// this is run from. `--root` is the record's repository, whose templates (ADR-043) are
 // bundled beside the page; it is needed only where views.yaml names one.
 import { build } from "esbuild";
 import { parseArgs } from "node:util";
@@ -21,7 +21,7 @@ process.chdir(new URL("..", import.meta.url).pathname);
 const dist = "node_modules/@duckdb/duckdb-wasm/dist";
 // A site built without the search index is told so, and offers no search.
 const searchIndex = existsSync("site/search/manifest.json") && existsSync("site/search/bm25.json");
-// What a conversation with the record reads, where the site offers one (views.yaml `search.talk`, ADR-tmpntd23).
+// What a conversation with the record reads, where the site offers one (views.yaml `search.talk`, ADR-037).
 const talk = searchIndex ? JSON.parse(readFileSync("site/search/manifest.json", "utf8")).talk ?? null : null;
 mkdirSync("site", { recursive: true });
 // A browser keeps a file for as long as its host says, ten minutes on GitHub

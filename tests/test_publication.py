@@ -34,7 +34,7 @@ def test_resolves_files_and_queries() -> None:
 
 
 def test_a_page_and_a_file_are_laid_out_from_a_template() -> None:
-    """ADR-tmpy9oim: a template in place of a root passage, and a `sql` query with no layout, whose rows it reads."""
+    """ADR-043: a template in place of a root passage, and a `sql` query with no layout, whose rows it reads."""
     record = {**RECORD, "vocabularies": {"lines": [{"value": "a", "label": "A", "blurb": "", "code": "LINE-001"}]}}
     pub = resolve_publication({
         "pages": {"home": {"template": "templates/home.mdx"}, "line": {"template": "templates/line.mdx", "each": "lines"}},

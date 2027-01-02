@@ -1,5 +1,5 @@
 // scripts/templates.mjs
-// The pages and files that are templates (ADR-tmpy9oim): `.mdx` or `.jsx` files of the record's repository,
+// The pages and files that are templates (ADR-043): `.mdx` or `.jsx` files of the record's repository,
 // compiled with esbuild and MDX's own plugin. Once for the build, which renders each to find what it reads
 // and to write it as markdown, and once for the browser (buildTemplates). A template is code, and the build
 // runs it: build only a repository you would run a script of.
@@ -27,7 +27,7 @@ const strict = (value, name) => value && new Proxy(value, { get(target, key) {
 export const templatesOf = (publication) =>
   [...new Set([...(publication.pages ?? []), ...(publication.files ?? [])].map((x) => x.template).filter(Boolean))];
 
-/** The templates mantle ships, one per page every site has (ADR-tmpu7xfp): {search: "/…/templates/search.jsx", …}. */
+/** The templates mantle ships, one per page every site has (ADR-041): {search: "/…/templates/search.jsx", …}. */
 export const SHIPPED = Object.fromEntries(readdirSync(join(MANTLE, "templates")).map((f) => [basename(f, extname(f)), join(MANTLE, "templates", f)]));
 
 // `mantle:templates`: each template by its path.
@@ -158,7 +158,7 @@ const Text = (linked) => ({ children, inline, linked: done }) =>
  */
 export function buildSurface({ template, term, source }) {
   // A vocabulary's term has only some of what `Term` lists (src/components/types.ts), and a template may ask for any of it.
-  const read = { term: term ? { code: null, index: undefined, definition: undefined, ...term } : null, rows: {}, passages: {}, images: {} };
+  const read = { term: term ? { code: null, index: undefined, definition: undefined, ...term } : null, rows: {}, passages: {}, compositions: {}, images: {} };
   const from = (target) => source.linked(`[](${target})`, template).slice(3, -1);
   const surface = {
     term: read.term,
@@ -168,6 +168,7 @@ export function buildSurface({ template, term, source }) {
       if (!p) throw new Error(`${template} shows the passage ${code}, which is no document here`);
       return (read.passages[code] ??= p);
     },
+    composition(root) { return (read.compositions[root] ??= source.composition(root)); },
     doc: source.doc,
     href: (target) => ({ href: from(target) }),
     image(src) {

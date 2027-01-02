@@ -8,7 +8,7 @@ export const found = (held, name, what) => {
 };
 
 /**
- * `data` is the page's file, {term, rows, passages, images}, or null for a page every site has, which has none; `base` is where the images are. `show` is the
+ * `data` is the page's file, {term, rows, passages, compositions, images}, or null for a page every site has, which has none; `base` is where the images are. `show` is the
  * page's own markdown pipeline (safe-html.js's `shower`), handed over so that there is one, and one copy of it
  * to download: `phrase` and `text` give HTML that is safe to set.
  */
@@ -26,6 +26,7 @@ export function browserSurface(data, { base, show }) {
     term: data.term,
     rows: (query) => held("rows", query, "query", `useRows("${query}")`),
     passage: (code) => held("passages", code, "passage", `<Passage code="${code}" />`),
+    composition: (root) => held("compositions", root, "composition", `<Composition root="${root}" />`),
     doc: (code) => `#/doc/${encodeURIComponent(code)}`,
     href: show.link,
     image: (src) => new URL(held("images", src, "image", `<Image src="${src}" />`).split("/").map(encodeURIComponent).join("/"), base).href,
