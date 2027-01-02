@@ -20,6 +20,7 @@ import { headerState } from "./header.js";
 import { pageRecord } from "./page-record.js";
 import { conversation } from "./talk/conversation.js";
 import { once } from "./core/once.js";
+import { loadAgain, redeployed, settled } from "./redeployed.js";
 import { besideCited } from "./document-graph.js";
 import { linkHovers } from "./link-hover.js";
 import { manuscripts } from "./manuscripts-page.js";
@@ -250,6 +251,7 @@ async function render() {
   window.__mantle.lastRenderMs = Math.round(performance.now() - started);
   mark("firstRender");
   main.dataset.renderState = "rendered";
+  settled();
   header.searching(false);
   scrollTo(0, 0);
 }
@@ -264,10 +266,17 @@ async function hovers(site, mine) {
 }
 
 // A route's failure is shown only while it is still the route: one the reader has already left
-// (they clicked on before it finished) would otherwise empty the page they went to.
+// (they clicked on before it finished) would otherwise empty the page they went to. Where the site was published
+// again since this page loaded, its files have gone, so the page is loaded again in its place, once (redeployed.js),
+// unless that would lose a conversation: then it is for the reader to do.
 function route() {
   const mine = generation + 1; // render() takes this number first thing
-  render().catch((error) => { if (mine === generation) fail(error); else console.warn(`a page left before it finished failed: ${error?.message ?? error}`); });
+  render().catch(async (error) => {
+    const replaced = mine === generation && await redeployed();
+    if (mine !== generation) console.warn(`a page left before it finished failed: ${error?.message ?? error}`);
+    else if (replaced && talking?.get().turns.length) fail("the site has been updated since you opened it. Reloading shows the page and ends your conversation; go back to keep it.");
+    else if (!replaced || !loadAgain()) fail(error);
+  });
 }
 window.addEventListener("hashchange", route);
 route();
