@@ -1,5 +1,5 @@
 ---
-status: Proposed
+status: Active
 title: "Templates show a record's entries with mantle's components for them, on a page, in a list and in a file"
 version: 1
 tags:
@@ -43,6 +43,10 @@ an opinionated templating API designed to integrate with luria".
    `<Relations>`, `<Backlinks>`, `<Body>` and `<Graph>` take no document: they
    are about the entry around them. A document's page supplies its own;
    `<Entry of={row}>` and `<Entries of={rows}>` supply a query's row, or a code.
+   A row mantle's own list gives carries its fields as the site shows them, so
+   `<Field name="status">` is a list's cell as well. Where a page is about no
+   entry (a graph view, a chapter, a README), `<Body>`, `<Graph>` and
+   `<Source>` are about the page.
 2. **The names are luria's.** A relation is asked for as it reads from here
    (`extends`, `extended_by`), and labels and notes come from `luria.yaml`. A
    name the scheme doesn't declare is reported, with those it does.
@@ -61,15 +65,16 @@ an opinionated templating API designed to integrate with luria".
    one, for a page that is mostly prose, and imports the same components. No
    part of the API is there only for MDX.
 
-`<Body>`, `<Graph>`, `<Backlinks>`, `<Relations>` and `<Fields>` need a document's page, and say so
-elsewhere: a row has only its query's columns.
+A component whose part isn't there says so: a query's row has only its
+columns, and no body or relations.
 
 ## What was checked
 
 nucleation's maps of its lines and works, moved onto these components, lost
 their file of entry helpers. The 60 files they write are the same to the byte.
 On nucleation's record in Chromium, 61 of its pages and 155 documents, up to 8 of each of its 20
-kinds, gave the same content as before, graphs and note marks included.
+kinds, gave the same content as before, graphs and note marks included. Lists, terms, graph views and manuscripts, moved after
+it, did too: 249 addresses on nucleation and 24 on luria's site.
 
 ## Alternatives considered
 

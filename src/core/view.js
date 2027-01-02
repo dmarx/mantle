@@ -270,5 +270,11 @@ export const siteTitle = (manifest) => manifest?.site?.title || "mantle";
 /** The tab's title; the front page's is the site's own. */
 export const pageTitle = (title, manifest) => (title ? `${title} · ` : "") + siteTitle(manifest);
 
+/** That place with what to call it, {href, label, path}, or null. */
+export const sourceOf = (path, manifest) => {
+  const href = sourceHref(path, manifest);
+  return href && { href, label: manifest.repository.label, path };
+};
+
 /** Where the repository shows the file at `path` (views.yaml `repository`), or null when it has nowhere or there is no file. */
 export const sourceHref = (path, manifest) => (path && manifest.repository ? manifest.repository.source + path.split("/").map(encodeURIComponent).join("/") : null);

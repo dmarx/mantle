@@ -3,7 +3,7 @@
 // views.yaml, `templates: {document: PATH}`. It imports only "mantle" and React, so the copy works as it is.
 //
 // It is made of mantle's components for an entry of the record, each about the document shown:
-//   <Title/>, <Body/>, <Graph/>
+//   <Title/>, <Body/>, <Graph/>, and <Source/>, a link to its file in the repository
 //   <Field name="status"/>      one field's value, or nothing when it has none
 //   <Fields in="facts"/>        its fields, as views.yaml's `document` places them, in the `header` or the `facts`
 //   <Relations only="extends"/> what it is linked to, each relation named as it reads from here; `only` and `except` are optional
@@ -24,16 +24,16 @@
 //   similar      addresses of searches for documents like it: {all, linked}; null on a site without search
 //   graph        whether it has a graph
 import { Fragment } from "react";
-import { Backlinks, Body, Fields, Graph, Relations, Title, Value, useEntry } from "mantle";
+import { Backlinks, Body, Fields, Graph, Relations, Source, Title, Value, useEntry } from "mantle";
 
 function Header() {
-  const { code, scheme, kind, source } = useEntry();
+  const { code, scheme, kind } = useEntry();
   return (
     <header className="doc-head">
       <p className="crumbs">
         {kind ? <a href={kind.href}>{kind.title}</a> : scheme} / <span className="code">{code}</span>
         <Fields in="header">{(f) => <Value of={f} data-field={f.name} title={f.name} />}</Fields>
-        {source && <a className="source-link" href={source.href} rel="noopener" target="_blank" title={source.path}>Source on {source.label}</a>}
+        <Source />
       </p>
       <Title as="h1" />
     </header>

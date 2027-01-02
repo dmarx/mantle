@@ -17,6 +17,12 @@ export function useEntry() {
   return entry;
 }
 
+/** What a component is inside: the row around it, or what its page shows, an entry or not. */
+function useAround() {
+  const row = useContext(Around);
+  return row ?? useSurface().page?.given ?? {};
+}
+
 const rowOf = (of) => (typeof of === "string" ? { code: of } : of);
 
 /** `of`, a row or a code, as the entry around `children`; without them, its code, title and status, as far as it has them. */
@@ -48,7 +54,7 @@ export const Codes = ({ of }) => of.map(rowOf).map(({ code }, i) => <Fragment ke
 
 // What mantle's own code draws, once it is placed; what is inside is not React's.
 function Drawn({ as: As = "span", part, of, ...rest }) {
-  const { draw } = useEntry();
+  const { draw } = useAround();
   const node = useRef(null);
   const [gone, setGone] = useState(false);
   useLayoutEffect(() => {
@@ -57,25 +63,25 @@ function Drawn({ as: As = "span", part, of, ...rest }) {
   }, [draw, part, of]);
   return gone ? null : <As ref={node} {...rest} />;
 }
-const onPage = (entry, name) => {
-  if (!entry.draw) throw new Error(`<${name} /> is for a document's page; a row has only its query's columns`);
-  return entry;
+const needs = (around, part, name) => {
+  if (!around[part] && !around.draw?.[part]) throw new Error(`there is no ${name} here: <${name} /> is for a page that has one, and a row has only its query's columns`);
+  return around;
 };
 
 /** Its title. On a document's page, as its text writes it where the text opens with one. */
 export function Title(props) {
   const { title, draw } = useEntry();
-  return draw ? <Drawn part="title" {...props} /> : <Markdown inline>{title}</Markdown>;
+  return draw?.title ? <Drawn part="title" {...props} /> : <Markdown inline>{title}</Markdown>;
 }
 
-/** Its text, less that title. */
+/** Its text, less that title; where there is no entry, the text its page is for. */
 export function Body(props) {
-  onPage(useEntry(), "Body");
+  needs(useAround(), "body", "Body");
   return <Drawn as="div" part="body" className="body" {...props} />;
 }
 
-/** The graph of what it is linked to; nothing when it has none, or it can't be drawn. */
-export const Graph = (props) => (onPage(useEntry(), "Graph").graph ? <Drawn as="section" part="graph" className="graph" {...props} /> : null);
+/** The graph of what it is linked to, or what a chapter cites; nothing when it has none, or it can't be drawn. */
+export const Graph = (props) => (needs(useAround(), "draw", "Graph").graph ? <Drawn as="section" part="graph" className="graph" {...props} /> : null);
 
 /** What luria.yaml calls a field or a relation, with the note on what it means. */
 export const Label = ({ of, ...props }) => <Drawn part="label" of={of} {...props} />;
@@ -90,8 +96,9 @@ function known(name, { scheme, declares }, what) {
 /** One field by its name: its value, or nothing when the entry doesn't have it. */
 export function Field({ name, ...props }) {
   const entry = useEntry();
-  if (!entry.draw) {
-    if (!(name in entry)) throw new Error(`<Field name="${name}" />: the query does not return it; it returns ${Object.keys(entry).join(", ")}`);
+  const has = entry.fields?.map((f) => f.name) ?? Object.keys(entry);
+  if (!entry.declares && !has.includes(name)) throw new Error(`<Field name="${name}" />: the row does not have it; it has ${has.join(", ")}`);
+  if (!entry.fields) {
     return entry[name] === null ? null : <Markdown inline>{String(entry[name])}</Markdown>;
   }
   const field = entry.fields.find((f) => f.name === name);
@@ -102,7 +109,7 @@ export function Field({ name, ...props }) {
 
 /** Its fields, those views.yaml's `document` puts in the `header` or among the `facts`: as a list of names and values, or as `children`, a function of each, shows it. */
 export function Fields({ in: place = "facts", children }) {
-  const fields = onPage(useEntry(), "Fields")[place];
+  const fields = needs(useEntry(), place, "Fields")[place];
   const show = each(children, "Fields", "field");
   if (show) return fields.map((f) => <Fragment key={f.name}>{show(f)}</Fragment>);
   if (!fields.length) return null;
@@ -116,7 +123,7 @@ const Linked = ({ code, title }) => <><Doc code={code} />{title && <> <span clas
  * `children`, a function of a relation, shows it another way.
  */
 export function Relations({ only, except, children }) {
-  const entry = onPage(useEntry(), "Relations");
+  const entry = needs(useEntry(), "relations", "Relations");
   const [some, not] = [only, except].map((names) => names && [names].flat());
   for (const name of [...some ?? [], ...not ?? []]) known(name, entry, "relation");
   const show = each(children, "Relations", "relation");
@@ -131,8 +138,15 @@ export function Relations({ only, except, children }) {
 
 /** What links to it by a relation that has no name read from here, and what cites it. */
 export function Backlinks({ children }) {
-  const { linkedFrom } = onPage(useEntry(), "Backlinks");
+  const { linkedFrom } = needs(useEntry(), "linkedFrom", "Backlinks");
   const show = each(children, "Backlinks", "link");
   if (!linkedFrom.length) return null;
   return <ul>{linkedFrom.map((l, i) => <li key={i}>{show ? show(l) : <><span className="rel">{l.relation}</span><Linked {...l} /></>}</li>)}</ul>;
+}
+
+/** A link to the file it is written in, where the repository shows it; nothing when that is nowhere. */
+export function Source(props) {
+  const { source } = useAround();
+  if (!source) return null;
+  return <a className="source-link" href={source.href} rel="noopener" target="_blank" title={source.path} {...props}>Source on {source.label}</a>;
 }

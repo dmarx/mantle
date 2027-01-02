@@ -1,0 +1,15 @@
+// templates/home.jsx
+// The front page where it is a file of the repository, its README unless views.yaml's `home` says otherwise. To change it, copy this file into your repository and
+// name the copy in views.yaml, `templates: {home: PATH}`. It imports only "mantle", so the copy works as it is.
+//
+// <Body/> is the file as written, and <Source/> a link to it. For a front page of your own, name a page as `home` instead.
+import { Body, Source } from "mantle";
+
+export default function Home() {
+  return (
+    <>
+      <Body as="article" className="body page home" />
+      <Source />
+    </>
+  );
+}

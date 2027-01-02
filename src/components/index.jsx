@@ -9,14 +9,32 @@ import { createElement } from "react";
 import { Surface, usePage, useSurface } from "./page.js";
 
 export { Surface };
-export { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Graph, Label, Relations, Title, Value, useEntry } from "./entry.jsx";
+export { Backlinks, Body, Codes, Entries, Entry, Field, Fields, Graph, Label, Relations, Source, Title, Value, useEntry } from "./entry.jsx";
 export { Doc, Markdown } from "./text.jsx";
 
 /** The rows of a query views.yaml names, run when the site was built. */
 export const useRows = (query) => useSurface().rows(query);
 
-/** The vocabulary term a page per term is laid out for: {value, label, blurb, vocabulary, code}; null on any other page. */
-export const useTerm = () => useSurface().term;
+/**
+ * The vocabulary term a page is about: {value, label, blurb, code}, with its `vocabulary` on a page per term that
+ * views.yaml names; templates/term.jsx lists what a term's own page has besides. Null on any other page.
+ */
+export function useTerm() {
+  const { term, page } = useSurface();
+  return page?.name === "term" ? page.given.term : term;
+}
+
+/** The entries a page lists, and how: templates/list.jsx lists it all, templates/term.jsx what a term's page has of it. */
+export const useList = () => usePage(["list", "term"], "useList");
+
+/** A field's terms: templates/terms.jsx lists it all. */
+export const useTermIndex = () => usePage(["terms"], "useTermIndex");
+
+/** The query a graph view is laid out from: templates/graph.jsx lists it all. */
+export const useGraphView = () => usePage(["graph"], "useGraphView");
+
+/** A manuscript, or the chapter shown of it: templates/manuscript.jsx and templates/chapter.jsx list it all. */
+export const useManuscript = () => usePage(["manuscript", "chapter"], "useManuscript");
 
 /** The search shown, and how to ask another: templates/search.jsx lists it all. */
 export const useSearch = () => usePage(["search"], "useSearch");
@@ -33,6 +51,18 @@ export function Passage({ code, level }) {
       {level ? createElement(`h${level}`, null, <Text inline linked>{title}</Text>) : null}
       {body ? <Text linked>{body}</Text> : null}
     </>
+  );
+}
+
+/** Which of a list's pages this is, and links to those either side. */
+export function Pages() {
+  const { total, page, pages, previous, next } = useList();
+  return (
+    <nav id="pages" aria-label="Pages">
+      {previous && <a href={previous} rel="prev">Previous</a>}
+      <span role="status">{total ? ` Page ${page} of ${pages} · ${total} documents ` : " No documents "}</span>
+      {next && <a href={next} rel="next">Next</a>}
+    </nav>
   );
 }
 
