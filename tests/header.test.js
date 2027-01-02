@@ -55,6 +55,12 @@ describe("the header", () => {
     expect([$("[name=q]").value, $("[name=engine]").value, location.hash]).toEqual(["ice", "bm25", "#/search?engine=bm25&q=ice"]);
   });
 
+  it("keeps the engine an address asked for, when its page is shown first", async () => {
+    store.change({ q: "ice", engine: "bm25" });
+    await take();
+    expect([$("[name=q]").value, $("[name=engine]").value]).toEqual(["ice", "bm25"]);
+  });
+
   it("starts the index when the reader is in the box, and says how far it is", async () => {
     let arrive;
     preload.mockImplementation((on) => { on(1e6, 2e6); return new Promise((r) => { arrive = r; }); });
@@ -94,6 +100,38 @@ describe("the header", () => {
     type("snow");
     search();
     expect(location.hash).toBe("#/search?q=snow&scheme=LIT");
+  });
+
+  it("is drawn again when something changed it before React had it, and the page is left alone", async () => {
+    const failed = vi.fn();
+    window.addEventListener("error", failed);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    $("[name=q]").value = "ice";
+    for (const a of bar.querySelectorAll("nav a")) a.innerHTML = "<font>Parcourir</font>"; // as a page's translation does
+    await take();
+    window.removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("drawn again"));
+    expect([...bar.querySelectorAll("nav a")].map((a) => a.textContent)).toEqual(["Docs", "Record"]);
+    expect($("[name=q]").value).toBe("ice");
+  });
+
+  it("goes back to what the build wrote when its template fails in the browser, and still searches", async () => {
+    const failed = vi.fn();
+    window.addEventListener("error", failed);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const Broken = () => { if (store.get().part) throw new Error("no such thing"); return h(Header); };
+    takeOver(bar, { Template: Broken, site: SITE, store, pressed: () => false });
+    await settle();
+    store.at("record", here);
+    await settle();
+    window.removeEventListener("error", failed);
+    expect(failed).not.toHaveBeenCalled();
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("no such thing"));
+    expect([...bar.querySelectorAll("nav a")].map((a) => a.textContent)).toEqual(["Docs", "Record"]);
+    $("[name=q]").value = "snow";
+    search();
+    expect(location.hash).toBe("#/search?q=snow");
   });
 
   it("can't show the record's text, which isn't read yet, and says so", () => {

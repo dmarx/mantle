@@ -16,13 +16,30 @@ export function HeaderPage({ Template, site, store }) {
   return <Surface value={{ ...surface, page: { name: "header", given } }}><Template components={{ a: Link, img: Image }} /></Surface>;
 }
 
-/** Takes over the header the build wrote in `node`, keeping what the reader typed or pressed before this arrived. */
+/**
+ * Takes over the header the build wrote in `node`, keeping what the reader typed or pressed before this arrived.
+ * The header is not the page (main.js writes an error nobody caught over that), so what goes wrong here stays here:
+ * one that something changed meanwhile, a translation or an extension, is drawn again, and one whose
+ * template fails goes back to what the build wrote, where a search still works.
+ */
 export function takeOver(node, { Template, site, store, pressed }) {
-  const form = node.querySelector("form");
-  const q = form?.elements.q?.value;
-  const engine = form?.elements.engine?.value;
-  store.change({ ...(q ? { q } : {}), ...(engine ? { engine } : {}) });
-  hydrateRoot(node, <HeaderPage Template={Template} site={site} store={store} />);
-  if (form?.elements.q && form.elements.q === document.activeElement) store.actions.focus();
+  const box = () => { const { q, engine } = node.querySelector("form")?.elements ?? {}; return { q: q?.value ?? "", engine: engine?.value ?? START.engine }; };
+  const written = [...node.cloneNode(true).childNodes];
+  const focused = node.contains(document.activeElement) && document.activeElement.name === "q";
+  // Only what the reader changed: a search's own address may have said the rest by now.
+  store.change(Object.fromEntries(Object.entries(box()).filter(([k, v]) => v !== START[k])));
+  const root = hydrateRoot(node, <HeaderPage Template={Template} site={site} store={store} />, {
+    onRecoverableError: (error) => console.warn(`the header was not as the build wrote it, and was drawn again: ${error.message}`),
+    onUncaughtError(error) {
+      console.warn(`the header's template failed, so it is as the build wrote it: ${error?.message ?? error}`);
+      // React is still at work when it says so.
+      queueMicrotask(() => {
+        root.unmount();
+        node.replaceChildren(...written);
+        node.addEventListener("submit", (e) => { e.preventDefault(); store.change(box()); store.actions.submit(); });
+      });
+    },
+  });
+  if (focused) store.actions.focus();
   if (pressed()) store.actions.submit();
 }
