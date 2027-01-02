@@ -34,12 +34,12 @@ where the record declares chains or patterns, and search by meaning
   the way Pages does; `check-graph.mjs` and `check-search.mjs` check a
   built site against Node and the Python reference; `publish.mjs` writes
   the markdown files a record's `views.yaml` binds ([ADR-025](record/decisions.d/ADR-025.md)); `templates.mjs`
-  compiles the MDX templates a page or a file is laid out from ([ADR-tmpy9oim](record/decisions.d/ADR-tmpy9oim.md)).
+  compiles the MDX templates a page or a file is laid out from ([ADR-043](record/decisions.d/ADR-043.md)).
 - `templates/`: the pages every site has, each a template. A site puts its own in
   place of one, built on mantle's or changed from it, by naming it in `views.yaml`
-  ([ADR-tmpu7xfp](record/decisions.d/ADR-tmpu7xfp.md)).
+  ([ADR-041](record/decisions.d/ADR-041.md)).
 - `src/components/`: what a template imports from `"mantle"`, and its types, which
-  the build checks a site's templates against ([ADR-tmpda44v](record/decisions.d/ADR-tmpda44v.md)).
+  the build checks a site's templates against ([ADR-038](record/decisions.d/ADR-038.md)).
 - `tests/`: pytest for `mantle/`, vitest for `src/`.
 - `views.yaml`: which columns, sorts and filters this record's lists
   have, which fields get a term index ([ADR-019](record/decisions.d/ADR-019.md)), and which fields search
@@ -69,7 +69,7 @@ scripts/build-site.sh
 node scripts/serve.mjs 8000 site
 ```
 
-To see changes to a record or its templates as you save them, in place of the last two ([ADR-tmplhll7](record/decisions.d/ADR-tmplhll7.md)):
+To see changes to a record or its templates as you save them, in place of the last two ([ADR-040](record/decisions.d/ADR-040.md)):
 
 ```bash
 npm run dev PATH/TO/RECORD

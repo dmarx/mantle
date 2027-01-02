@@ -141,7 +141,7 @@ Guides for people who use mantle are DOC documents in `record/docs.d/`, which
 mantle writes to `docs/` and shows on its site. Edit the document, never the
 file, list it in [DOC-001](record/docs.d/DOC-001.md), and follow it on a new record before filing it. When
 what `"mantle"` gives a template changes, [DOC-002](record/docs.d/DOC-002.md) changes with it
-(`tests/guide.test.js`). The rules are [ADR-tmphed5u](record/decisions.d/ADR-tmphed5u.md).
+(`tests/guide.test.js`). The rules are [ADR-039](record/decisions.d/ADR-039.md).
 
 ## Retrospectives
 

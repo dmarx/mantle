@@ -228,7 +228,7 @@ docs:
 # With no layout a `sql` query is data: its rows go to a template.
 # A `template` writes a file from `template:`, an .mdx or .jsx file of the
 # repository, with `each` as a composition has it, and a page takes `template`
-# in place of `root` (ADR-tmpy9oim). It imports useRows, useTerm, Passage, EntryLink,
+# in place of `root` (ADR-043). It imports useRows, useTerm, Passage, EntryLink,
 # Markdown, Table and Image from "mantle", and its own components from files
 # beside it. It is code that the build runs.
 # `site`: the published site's URL, ending in `/`. A file writes a link to
@@ -263,7 +263,7 @@ docs:
 #     group: in_force
 
 # `templates`: this repository's own file for a page every site has, in place of
-# the one mantle ships (ADR-tmpu7xfp). The guide:
+# the one mantle ships (ADR-041). The guide:
 # https://dmarx.github.io/mantle/#/doc/DOC-002. It shows mantle's page with something added (import it
 # from "mantle/pages/NAME"), or is a changed copy of mantle's file in templates/, whose comments say what it is given. The pages are browse,
 # search, list, terms (a term index), term, document, docs (a page of the docs),
