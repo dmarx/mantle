@@ -29,7 +29,7 @@ it("has examples the build takes", async () => {
   try {
     mkdirSync(join(root, "templates"));
     const pages = [...GUIDE.matchAll(/^ *```jsx\n([\s\S]*?)^ *```/gm)].map((m) => m[1]).filter((b) => b.includes("export default"));
-    expect(pages.length).toBe(2);
+    expect(pages.length).toBe(3);
     const files = pages.map((page, i) => { const file = `templates/${i}.jsx`; writeFileSync(join(root, file), page); return file; });
     await checkTemplates(files, root);
   } finally {
