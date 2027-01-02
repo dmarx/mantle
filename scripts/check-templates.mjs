@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { usedOf } from "./templates.mjs";
 
 const MANTLE = fileURLToPath(new URL("..", import.meta.url));
 const modules = (path) => join(MANTLE, "node_modules", path);
@@ -41,12 +42,14 @@ export async function typeErrors(files) {
 }
 
 // What the checker says of working JavaScript is mostly about types a writer of it never gave, so only a name that isn't
-// there is a mistake here: a variable, an export, or something mantle's own types, which are all interfaces, lack.
+// there is a mistake here: a variable, an export, something mantle's own types, which are all interfaces, lack, or an
+// attribute as HTML spells it, which React leaves out or can't read.
 const UNKNOWN_NAME = [2304, 2552];
 const NO_EXPORT = [1192, 2305, 2613, 2614, 2724];
 const OURS = new Set([...readFileSync(join(MANTLE, "src/components/types.ts"), "utf8").matchAll(/^export interface (\w+)/gm)].map((m) => m[1]));
 const lacking = (text) => [...text.matchAll(/does not exist (?:on|in) type '([^\n]*)'/g)].some(([, type]) => type.match(/\w+/g)?.some((name) => OURS.has(name)));
-export const isMistake = ({ code, text }) => UNKNOWN_NAME.includes(code) || NO_EXPORT.includes(code) || lacking(text);
+const html = (text) => /Property '[a-z-]+' does not exist on type '(?:DetailedHTML|SVG)Props<[\s\S]*Did you mean '[a-z]+[A-Z]/.test(text);
+export const isMistake = ({ code, text }) => UNKNOWN_NAME.includes(code) || NO_EXPORT.includes(code) || lacking(text) || html(text);
 
 /** Refuses `templates`, files of the repository at `root`, that use a name there isn't. An .mdx one is left to MDX. */
 export async function checkTemplates(templates, root) {
@@ -59,4 +62,15 @@ export async function checkTemplates(templates, root) {
     return `${path.startsWith("..") || isAbsolute(path) ? file : path}:${line}: `;
   };
   throw new Error(`the templates use names that aren't there (// @ts-ignore above a line leaves it out):\n${wrong.map((w) => `  ${at(w)}${w.text.replaceAll(`${resolve(root)}/`, "")}`).join("\n")}\nThe guide to templates: https://dmarx.github.io/mantle/#/doc/DOC-002`);
+}
+
+// What is read when the site is built, which is for the record's own pages and files.
+const READ = { useRows: "useRows()", Passage: "<Passage>", Image: "<Image>" };
+
+/** Refuses the record's template for a page every site has, `own` {list: PATH}, that shows what such a page can't read. */
+export async function checkPages(own, root) {
+  for (const path of Object.values(own)) {
+    const wrong = (await usedOf(path, root, Object.keys(READ))).map((name) => READ[name]);
+    if (wrong.length) throw new Error(`${path}, or a file it imports, uses ${wrong.join(" and ")}, which ${wrong.length > 1 ? "are" : "is"} for a page or a file of your own (views.yaml \`pages\` and \`files\`): a page every site has shows only what its hook gives. Make a page of your own, and link to it.`);
+  }
 }

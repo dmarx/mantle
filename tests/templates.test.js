@@ -90,7 +90,7 @@ describe("a template written as markdown", () => {
     const [p] = pages(con(), await publication({ pages: [page] }));
     expect(p.path).toBe("map/ice.md");
     expect(p.text).toContain("- CLAIM-1 — Whether `rests_on` holds");
-    expect(p.read).toEqual({ term: TERM, rows: { counts: ROWS }, images: { "../static/ice.png": "static/ice.png" },
+    expect(p.read).toEqual({ term: { ...TERM, code: null }, rows: { counts: ROWS }, images: { "../static/ice.png": "static/ice.png" },
       passages: { "SEC-001": { title: "About Ice_forms", body: "Keeps its\nlines, `ice` and CLAIM-1." } } });
   });
 
@@ -104,6 +104,19 @@ describe("what a template asks for and can't have is refused by name", () => {
   it("names a template that is no file", () => expect(laid("templates/gone.mdx")).rejects.toThrow("templates/gone.mdx, which is no file"));
   it("names a query views.yaml does not define", () => expect(laid("templates/asks.mdx")).rejects.toThrow("`nowhere`, which views.yaml does not define"));
   it("names a query that gives no rows", () => expect(laid("templates/lists.mdx")).rejects.toThrow("selects `documents`"));
+  it("gives a term of a vocabulary all a term may have, what it lacks as nothing", async () => {
+    writeFileSync(join(root, "templates/plain.jsx"), 'import { useTerm } from "mantle";\nexport default () => { const t = useTerm(); return <p>{t.code === null ? "no code" : "a code"}, {t.index?.title ?? "no index"}, {t.definition ? "defined" : "undefined"}, {JSON.stringify(t).includes(t.label) && "whole"}</p>; };');
+    const { code, ...plain } = TERM;
+    const file = { name: "maps", layout: "template", template: "templates/plain.jsx", output: "{term}.md", terms: [plain] };
+    expect(outputs(con(), await publication({ files: [file] }), file)[0].text).toContain("no code, no index, undefined, whole");
+  });
+
+  it("compiles as mantle does, whatever tsconfig.json the repository has", async () => {
+    writeFileSync(join(root, "tsconfig.json"), '{"compilerOptions": {"jsx": "react-jsx", "jsxImportSource": "preact"}}');
+    writeFileSync(join(root, "templates/tag.jsx"), "export default () => <p>here</p>;");
+    try { expect((await loadTemplates({ files: [{ template: "templates/tag.jsx" }] }, root))("templates/tag.jsx", {})).toContain("here"); } finally { rmSync(join(root, "tsconfig.json")); }
+  });
+
   it("names the file and the fields there are, for a field of the term misspelled", async () => {
     const render = await loadTemplates({ files: [{ template: "templates/term.mdx" }] }, root);
     expect(() => render("templates/term.mdx", { term: TERM })).toThrow("templates/term.mdx: `term.lable` is no field of term, which has value, label, blurb, vocabulary");

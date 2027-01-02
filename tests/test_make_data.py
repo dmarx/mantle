@@ -84,6 +84,18 @@ def test_a_bound_journal_s_entries_are_written_with_their_tags_and_no_other(tmp_
     assert write_journals(con, {"files": []}, tmp_path / "none") == []
 
 
+def test_a_publication_s_sql_reads_every_field_s_values(tmp_path: Path) -> None:
+    """`values.parquet`: every field, where the page's own file has only those its graph views read, so that a query
+    of any other (documents by tag) doesn't come back empty. Written only for a publication that runs SQL."""
+    from mantle.make_data import write_values
+    con = duckdb.connect()
+    con.execute("CREATE TABLE vals AS SELECT * FROM (VALUES ('ADR-1', 'tags', 1, 'b'), ('ADR-1', 'tags', 0, 'a'), ('ADR-1', 'status', 0, 'Active')) t(code, field, position, value)")
+    assert write_values(con, {"tables": {}}, tmp_path) == ["values.parquet"]
+    assert duckdb.sql(f"SELECT * FROM '{tmp_path / 'values.parquet'}'").fetchall() == [
+        ("ADR-1", "status", 0, "Active"), ("ADR-1", "tags", 0, "a"), ("ADR-1", "tags", 1, "b")]
+    assert write_values(con, {"files": []}, tmp_path / "none") == []
+
+
 def test_a_publication_s_sql_reads_the_export_s_citations(tmp_path: Path) -> None:
     """`citations.parquet`: every citation site the export counts, for a query that counts a document's citations
     (luria's pending-decisions report, LU-ADR-171). Written only for a publication that runs SQL."""

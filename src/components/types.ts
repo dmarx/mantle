@@ -2,10 +2,10 @@
 // What each hook of "mantle" gives a template, by name (ADR-tmpda44v): the contract with every site's copies. The build checks
 // templates against it (scripts/check-templates.mjs), and mantle's tests check what the pages are given against it.
 // A name is added here freely. Renaming or removing one breaks copies, so the changelog says so.
-import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
+import type { AllHTMLAttributes, ComponentPropsWithoutRef, ElementType, ReactNode } from "react";
 
-/** `as` is the element around what a component shows, and the rest are that element's attributes. */
-export interface PartProps extends Omit<ComponentPropsWithoutRef<"div">, "children"> { as?: ElementType }
+/** `as` is the element around what a component shows, and the rest are attributes of it, whichever it is. */
+export interface PartProps extends Omit<AllHTMLAttributes<any>, "children" | "as"> { as?: ElementType }
 export interface FieldProps extends PartProps { name: string }
 export interface LabelProps extends PartProps { of: EntryField | Relation | ListColumn }
 export interface ValueProps extends PartProps { of: EntryField }
