@@ -211,6 +211,24 @@ schemes:
         forbidden_when:
           status:
           - Active
+  DOC:
+    title: Documentation
+    blurb: >-
+      A page of mantle's documentation: the map of it, or a guide. mantle writes each to the file its
+      `path` names and shows it in the Docs part of its site; this is its source (the decision making
+      documentation part of the record).
+    dir: record/docs.d
+    fields:
+      status:
+        vocabulary: statuses
+      path:
+        label: Published at
+        blurb: the file mantle writes this page to, from the repository's root (views.yaml `files.docs`)
+        required: true
+        unique: true
+    # A page is retired by deleting it, as luria's are: git keeps what it said, and the lint reports links to it.
+    uniform_ok: >-
+      Documentation is current or gone; nothing cites a page for its standing.
   TAG:
     title: Tags
     blurb: >-

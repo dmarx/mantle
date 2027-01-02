@@ -58,5 +58,5 @@ export async function checkTemplates(templates, root) {
     const path = relative(root, file);
     return `${path.startsWith("..") || isAbsolute(path) ? file : path}:${line}: `;
   };
-  throw new Error(`the templates use names that aren't there (// @ts-ignore above a line leaves it out):\n${wrong.map((w) => `  ${at(w)}${w.text.replaceAll(`${resolve(root)}/`, "")}`).join("\n")}`);
+  throw new Error(`the templates use names that aren't there (// @ts-ignore above a line leaves it out):\n${wrong.map((w) => `  ${at(w)}${w.text.replaceAll(`${resolve(root)}/`, "")}`).join("\n")}\nThe guide to templates: https://dmarx.github.io/mantle/#/doc/DOC-002`);
 }

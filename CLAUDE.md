@@ -135,6 +135,14 @@ the decisions. The layout is in [the README](README.md#layout).
 - **An experiment's answer goes in the record**, in the decision or devlog
   entry filed with the pull request that settles it.
 
+## Documentation
+
+Guides for people who use mantle are DOC documents in `record/docs.d/`, which
+mantle writes to `docs/` and shows on its site. Edit the document, never the
+file, list it in [DOC-001](record/docs.d/DOC-001.md), and follow it on a new record before filing it. When
+what `"mantle"` gives a template changes, [DOC-002](record/docs.d/DOC-002.md) changes with it
+(`tests/guide.test.js`). The rules are [ADR-tmphed5u](record/decisions.d/ADR-tmphed5u.md).
+
 ## Retrospectives
 
 The process is [ADR-002](record/decisions.d/ADR-002.md), adopted from nucleation.

@@ -2,6 +2,7 @@
 // The header above every page: the site's name, the parts of it, and the search box. To change it, copy this file into
 // your repository and name the copy in views.yaml, `templates: {header: PATH}`. It imports only "mantle", so the copy
 // works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // It is written into the page when the site is built, so a reader sees it before anything loads, and React takes it
 // over from there. So it must say the same in both places: what depends on the browser goes in an effect, and the

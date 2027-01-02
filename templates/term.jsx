@@ -1,6 +1,7 @@
 // templates/term.jsx
 // A term's page (#/terms/FIELD/TERM): what it means, then the entries carrying it, of every kind. To change it, copy this file into your repository and
 // name the copy in views.yaml, `templates: {term: PATH}`. It imports only "mantle", so the copy works as it is.
+// The guide: https://dmarx.github.io/mantle/#/doc/DOC-002
 //
 // useTerm() gives:
 //   label, value, blurb
