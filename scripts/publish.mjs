@@ -184,6 +184,11 @@ export function templated(con, publication, { template, output = null, term = nu
   const { targets, link, linked, entry, rows } = reading(con, publication, output);
   const source = {
     linked,
+    /** A page or a file as its `root` alone lays it out. */
+    composition(root) {
+      if (root === "term" && !term?.code) throw new Error(`<Composition root="term" /> is for a page per term whose terms are documents`);
+      return composed(con, publication, { root, output, term }).trim();
+    },
     // In a page's text a code is left bare, for the page's pipeline to link.
     doc: (code) => (output && targets.has(code) ? link(code) : null),
     rows(name) {

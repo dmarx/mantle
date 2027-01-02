@@ -158,7 +158,7 @@ const Text = (linked) => ({ children, inline, linked: done }) =>
  */
 export function buildSurface({ template, term, source }) {
   // A vocabulary's term has only some of what `Term` lists (src/components/types.ts), and a template may ask for any of it.
-  const read = { term: term ? { code: null, index: undefined, definition: undefined, ...term } : null, rows: {}, passages: {}, images: {} };
+  const read = { term: term ? { code: null, index: undefined, definition: undefined, ...term } : null, rows: {}, passages: {}, compositions: {}, images: {} };
   const from = (target) => source.linked(`[](${target})`, template).slice(3, -1);
   const surface = {
     term: read.term,
@@ -168,6 +168,7 @@ export function buildSurface({ template, term, source }) {
       if (!p) throw new Error(`${template} shows the passage ${code}, which is no document here`);
       return (read.passages[code] ??= p);
     },
+    composition(root) { return (read.compositions[root] ??= source.composition(root)); },
     doc: source.doc,
     href: (target) => ({ href: from(target) }),
     image(src) {

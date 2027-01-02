@@ -20,6 +20,7 @@ export interface EntryLinksProps { of: (Row | string)[] }
 export interface PagerProps extends Omit<PartProps, "as"> { of?: Paging }
 export interface EntryLinkProps extends Omit<ComponentPropsWithoutRef<"a">, "href"> { code: string }
 export interface MarkdownProps { inline?: boolean; children?: ReactNode }
+export interface CompositionProps { root: string }
 export interface PassageProps { code: string; level?: number }
 export interface TableProps { rows: Row[]; columns: (TableColumn | false | null | undefined)[] }
 export interface TableColumn { header: string; value: string | ((row: any) => ReactNode) }

@@ -91,7 +91,38 @@ describe("a template written as markdown", () => {
     expect(p.path).toBe("map/ice.md");
     expect(p.text).toContain("- CLAIM-1 — Whether `rests_on` holds");
     expect(p.read).toEqual({ term: { ...TERM, code: null }, rows: { counts: ROWS }, images: { "../static/ice.png": "static/ice.png" },
-      passages: { "SEC-001": { title: "About Ice_forms", body: "Keeps its\nlines, `ice` and CLAIM-1." } } });
+      compositions: {}, passages: { "SEC-001": { title: "About Ice_forms", body: "Keeps its\nlines, `ice` and CLAIM-1." } } });
+  });
+
+  describe("a page laid out from a passage, shown whole", () => {
+    const SEC = (code, more, body) => ({ code, title: `T ${code}`, frontmatter: JSON.stringify(more), body: `# ${code}: T\n\n${body}` });
+    const DOCS = { "SEC-010": SEC("SEC-010", { parts: ["SEC-011"], query: "listing" }, "Opens with CLAIM-1."), "SEC-011": SEC("SEC-011", {}, "A part for {term.label}."), "SEC-012": SEC("SEC-012", { parts: ["SEC-099"] }, "x") };
+    const over = () => { const c = con(); return { query: (sql) => { const d = Object.values(DOCS).find((x) => sql.includes(`WHERE code = '${x.code}'`)); return d ? { toArray: () => [{ toJSON: () => d }] } : c.query(sql); } }; };
+    const queries = { listing: { select: "sql", sql: "SELECT 1", layout: "list", item: "{code}: {scheme}" } };
+    const bind = async (source, more = {}) => { writeFileSync(join(root, "templates/whole.jsx"), source); return publication({ queries, pages: [{ name: "w", template: "templates/whole.jsx", terms: [TERM] }], ...more }); };
+    const WHOLE = 'import { Composition } from "mantle";\nexport default () => <><p>Above</p><Composition root="SEC-010" /></>;';
+
+    it("is what the page would be without the template: its passage, its query and its parts", async () => {
+      const made = await bind(WHOLE);
+      const [{ text, read }] = pages(over(), made);
+      const [{ text: plain }] = pages(over(), { ...made, pages: [{ name: "w", root: "SEC-010", terms: [TERM] }] });
+      expect(plain).toContain("# T SEC-010\n\nOpens with CLAIM-1.");
+      expect(plain).toContain("## T SEC-011\n\nA part for Ice_forms.");
+      expect(text).toBe(`Above\n\n${plain}`);
+      expect(read.compositions).toEqual({ "SEC-010": plain.trim() });
+    });
+
+    it("has its links written from where a file lands", async () => {
+      const file = { name: "w", layout: "template", template: "templates/whole.jsx", output: "docs/w/{term}.md", terms: [TERM] };
+      expect(outputs(over(), await bind(WHOLE, { files: [file] }), file)[0].text).toContain("Opens with [CLAIM-1](../../record/claims.d/CLAIM-1.md).");
+    });
+
+    it("is refused by name where there is none, or its part is missing", async () => {
+      const refused = async (at) => pages(over(), await bind(WHOLE.replace("SEC-010", at)));
+      await expect(refused("SEC-098")).rejects.toThrow("templates/whole.jsx: the composition's root SEC-098 is no document here");
+      await expect(refused("SEC-012")).rejects.toThrow("SEC-012 lists part SEC-099");
+      await expect(refused("term")).rejects.toThrow('<Composition root="term" /> is for a page per term whose terms are documents');
+    });
   });
 
   it("escapes a template's own text, so it reads as it was meant", () => {
