@@ -54,6 +54,12 @@ their own way to be made, nothing says whether a template can do what they do.
 5. **These pages are made in the browser only**, from what the visitor asks
    for. `useRows` and `Passage`, whose answers are found at build time, are
    refused by name in them for now.
+6. **The header is written when the site is built, then taken over.** It is on
+   every page, so it can't wait for React as a page can. The build renders its
+   template into `index.html` with what it was given, and the browser goes on
+   from that markup (React's hydration). What was typed, chosen or asked in
+   the meantime is kept. A header can't show the record's text, which isn't
+   read yet, and a mistake in its template stops the build.
 
 ## What was checked
 
@@ -83,7 +89,8 @@ same content in all three.
 - Search and Browse load React, about 70 KB gzipped once a visit. Browse
   loaded none before.
 - Lists, term indexes, terms, graph views, manuscripts, their chapters, a
-  front page that is a file and the conversation are templates too. Still in
-  `src/`: the frame around every page (the header, its search box
-  and the strip that links the pages about one term). A document, the largest contract, came after
+  front page that is a file and the conversation are templates too. So is the
+  header. What stays in `src/` is what no page is made of: `index.html` and
+  its styles, the routes, and the strip that links the pages about one term
+  ([ADR-028](ADR-028.md)). A document, the largest contract, came after
   search and Browse ([ADR-tmpzvrb2](ADR-tmpzvrb2.md)).

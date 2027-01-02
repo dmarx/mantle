@@ -27,6 +27,9 @@ export function useTerm() {
 /** The conversation, and how to go on with it: templates/talk.jsx lists it all. */
 export const useTalk = () => usePage(["talk"], "useTalk");
 
+/** The header above every page: templates/header.jsx lists it all. */
+export const useHeader = () => usePage(["header"], "useHeader");
+
 /** The entries a page lists, and how: templates/list.jsx lists it all, templates/term.jsx what a term's page has of it. */
 export const useList = () => usePage(["list", "term"], "useList");
 

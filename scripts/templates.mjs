@@ -68,10 +68,8 @@ export const site = {${later(pages)}};`),
   });
 }
 
-/** Each template as a function of a surface, giving HTML; null when there are none. */
-export async function loadTemplates(publication, root) {
-  const templates = templatesOf(publication);
-  if (!templates.length) return null;
+/** `templates` compiled for the build, with what makes HTML of them (src/template-html.jsx). */
+async function compiled(templates, root) {
   // Under mantle's build/, so the React it leaves out is found in mantle's node_modules.
   mkdirSync(join(MANTLE, "build"), { recursive: true });
   const dir = mkdtempSync(join(MANTLE, "build/templates-"));
@@ -79,17 +77,33 @@ export async function loadTemplates(publication, root) {
     const shared = options(templates, root, (all) => `${all.map(([, path], i) => `import T${i} from ${JSON.stringify(path)};`).join("\n")}
 export const templates = {${all.map(([t], i) => `${JSON.stringify(t)}: T${i}`).join(", ")}};`);
     await build({ ...shared, alias: { mantle: shared.alias.mantle }, platform: "node", external: ["react", "react-dom", "react/*", "react-dom/*"],
-      stdin: { contents: `export { templates } from "mantle:templates"; export { toHtml } from "./src/template-html.jsx";`, resolveDir: MANTLE },
+      stdin: { contents: `export { templates } from "mantle:templates"; export * from "./src/template-html.jsx";`, resolveDir: MANTLE },
       outfile: join(dir, "templates.mjs") });
-    const { templates: compiled, toHtml } = await import(pathToFileURL(join(dir, "templates.mjs")).href);
-    return (template, surface) => {
-      try { return toHtml(compiled[template], { ...surface, term: strict(surface.term, "term") }); } catch (error) {
-        throw error.message.includes(template) ? error : new Error(`${template}: ${error.message}`, { cause: error });
-      }
-    };
+    return await import(pathToFileURL(join(dir, "templates.mjs")).href);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+// An error in a template names it.
+const naming = (template, make) => {
+  try { return make(); } catch (error) {
+    throw error.message.includes(template) ? error : new Error(`${template}: ${error.message}`, { cause: error });
+  }
+};
+
+/** Each template as a function of a surface, giving HTML; null when there are none. */
+export async function loadTemplates(publication, root) {
+  const names = templatesOf(publication);
+  if (!names.length) return null;
+  const { templates, toHtml } = await compiled(names, root);
+  return (template, surface) => naming(template, () => toHtml(templates[template], { ...surface, term: strict(surface.term, "term") }));
+}
+
+/** The header of `site` (src/core/header.js) as HTML: from mantle's template, or the one at `own` in the record's repository. */
+export async function headerHtml(site, own, root) {
+  const [name, from] = own ? [own, root] : ["templates/header.jsx", MANTLE];
+  const { templates, toHeader } = await compiled([name], from);
+  return naming(name, () => toHeader(templates[name], site));
 }
 
 // Text already in markdown goes through as it is written, never parsed and written again.
